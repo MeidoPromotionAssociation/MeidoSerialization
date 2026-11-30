@@ -4,7 +4,7 @@
 
 [![GitHub All Releases](https://img.shields.io/github/downloads/MeidoPromotionAssociation/MeidoSerialization/total.svg)](https://github.com/MeidoPromotionAssociation/MeidoSerialization/releases)
 [![Go Reference](https://pkg.go.dev/badge/github.com/MeidoPromotionAssociation/MeidoSerialization.svg)](https://pkg.go.dev/github.com/MeidoPromotionAssociation/MeidoSerialization)
-[![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/MeidoPromotionAssociation/MeidoSerialization)
+[![Ask DeepWiki](https://img.shields.io/badge/Ask_DeepWiki-blue)](https://deepwiki.com/MeidoPromotionAssociation/MeidoSerialization)
 
 # English
 
@@ -25,8 +25,6 @@ If this project is useful to you, please consider giving it a star.
 Please report bugs and feature requests through GitHub Issues or Discussions.
 
 You can also find me in the Discord [Custom Maid Server](https://discord.gg/custommaid).
-
-Please ask questions or provide feedback in the group instead of sending direct messages.
 
 ## Features
 
@@ -539,8 +537,6 @@ Go 包、命令行工具、版本化 gRPC API 和 MCP stdio 服务器调用。
 
 您也可以在 Discord [Custom Maid Server](https://discord.gg/custommaid) 找到我。
 
-有问题请在群内提问/反馈，请勿私聊
-
 ## 功能特点
 
 - 读取、校验并写出 COM3D2/CM3D2 与 KCES 数据
@@ -1046,8 +1042,6 @@ stdio server から利用できます。
 Bug 報告や機能要望は GitHub Issues または Discussions を利用してください。
 
 Discord の [Custom Maid Server](https://discord.gg/custommaid) でも連絡できます。
-
-質問やフィードバックはグループ内で行い、direct message は送らないでください。
 
 ## 機能
 
