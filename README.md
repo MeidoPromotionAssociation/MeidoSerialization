@@ -14,8 +14,8 @@
 
 MeidoSerialization is a Go serialization and format-conversion toolkit for proprietary file formats used by
 [KISS](https://www.kisskiss.tv) games. It supports legacy [CM3D2](https://www.kisskiss.tv/cm3d2/) and
-[COM3D2](https://com3d2.jp/) formats, as well as the later [KCES](https://kces.jp/)/KCES2 character-editing formats used by
-COM3D2.5 and CRC3D3. The same implementation is available through Go packages, a command-line tool, a versioned gRPC
+[COM3D2](https://com3d2.jp/) formats, as well as the later [KCES](https://kces.jp/)/[KCES2](https://crc3d3.jp/kces2.html) character-editing formats used by
+[COM3D2.5](https://com3d2.jp/) and [CRC3D3](https://crc3d3.jp). The same implementation is available through Go packages, a command-line tool, a versioned gRPC
 API, and an MCP stdio server.
 
 <br>
@@ -526,7 +526,7 @@ This project is licensed under the BSD-3-Clause License - see the LICENSE file f
 
 MeidoSerialization 是一个使用 Go 编写的序列化与格式转换工具集，专门处理 [KISS](https://www.kisskiss.tv)
 游戏使用的专有文件格式。目前同时支持传统 [CM3D2](https://www.kisskiss.tv/cm3d2/)、
-[COM3D2](https://com3d2.jp/) 格式，以及 COM3D2.5 和 CRC3D3 使用的后续 [KCES](https://kces.jp/)/KCES2 角色编辑系统格式。同一套实现可以通过
+[COM3D2](https://com3d2.jp/) 格式，以及 [COM3D2.5](https://com3d2.jp/) 和 [CRC3D3](https://crc3d3.jp) 使用的后续 [KCES](https://kces.jp/)/[KCES2](https://crc3d3.jp/kces2.html) 角色编辑系统格式。同一套实现可以通过
 Go 包、命令行工具、版本化 gRPC API 和 MCP stdio 服务器调用。
 
 <br>
@@ -1031,8 +1031,8 @@ KCES 的内部编码与 COM3D2 不同，内部使用 UTF-8 编码，因此应该
 
 MeidoSerialization は Go で書かれた、[KISS](https://www.kisskiss.tv) ゲームの独自ファイル形式を扱う
 シリアライズ・形式変換ツールセットです。従来の [CM3D2](https://www.kisskiss.tv/cm3d2/) と
-[COM3D2](https://com3d2.jp/) に加え、COM3D2.5 と CRC3D3 で使用される後継の
-[KCES](https://kces.jp/)/KCES2 キャラクター編集システム形式にも対応します。同じ実装を Go package、CLI、versioned gRPC API、MCP
+[COM3D2](https://com3d2.jp/) に加え、[COM3D2.5](https://com3d2.jp/) と [CRC3D3](https://crc3d3.jp/kces2.html) で使用される後継の
+[KCES](https://kces.jp/)/[KCES2 ](https://crc3d3.jp/kces2.html) キャラクター編集システム形式にも対応します。同じ実装を Go package、CLI、versioned gRPC API、MCP
 stdio server から利用できます。
 
 <br>
