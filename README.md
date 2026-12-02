@@ -1553,7 +1553,9 @@ in [docs/transport-api.md](docs/transport-api.md#regenerating-protobuf-code).
 
 *This Project is not owned or endorsed by KISS.
 
-*MODs are not supported by KISS.
+*This MOD is outside the scope of KISS's customer support.
+
+*KISS will take no responsibility for any problems incurred while using this MOD. 
 
 *KISS cannot be held responsible for any problems that may arise when using MODs.
 
@@ -1561,28 +1563,39 @@ in [docs/transport-api.md](docs/transport-api.md#regenerating-protobuf-code).
 
 ```
 KISS 規約
+配布する場合は、利用者が目にする箇所に以下の記述を追記して下さい。
 
 ・原作がMOD作成者にある場合、又は、原作が「カスタムメイド3D2」のみに存在する内部データの場合、又は、原作が「カスタムメイド3D2」と「カスタムオーダーメイド3D2」の両方に存在する内部データの場合。
 ※MODはKISSサポート対象外です。
 ※MODを利用するに当たり、問題が発生してもKISSは一切の責任を負いかねます。
-※「カスタムメイド3D2」か「カスタムオーダーメイド3D2」か「CR EditSystem」を購入されている方のみが利用できます。
-※「カスタムメイド3D2」か「カスタムオーダーメイド3D2」か「CR EditSystem」上で表示する目的以外の利用は禁止します。
+※「カスタムメイド3D2」か「カスタムオーダーメイド3D2」か「CR EditSystem」（KCES以降を含む）か「カスタムロマンスシティ3D3」を購入されている方のみが利用できます。
+※「カスタムメイド3D2」か「カスタムオーダーメイド3D2」か「CR EditSystem」（KCES以降を含む）か「カスタムロマンスシティ3D3」上で表示する目的以外の利用は禁止します。
 ※これらの事項は https://kisskiss.tv/kiss/diary.php?no=558 を優先します。
 
 ・原作が「カスタムオーダーメイド3D2(GP01含む)」の内部データのみにある場合。
 ※MODはKISSサポート対象外です。
 ※MODを利用するに当たり、問題が発生してもKISSは一切の責任を負いかねます。
-※「カスタムオーダーメイド3D2」か「CR EditSystem」をを購入されている方のみが利用できます。
-※「カスタムオーダーメイド3D2」か「CR EditSystem」上で表示する目的以外の利用は禁止します。
+※「カスタムオーダーメイド3D2」か「CR EditSystem」（KCES以降を含む）か「カスタムロマンスシティ3D3」を購入されている方のみが利用できます。
+※「カスタムオーダーメイド3D2」か「CR EditSystem」（KCES以降を含む）か「カスタムロマンスシティ3D3」上で表示する目的以外の利用は禁止します。
 ※「カスタムメイド3D2」上では利用しないで下さい。
 ※これらの事項は https://kisskiss.tv/kiss/diary.php?no=558 を優先します。
 
-・原作が「CR EditSystem」の内部データのみにある場合。
+・原作が「CR EditSystem」（KCES以降を含む。「カスタムオーダーメイド3D2.5＋KCES2」を含む）の内部データのみにある場合。
 ※MODはKISSサポート対象外です。
 ※MODを利用するに当たり、問題が発生してもKISSは一切の責任を負いかねます。
-※「CR EditSystem」を購入されている方のみが利用できます。
-※「CR EditSystem」上で表示する目的以外の利用は禁止します。
-※「カスタムメイド3D2」「カスタムオーダーメイド3D2」上では利用しないで下さい。
+※「CR EditSystem」（KCES以降を含む）を購入されている方のみが利用できます。
+※「CR EditSystem」（KCES以降を含む）上で表示する目的以外の利用は禁止します。
+※「カスタムメイド3D2」「カスタムオーダーメイド3D2」「カスタムロマンスシティ3D3」上では利用しないで下さい。
+※同じKCES2であっても、「カスタムロマンスシティ3D3」に搭載のKCES2上では利用しないで下さい。
+※これらの事項は https://kisskiss.tv/kiss/diary.php?no=558 を優先します。
+
+・原作が「カスタムロマンスシティ3D3」（搭載のKCES2を含む）の内部データのみにある場合。
+※MODはKISSサポート対象外です。
+※MODを利用するに当たり、問題が発生してもKISSは一切の責任を負いかねます。
+※「カスタムロマンスシティ3D3」を購入されている方のみが利用できます。
+※「カスタムロマンスシティ3D3」上で表示する目的以外の利用は禁止します。
+※「カスタムメイド3D2」「カスタムオーダーメイド3D2」「CR EditSystem」（KCES以降を含む）上では利用しないで下さい。
+※同じKCES2であっても、「カスタムオーダーメイド3D2.5＋KCES2」上では利用しないで下さい。
 ※これらの事項は https://kisskiss.tv/kiss/diary.php?no=558 を優先します。
 ```
 
