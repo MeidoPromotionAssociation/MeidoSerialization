@@ -6,13 +6,13 @@ format authority.
 
 ## 1. What This Tool Does
 
-MeidoSerialization reads, validates, converts, and writes supported CM3D2, COM3D2, COM3D2.5, and KCES files. The same
+MeidoSerialization reads, validates, converts, and writes supported CM3D2, COM3D2, COM3D2.5, CRC3D3, and KCES/KCES2 files. The same
 application engine is available through:
 
 - a command-line executable;
 - a versioned protobuf/gRPC service;
 - an MCP stdio server;
-- Go packages under `service/COM3D2`, `service/KCES`, `serialization/COM3D2`, and `serialization/KCES`.
+- Go packages under `service/COM3D2`, `service/KCES`, `serialization/COM3D2`,`serialization/CRC3D3` , and `serialization/KCES`.
 
 Do not edit proprietary binary files as arbitrary bytes. Convert supported files to editing JSON, make the smallest
 required change, validate the complete JSON document, and convert it back to the native format.
@@ -37,7 +37,7 @@ Use the actual installation path. Do not assume `D:\Tools` exists.
 
 ### Alternative: build from source
 
-Building requires Go 1.26.5 or later, matching `go.mod`.
+Building requires Golang, matching `go.mod`.
 
 ```powershell
 git clone https://github.com/MeidoPromotionAssociation/MeidoSerialization.git
