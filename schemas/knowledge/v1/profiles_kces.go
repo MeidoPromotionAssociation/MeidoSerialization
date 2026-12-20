@@ -243,33 +243,27 @@ func kcesProfiles() map[string]Guide {
 	)
 	nson.FieldPatterns = []FieldPattern{pattern("/*", "Resource-specific JSON member", "A member of the arbitrary JSON document consumed by a particular KCES subsystem.", "The consuming subsystem, not CsvManager, defines the meaning of this member.", "schema_dependent", "Require a source or sample for the exact resource before changing it.", jsonSource)}
 
-	bytesSource := implementationSource("KCES 1.34.4", "service/KCES/raw_unity_service.go", "RawUnityObjectService", 17, 178, "The .bytes editing envelope preserves raw Unity serialized object bytes and sidecar metadata such as ClassID, PathID, load name, Unity versions, and optional TypeTree previews; the game-specific object schema is not inferred from arbitrary bytes.")
+	bytesSource := implementationSource("KCES 1.34.4", "service/KCES/unity_bytes.go", "RawUnityObjectService", 17, 178, "The .bytes editing envelope describes a self-contained MSKCESO1 object with its ClassID, complete TypeTree, and payload.")
 	field = fieldFrom(bytesSource)
 	bytesGuide := guide(
-		"KCES raw Unity .bytes guide",
-		"A lossless envelope for an arbitrary Unity serialized object extracted from an .aba or .bytes resource.",
+		"KCES standalone Unity object guide",
+		"An editing envelope for a self-describing MSKCESO1 Unity object.",
 		FormatVerificationSerializationVerified,
-		"The service preserves object bytes and context metadata. ClassID and TypeTree can identify a known Unity object, but this profile does not claim a general editable schema for every class.",
+		"The service preserves the MSKCESO1 object schema and payload. ClassID and the embedded TypeTree identify the Unity object, while unsupported classes remain read-only.",
 		[]Source{bytesSource},
 		[]Field{
-			field("/format", "Raw-object format marker", "The editing marker kces-unity-raw-object.", "The raw Unity service requires this marker when converting JSON back to bytes.", "format_marker", "Keep the exact value kces-unity-raw-object.", "critical"),
-			field("/classId", "Unity class ID", "The signed Unity ClassID associated with the serialized object.", "Unity uses ClassID to choose the object reader and TypeTree interpretation.", "runtime_type_identity", "Preserve the source value; changing it without rewriting dataBase64 makes the object undecodable.", "critical"),
-			field("/dataBase64", "Raw object bytes", "The complete serialized Unity object payload encoded as base64.", "The service writes these bytes back unchanged when converting the envelope to a native resource.", "opaque_payload", "Treat as opaque unless a class-specific editor has validated the complete object layout.", "critical"),
-			field("/typeName", "Unity type name", "Optional human-readable type name from the serialized asset context.", "It helps choose a TypeTree and diagnose object identity but does not replace ClassID.", "diagnostic_metadata", "Keep synchronized with ClassID and TypeTree when known.", "high"),
-			field("/kind", "Asset kind", "The resource kind used by the ABA extractor.", "The service uses it to retain extraction context; Unity's object reader uses the serialized object metadata instead.", "diagnostic_metadata", "Preserve the original kind.", "medium"),
+			field("/format", "Native-object format marker", "The editing marker kces-unity-native-object.", "The native Unity service requires this marker when converting JSON back to MSKCESO1.", "format_marker", "Keep the exact value kces-unity-native-object.", "critical"),
+			field("/classId", "Unity class ID", "The signed Unity ClassID associated with the serialized object.", "Unity uses ClassID to choose the object reader and TypeTree interpretation.", "runtime_type_identity", "Preserve the source value and embedded schema together.", "critical"),
+			field("/schemaBase64", "Embedded MSKCESO1 schema", "The standalone object header and complete TypeTree encoded as base64.", "The service uses this schema to rebuild the edited MSKCESO1 object.", "wire_schema", "Preserve it unless the complete TypeTree is rebuilt.", "critical"),
+			field("/typeName", "Unity type name", "The human-readable type name derived from ClassID.", "It helps identify the object's Unity class but does not replace ClassID.", "diagnostic_metadata", "Keep synchronized with ClassID.", "high"),
+			field("/kind", "Asset kind", "The resource kind associated with the Unity class.", "The service uses it to select class-specific conversion behavior.", "diagnostic_metadata", "Preserve the original kind.", "medium"),
 			field("/name", "Object name", "Optional internal Unity object name.", "Some Unity object classes use it for lookup or display.", "runtime_metadata", "Change only with a class-specific editor; preserve when editing raw bytes.", "high"),
-			field("/pathId", "Unity PathID", "The serialized-file object identifier.", "AssetBundle lookup and references use PathID to identify the object within a serialized file.", "resource_identity", "Never change it without rewriting every serialized reference to the object.", "critical"),
-			field("/loadName", "Asset load name", "The catalog or AssetBundle load name associated with the object.", "Resource management uses this name when resolving an extracted object.", "resource_reference", "Keep it aligned with the catalog entry and source bundle.", "high"),
-			field("/unityVersion", "Serialized-file Unity version", "The Unity version string associated with the serialized object.", "TypeTree and serialized field interpretation can depend on this version.", "version_context", "Preserve the source version when editing raw bytes.", "high"),
-			field("/engineVersion", "UnityFS engine version", "The engine version recorded by the containing UnityFS file.", "It supplies context for deserialization and diagnostics.", "version_context", "Preserve the source value.", "medium"),
-			field("/targetPlatform", "Serialized target platform", "The optional platform identifier from the containing serialized file.", "Unity may use platform metadata while loading the object.", "runtime_metadata", "Preserve the original value unless rebuilding the complete serialized file.", "high"),
-			field("/abaVersion", "ABA/UnityFS version", "The container format version recorded by the ABA extractor.", "It identifies the source bundle context rather than changing the object payload itself.", "version_context", "Preserve it when round-tripping extracted data.", "medium"),
-			field("/generationVersion", "Generation version", "The UnityFS generation string recorded by the source bundle.", "It helps select compatible serialized-file parsing behavior.", "version_context", "Preserve the source value.", "medium"),
-			field("/serializedFileVersion", "Serialized-file version", "The version number of the serialized-file container.", "Unity's serialized-file reader uses it with the type and platform metadata.", "version_context", "Preserve it unless rebuilding the full container.", "high"),
-			serializationField("/typeTree", "Optional TypeTree view", "A parsed or partial TypeTree inspection of the raw object.", "It is a diagnostic/editing aid; the game consumes dataBase64 and the original serialized-file metadata.", "diagnostic_metadata", "Do not edit the preview without a class-specific encoder; preserve raw bytes as the authority.", "critical"),
+			field("/readOnly", "Read-only state", "Whether this object's TypeTree values can be edited and re-encoded.", "The service sets this when it has no class-specific encoder for the Unity class.", "editability_state", "Keep true for classes without a supported encoder.", "high"),
+			field("/resourceDataBase64", "Audio resource data", "Optional inline AudioClip payload encoded as base64.", "The AudioClip encoder uses it as the object's trailing resource data.", "opaque_payload", "Use only for AudioClip objects and preserve the matching resource size fields.", "high"),
+			serializationField("/typeTree", "Decoded TypeTree values", "The object's decoded field values.", "The embedded schema defines how the service re-encodes values into the MSKCESO1 payload.", "serialized_object_data", "Edit only when the class-specific encoder supports the complete layout.", "critical"),
 		},
 	)
-	bytesGuide.Rules = []Rule{{ID: "raw-bytes-authority", AppliesTo: []string{"/dataBase64", "/typeTree"}, Severity: "error", Summary: "Raw bytes are authoritative when no class-specific codec is selected.", Details: "A TypeTree preview can be incomplete or read-only. Never regenerate dataBase64 from a modified preview unless the exact Unity class and versioned layout are supported.", Evidence: []Source{bytesSource}}}
+	bytesGuide.Rules = []Rule{{ID: "native-object-schema", AppliesTo: []string{"/schemaBase64", "/typeTree", "/resourceDataBase64"}, Severity: "error", Summary: "Keep edited values consistent with the embedded MSKCESO1 schema.", Details: "Only edit TypeTree values for classes with a supported encoder. The AudioClip resource payload must remain consistent with its resource size fields.", Evidence: []Source{bytesSource}}}
 
 	return map[string]Guide{
 		"kces.brd":            brd,

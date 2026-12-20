@@ -221,131 +221,6 @@ func (x *BlobRef) GetId() string {
 	return ""
 }
 
-type ArtifactAttachmentInput struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// A supported sidecar suffix appended to the primary input name, such as
-	// ".meta.json" or ".typetree.json".
-	Suffix string `protobuf:"bytes,1,opt,name=suffix,proto3" json:"suffix,omitempty"`
-	// Types that are valid to be assigned to Location:
-	//
-	//	*ArtifactAttachmentInput_InlineData
-	//	*ArtifactAttachmentInput_Blob
-	//	*ArtifactAttachmentInput_File
-	//	*ArtifactAttachmentInput_Path
-	Location      isArtifactAttachmentInput_Location `protobuf_oneof:"location"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *ArtifactAttachmentInput) Reset() {
-	*x = ArtifactAttachmentInput{}
-	mi := &file_meido_serialization_v1_serialization_proto_msgTypes[2]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *ArtifactAttachmentInput) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*ArtifactAttachmentInput) ProtoMessage() {}
-
-func (x *ArtifactAttachmentInput) ProtoReflect() protoreflect.Message {
-	mi := &file_meido_serialization_v1_serialization_proto_msgTypes[2]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use ArtifactAttachmentInput.ProtoReflect.Descriptor instead.
-func (*ArtifactAttachmentInput) Descriptor() ([]byte, []int) {
-	return file_meido_serialization_v1_serialization_proto_rawDescGZIP(), []int{2}
-}
-
-func (x *ArtifactAttachmentInput) GetSuffix() string {
-	if x != nil {
-		return x.Suffix
-	}
-	return ""
-}
-
-func (x *ArtifactAttachmentInput) GetLocation() isArtifactAttachmentInput_Location {
-	if x != nil {
-		return x.Location
-	}
-	return nil
-}
-
-func (x *ArtifactAttachmentInput) GetInlineData() []byte {
-	if x != nil {
-		if x, ok := x.Location.(*ArtifactAttachmentInput_InlineData); ok {
-			return x.InlineData
-		}
-	}
-	return nil
-}
-
-func (x *ArtifactAttachmentInput) GetBlob() *BlobRef {
-	if x != nil {
-		if x, ok := x.Location.(*ArtifactAttachmentInput_Blob); ok {
-			return x.Blob
-		}
-	}
-	return nil
-}
-
-func (x *ArtifactAttachmentInput) GetFile() *FileRef {
-	if x != nil {
-		if x, ok := x.Location.(*ArtifactAttachmentInput_File); ok {
-			return x.File
-		}
-	}
-	return nil
-}
-
-func (x *ArtifactAttachmentInput) GetPath() string {
-	if x != nil {
-		if x, ok := x.Location.(*ArtifactAttachmentInput_Path); ok {
-			return x.Path
-		}
-	}
-	return ""
-}
-
-type isArtifactAttachmentInput_Location interface {
-	isArtifactAttachmentInput_Location()
-}
-
-type ArtifactAttachmentInput_InlineData struct {
-	InlineData []byte `protobuf:"bytes,2,opt,name=inline_data,json=inlineData,proto3,oneof"`
-}
-
-type ArtifactAttachmentInput_Blob struct {
-	Blob *BlobRef `protobuf:"bytes,3,opt,name=blob,proto3,oneof"`
-}
-
-type ArtifactAttachmentInput_File struct {
-	File *FileRef `protobuf:"bytes,4,opt,name=file,proto3,oneof"`
-}
-
-type ArtifactAttachmentInput_Path struct {
-	// Direct server-local path, accepted only in unrestricted filesystem mode.
-	Path string `protobuf:"bytes,5,opt,name=path,proto3,oneof"`
-}
-
-func (*ArtifactAttachmentInput_InlineData) isArtifactAttachmentInput_Location() {}
-
-func (*ArtifactAttachmentInput_Blob) isArtifactAttachmentInput_Location() {}
-
-func (*ArtifactAttachmentInput_File) isArtifactAttachmentInput_Location() {}
-
-func (*ArtifactAttachmentInput_Path) isArtifactAttachmentInput_Location() {}
-
 type ArtifactInput struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Name is required for inline bytes and may override a blob's display name.
@@ -357,15 +232,14 @@ type ArtifactInput struct {
 	//	*ArtifactInput_Blob
 	//	*ArtifactInput_File
 	//	*ArtifactInput_Path
-	Location      isArtifactInput_Location   `protobuf_oneof:"location"`
-	Attachments   []*ArtifactAttachmentInput `protobuf:"bytes,5,rep,name=attachments,proto3" json:"attachments,omitempty"`
+	Location      isArtifactInput_Location `protobuf_oneof:"location"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ArtifactInput) Reset() {
 	*x = ArtifactInput{}
-	mi := &file_meido_serialization_v1_serialization_proto_msgTypes[3]
+	mi := &file_meido_serialization_v1_serialization_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -377,7 +251,7 @@ func (x *ArtifactInput) String() string {
 func (*ArtifactInput) ProtoMessage() {}
 
 func (x *ArtifactInput) ProtoReflect() protoreflect.Message {
-	mi := &file_meido_serialization_v1_serialization_proto_msgTypes[3]
+	mi := &file_meido_serialization_v1_serialization_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -390,7 +264,7 @@ func (x *ArtifactInput) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ArtifactInput.ProtoReflect.Descriptor instead.
 func (*ArtifactInput) Descriptor() ([]byte, []int) {
-	return file_meido_serialization_v1_serialization_proto_rawDescGZIP(), []int{3}
+	return file_meido_serialization_v1_serialization_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *ArtifactInput) GetName() string {
@@ -443,13 +317,6 @@ func (x *ArtifactInput) GetPath() string {
 	return ""
 }
 
-func (x *ArtifactInput) GetAttachments() []*ArtifactAttachmentInput {
-	if x != nil {
-		return x.Attachments
-	}
-	return nil
-}
-
 type isArtifactInput_Location interface {
 	isArtifactInput_Location()
 }
@@ -493,7 +360,7 @@ type ArtifactMetadata struct {
 
 func (x *ArtifactMetadata) Reset() {
 	*x = ArtifactMetadata{}
-	mi := &file_meido_serialization_v1_serialization_proto_msgTypes[4]
+	mi := &file_meido_serialization_v1_serialization_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -505,7 +372,7 @@ func (x *ArtifactMetadata) String() string {
 func (*ArtifactMetadata) ProtoMessage() {}
 
 func (x *ArtifactMetadata) ProtoReflect() protoreflect.Message {
-	mi := &file_meido_serialization_v1_serialization_proto_msgTypes[4]
+	mi := &file_meido_serialization_v1_serialization_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -518,7 +385,7 @@ func (x *ArtifactMetadata) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ArtifactMetadata.ProtoReflect.Descriptor instead.
 func (*ArtifactMetadata) Descriptor() ([]byte, []int) {
-	return file_meido_serialization_v1_serialization_proto_rawDescGZIP(), []int{4}
+	return file_meido_serialization_v1_serialization_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *ArtifactMetadata) GetName() string {
@@ -563,15 +430,14 @@ type ArtifactResult struct {
 	//
 	//	*ArtifactResult_InlineData
 	//	*ArtifactResult_Blob
-	Location      isArtifactResult_Location   `protobuf_oneof:"location"`
-	Attachments   []*ArtifactAttachmentResult `protobuf:"bytes,4,rep,name=attachments,proto3" json:"attachments,omitempty"`
+	Location      isArtifactResult_Location `protobuf_oneof:"location"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ArtifactResult) Reset() {
 	*x = ArtifactResult{}
-	mi := &file_meido_serialization_v1_serialization_proto_msgTypes[5]
+	mi := &file_meido_serialization_v1_serialization_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -583,7 +449,7 @@ func (x *ArtifactResult) String() string {
 func (*ArtifactResult) ProtoMessage() {}
 
 func (x *ArtifactResult) ProtoReflect() protoreflect.Message {
-	mi := &file_meido_serialization_v1_serialization_proto_msgTypes[5]
+	mi := &file_meido_serialization_v1_serialization_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -596,7 +462,7 @@ func (x *ArtifactResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ArtifactResult.ProtoReflect.Descriptor instead.
 func (*ArtifactResult) Descriptor() ([]byte, []int) {
-	return file_meido_serialization_v1_serialization_proto_rawDescGZIP(), []int{5}
+	return file_meido_serialization_v1_serialization_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *ArtifactResult) GetMetadata() *ArtifactMetadata {
@@ -631,13 +497,6 @@ func (x *ArtifactResult) GetBlob() *BlobRef {
 	return nil
 }
 
-func (x *ArtifactResult) GetAttachments() []*ArtifactAttachmentResult {
-	if x != nil {
-		return x.Attachments
-	}
-	return nil
-}
-
 type isArtifactResult_Location interface {
 	isArtifactResult_Location()
 }
@@ -653,120 +512,6 @@ type ArtifactResult_Blob struct {
 func (*ArtifactResult_InlineData) isArtifactResult_Location() {}
 
 func (*ArtifactResult_Blob) isArtifactResult_Location() {}
-
-type ArtifactAttachmentResult struct {
-	state  protoimpl.MessageState `protogen:"open.v1"`
-	Suffix string                 `protobuf:"bytes,1,opt,name=suffix,proto3" json:"suffix,omitempty"`
-	Name   string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
-	Size   int64                  `protobuf:"varint,3,opt,name=size,proto3" json:"size,omitempty"`
-	Sha256 string                 `protobuf:"bytes,4,opt,name=sha256,proto3" json:"sha256,omitempty"`
-	// Types that are valid to be assigned to Location:
-	//
-	//	*ArtifactAttachmentResult_InlineData
-	//	*ArtifactAttachmentResult_Blob
-	Location      isArtifactAttachmentResult_Location `protobuf_oneof:"location"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *ArtifactAttachmentResult) Reset() {
-	*x = ArtifactAttachmentResult{}
-	mi := &file_meido_serialization_v1_serialization_proto_msgTypes[6]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *ArtifactAttachmentResult) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*ArtifactAttachmentResult) ProtoMessage() {}
-
-func (x *ArtifactAttachmentResult) ProtoReflect() protoreflect.Message {
-	mi := &file_meido_serialization_v1_serialization_proto_msgTypes[6]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use ArtifactAttachmentResult.ProtoReflect.Descriptor instead.
-func (*ArtifactAttachmentResult) Descriptor() ([]byte, []int) {
-	return file_meido_serialization_v1_serialization_proto_rawDescGZIP(), []int{6}
-}
-
-func (x *ArtifactAttachmentResult) GetSuffix() string {
-	if x != nil {
-		return x.Suffix
-	}
-	return ""
-}
-
-func (x *ArtifactAttachmentResult) GetName() string {
-	if x != nil {
-		return x.Name
-	}
-	return ""
-}
-
-func (x *ArtifactAttachmentResult) GetSize() int64 {
-	if x != nil {
-		return x.Size
-	}
-	return 0
-}
-
-func (x *ArtifactAttachmentResult) GetSha256() string {
-	if x != nil {
-		return x.Sha256
-	}
-	return ""
-}
-
-func (x *ArtifactAttachmentResult) GetLocation() isArtifactAttachmentResult_Location {
-	if x != nil {
-		return x.Location
-	}
-	return nil
-}
-
-func (x *ArtifactAttachmentResult) GetInlineData() []byte {
-	if x != nil {
-		if x, ok := x.Location.(*ArtifactAttachmentResult_InlineData); ok {
-			return x.InlineData
-		}
-	}
-	return nil
-}
-
-func (x *ArtifactAttachmentResult) GetBlob() *BlobRef {
-	if x != nil {
-		if x, ok := x.Location.(*ArtifactAttachmentResult_Blob); ok {
-			return x.Blob
-		}
-	}
-	return nil
-}
-
-type isArtifactAttachmentResult_Location interface {
-	isArtifactAttachmentResult_Location()
-}
-
-type ArtifactAttachmentResult_InlineData struct {
-	InlineData []byte `protobuf:"bytes,5,opt,name=inline_data,json=inlineData,proto3,oneof"`
-}
-
-type ArtifactAttachmentResult_Blob struct {
-	Blob *BlobRef `protobuf:"bytes,6,opt,name=blob,proto3,oneof"`
-}
-
-func (*ArtifactAttachmentResult_InlineData) isArtifactAttachmentResult_Location() {}
-
-func (*ArtifactAttachmentResult_Blob) isArtifactAttachmentResult_Location() {}
 
 type FormatCapability struct {
 	state          protoimpl.MessageState `protogen:"open.v1"`
@@ -797,7 +542,7 @@ type FormatCapability struct {
 
 func (x *FormatCapability) Reset() {
 	*x = FormatCapability{}
-	mi := &file_meido_serialization_v1_serialization_proto_msgTypes[7]
+	mi := &file_meido_serialization_v1_serialization_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -809,7 +554,7 @@ func (x *FormatCapability) String() string {
 func (*FormatCapability) ProtoMessage() {}
 
 func (x *FormatCapability) ProtoReflect() protoreflect.Message {
-	mi := &file_meido_serialization_v1_serialization_proto_msgTypes[7]
+	mi := &file_meido_serialization_v1_serialization_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -822,7 +567,7 @@ func (x *FormatCapability) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FormatCapability.ProtoReflect.Descriptor instead.
 func (*FormatCapability) Descriptor() ([]byte, []int) {
-	return file_meido_serialization_v1_serialization_proto_rawDescGZIP(), []int{7}
+	return file_meido_serialization_v1_serialization_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *FormatCapability) GetId() string {
@@ -952,7 +697,7 @@ type GetCapabilitiesRequest struct {
 
 func (x *GetCapabilitiesRequest) Reset() {
 	*x = GetCapabilitiesRequest{}
-	mi := &file_meido_serialization_v1_serialization_proto_msgTypes[8]
+	mi := &file_meido_serialization_v1_serialization_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -964,7 +709,7 @@ func (x *GetCapabilitiesRequest) String() string {
 func (*GetCapabilitiesRequest) ProtoMessage() {}
 
 func (x *GetCapabilitiesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_meido_serialization_v1_serialization_proto_msgTypes[8]
+	mi := &file_meido_serialization_v1_serialization_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -977,7 +722,7 @@ func (x *GetCapabilitiesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetCapabilitiesRequest.ProtoReflect.Descriptor instead.
 func (*GetCapabilitiesRequest) Descriptor() ([]byte, []int) {
-	return file_meido_serialization_v1_serialization_proto_rawDescGZIP(), []int{8}
+	return file_meido_serialization_v1_serialization_proto_rawDescGZIP(), []int{6}
 }
 
 type GetCapabilitiesResponse struct {
@@ -1008,7 +753,7 @@ type GetCapabilitiesResponse struct {
 
 func (x *GetCapabilitiesResponse) Reset() {
 	*x = GetCapabilitiesResponse{}
-	mi := &file_meido_serialization_v1_serialization_proto_msgTypes[9]
+	mi := &file_meido_serialization_v1_serialization_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1020,7 +765,7 @@ func (x *GetCapabilitiesResponse) String() string {
 func (*GetCapabilitiesResponse) ProtoMessage() {}
 
 func (x *GetCapabilitiesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_meido_serialization_v1_serialization_proto_msgTypes[9]
+	mi := &file_meido_serialization_v1_serialization_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1033,7 +778,7 @@ func (x *GetCapabilitiesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetCapabilitiesResponse.ProtoReflect.Descriptor instead.
 func (*GetCapabilitiesResponse) Descriptor() ([]byte, []int) {
-	return file_meido_serialization_v1_serialization_proto_rawDescGZIP(), []int{9}
+	return file_meido_serialization_v1_serialization_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *GetCapabilitiesResponse) GetApiVersion() string {
@@ -1130,7 +875,7 @@ type GetFormatSchemaRequest struct {
 
 func (x *GetFormatSchemaRequest) Reset() {
 	*x = GetFormatSchemaRequest{}
-	mi := &file_meido_serialization_v1_serialization_proto_msgTypes[10]
+	mi := &file_meido_serialization_v1_serialization_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1142,7 +887,7 @@ func (x *GetFormatSchemaRequest) String() string {
 func (*GetFormatSchemaRequest) ProtoMessage() {}
 
 func (x *GetFormatSchemaRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_meido_serialization_v1_serialization_proto_msgTypes[10]
+	mi := &file_meido_serialization_v1_serialization_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1155,7 +900,7 @@ func (x *GetFormatSchemaRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetFormatSchemaRequest.ProtoReflect.Descriptor instead.
 func (*GetFormatSchemaRequest) Descriptor() ([]byte, []int) {
-	return file_meido_serialization_v1_serialization_proto_rawDescGZIP(), []int{10}
+	return file_meido_serialization_v1_serialization_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *GetFormatSchemaRequest) GetFormatId() string {
@@ -1184,7 +929,7 @@ type GetFormatSchemaResponse struct {
 
 func (x *GetFormatSchemaResponse) Reset() {
 	*x = GetFormatSchemaResponse{}
-	mi := &file_meido_serialization_v1_serialization_proto_msgTypes[11]
+	mi := &file_meido_serialization_v1_serialization_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1196,7 +941,7 @@ func (x *GetFormatSchemaResponse) String() string {
 func (*GetFormatSchemaResponse) ProtoMessage() {}
 
 func (x *GetFormatSchemaResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_meido_serialization_v1_serialization_proto_msgTypes[11]
+	mi := &file_meido_serialization_v1_serialization_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1209,7 +954,7 @@ func (x *GetFormatSchemaResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetFormatSchemaResponse.ProtoReflect.Descriptor instead.
 func (*GetFormatSchemaResponse) Descriptor() ([]byte, []int) {
-	return file_meido_serialization_v1_serialization_proto_rawDescGZIP(), []int{11}
+	return file_meido_serialization_v1_serialization_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *GetFormatSchemaResponse) GetFormatId() string {
@@ -1284,7 +1029,7 @@ type GetFormatGuideRequest struct {
 
 func (x *GetFormatGuideRequest) Reset() {
 	*x = GetFormatGuideRequest{}
-	mi := &file_meido_serialization_v1_serialization_proto_msgTypes[12]
+	mi := &file_meido_serialization_v1_serialization_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1296,7 +1041,7 @@ func (x *GetFormatGuideRequest) String() string {
 func (*GetFormatGuideRequest) ProtoMessage() {}
 
 func (x *GetFormatGuideRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_meido_serialization_v1_serialization_proto_msgTypes[12]
+	mi := &file_meido_serialization_v1_serialization_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1309,7 +1054,7 @@ func (x *GetFormatGuideRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetFormatGuideRequest.ProtoReflect.Descriptor instead.
 func (*GetFormatGuideRequest) Descriptor() ([]byte, []int) {
-	return file_meido_serialization_v1_serialization_proto_rawDescGZIP(), []int{12}
+	return file_meido_serialization_v1_serialization_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *GetFormatGuideRequest) GetFormatId() string {
@@ -1339,7 +1084,7 @@ type GetFormatGuideResponse struct {
 
 func (x *GetFormatGuideResponse) Reset() {
 	*x = GetFormatGuideResponse{}
-	mi := &file_meido_serialization_v1_serialization_proto_msgTypes[13]
+	mi := &file_meido_serialization_v1_serialization_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1351,7 +1096,7 @@ func (x *GetFormatGuideResponse) String() string {
 func (*GetFormatGuideResponse) ProtoMessage() {}
 
 func (x *GetFormatGuideResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_meido_serialization_v1_serialization_proto_msgTypes[13]
+	mi := &file_meido_serialization_v1_serialization_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1364,7 +1109,7 @@ func (x *GetFormatGuideResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetFormatGuideResponse.ProtoReflect.Descriptor instead.
 func (*GetFormatGuideResponse) Descriptor() ([]byte, []int) {
-	return file_meido_serialization_v1_serialization_proto_rawDescGZIP(), []int{13}
+	return file_meido_serialization_v1_serialization_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *GetFormatGuideResponse) GetFormatId() string {
@@ -1432,7 +1177,7 @@ type DetectRequest struct {
 
 func (x *DetectRequest) Reset() {
 	*x = DetectRequest{}
-	mi := &file_meido_serialization_v1_serialization_proto_msgTypes[14]
+	mi := &file_meido_serialization_v1_serialization_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1444,7 +1189,7 @@ func (x *DetectRequest) String() string {
 func (*DetectRequest) ProtoMessage() {}
 
 func (x *DetectRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_meido_serialization_v1_serialization_proto_msgTypes[14]
+	mi := &file_meido_serialization_v1_serialization_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1457,7 +1202,7 @@ func (x *DetectRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DetectRequest.ProtoReflect.Descriptor instead.
 func (*DetectRequest) Descriptor() ([]byte, []int) {
-	return file_meido_serialization_v1_serialization_proto_rawDescGZIP(), []int{14}
+	return file_meido_serialization_v1_serialization_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *DetectRequest) GetInput() *ArtifactInput {
@@ -1484,7 +1229,7 @@ type DetectResponse struct {
 
 func (x *DetectResponse) Reset() {
 	*x = DetectResponse{}
-	mi := &file_meido_serialization_v1_serialization_proto_msgTypes[15]
+	mi := &file_meido_serialization_v1_serialization_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1496,7 +1241,7 @@ func (x *DetectResponse) String() string {
 func (*DetectResponse) ProtoMessage() {}
 
 func (x *DetectResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_meido_serialization_v1_serialization_proto_msgTypes[15]
+	mi := &file_meido_serialization_v1_serialization_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1509,7 +1254,7 @@ func (x *DetectResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DetectResponse.ProtoReflect.Descriptor instead.
 func (*DetectResponse) Descriptor() ([]byte, []int) {
-	return file_meido_serialization_v1_serialization_proto_rawDescGZIP(), []int{15}
+	return file_meido_serialization_v1_serialization_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *DetectResponse) GetFormatId() string {
@@ -1589,7 +1334,7 @@ type ConvertRequest struct {
 
 func (x *ConvertRequest) Reset() {
 	*x = ConvertRequest{}
-	mi := &file_meido_serialization_v1_serialization_proto_msgTypes[16]
+	mi := &file_meido_serialization_v1_serialization_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1601,7 +1346,7 @@ func (x *ConvertRequest) String() string {
 func (*ConvertRequest) ProtoMessage() {}
 
 func (x *ConvertRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_meido_serialization_v1_serialization_proto_msgTypes[16]
+	mi := &file_meido_serialization_v1_serialization_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1614,7 +1359,7 @@ func (x *ConvertRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ConvertRequest.ProtoReflect.Descriptor instead.
 func (*ConvertRequest) Descriptor() ([]byte, []int) {
-	return file_meido_serialization_v1_serialization_proto_rawDescGZIP(), []int{16}
+	return file_meido_serialization_v1_serialization_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *ConvertRequest) GetInput() *ArtifactInput {
@@ -1654,7 +1399,7 @@ type ConvertResponse struct {
 
 func (x *ConvertResponse) Reset() {
 	*x = ConvertResponse{}
-	mi := &file_meido_serialization_v1_serialization_proto_msgTypes[17]
+	mi := &file_meido_serialization_v1_serialization_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1666,7 +1411,7 @@ func (x *ConvertResponse) String() string {
 func (*ConvertResponse) ProtoMessage() {}
 
 func (x *ConvertResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_meido_serialization_v1_serialization_proto_msgTypes[17]
+	mi := &file_meido_serialization_v1_serialization_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1679,7 +1424,7 @@ func (x *ConvertResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ConvertResponse.ProtoReflect.Descriptor instead.
 func (*ConvertResponse) Descriptor() ([]byte, []int) {
-	return file_meido_serialization_v1_serialization_proto_rawDescGZIP(), []int{17}
+	return file_meido_serialization_v1_serialization_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *ConvertResponse) GetResult() *ArtifactResult {
@@ -1699,7 +1444,7 @@ type ValidateRequest struct {
 
 func (x *ValidateRequest) Reset() {
 	*x = ValidateRequest{}
-	mi := &file_meido_serialization_v1_serialization_proto_msgTypes[18]
+	mi := &file_meido_serialization_v1_serialization_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1711,7 +1456,7 @@ func (x *ValidateRequest) String() string {
 func (*ValidateRequest) ProtoMessage() {}
 
 func (x *ValidateRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_meido_serialization_v1_serialization_proto_msgTypes[18]
+	mi := &file_meido_serialization_v1_serialization_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1724,7 +1469,7 @@ func (x *ValidateRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ValidateRequest.ProtoReflect.Descriptor instead.
 func (*ValidateRequest) Descriptor() ([]byte, []int) {
-	return file_meido_serialization_v1_serialization_proto_rawDescGZIP(), []int{18}
+	return file_meido_serialization_v1_serialization_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *ValidateRequest) GetInput() *ArtifactInput {
@@ -1751,7 +1496,7 @@ type ValidateResponse struct {
 
 func (x *ValidateResponse) Reset() {
 	*x = ValidateResponse{}
-	mi := &file_meido_serialization_v1_serialization_proto_msgTypes[19]
+	mi := &file_meido_serialization_v1_serialization_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1763,7 +1508,7 @@ func (x *ValidateResponse) String() string {
 func (*ValidateResponse) ProtoMessage() {}
 
 func (x *ValidateResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_meido_serialization_v1_serialization_proto_msgTypes[19]
+	mi := &file_meido_serialization_v1_serialization_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1776,7 +1521,7 @@ func (x *ValidateResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ValidateResponse.ProtoReflect.Descriptor instead.
 func (*ValidateResponse) Descriptor() ([]byte, []int) {
-	return file_meido_serialization_v1_serialization_proto_rawDescGZIP(), []int{19}
+	return file_meido_serialization_v1_serialization_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *ValidateResponse) GetValid() bool {
@@ -1802,7 +1547,7 @@ type UploadMetadata struct {
 
 func (x *UploadMetadata) Reset() {
 	*x = UploadMetadata{}
-	mi := &file_meido_serialization_v1_serialization_proto_msgTypes[20]
+	mi := &file_meido_serialization_v1_serialization_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1814,7 +1559,7 @@ func (x *UploadMetadata) String() string {
 func (*UploadMetadata) ProtoMessage() {}
 
 func (x *UploadMetadata) ProtoReflect() protoreflect.Message {
-	mi := &file_meido_serialization_v1_serialization_proto_msgTypes[20]
+	mi := &file_meido_serialization_v1_serialization_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1827,7 +1572,7 @@ func (x *UploadMetadata) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UploadMetadata.ProtoReflect.Descriptor instead.
 func (*UploadMetadata) Descriptor() ([]byte, []int) {
-	return file_meido_serialization_v1_serialization_proto_rawDescGZIP(), []int{20}
+	return file_meido_serialization_v1_serialization_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *UploadMetadata) GetName() string {
@@ -1852,7 +1597,7 @@ type UploadRequest struct {
 
 func (x *UploadRequest) Reset() {
 	*x = UploadRequest{}
-	mi := &file_meido_serialization_v1_serialization_proto_msgTypes[21]
+	mi := &file_meido_serialization_v1_serialization_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1864,7 +1609,7 @@ func (x *UploadRequest) String() string {
 func (*UploadRequest) ProtoMessage() {}
 
 func (x *UploadRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_meido_serialization_v1_serialization_proto_msgTypes[21]
+	mi := &file_meido_serialization_v1_serialization_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1877,7 +1622,7 @@ func (x *UploadRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UploadRequest.ProtoReflect.Descriptor instead.
 func (*UploadRequest) Descriptor() ([]byte, []int) {
-	return file_meido_serialization_v1_serialization_proto_rawDescGZIP(), []int{21}
+	return file_meido_serialization_v1_serialization_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *UploadRequest) GetValue() isUploadRequest_Value {
@@ -1935,7 +1680,7 @@ type BlobMetadata struct {
 
 func (x *BlobMetadata) Reset() {
 	*x = BlobMetadata{}
-	mi := &file_meido_serialization_v1_serialization_proto_msgTypes[22]
+	mi := &file_meido_serialization_v1_serialization_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1947,7 +1692,7 @@ func (x *BlobMetadata) String() string {
 func (*BlobMetadata) ProtoMessage() {}
 
 func (x *BlobMetadata) ProtoReflect() protoreflect.Message {
-	mi := &file_meido_serialization_v1_serialization_proto_msgTypes[22]
+	mi := &file_meido_serialization_v1_serialization_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1960,7 +1705,7 @@ func (x *BlobMetadata) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BlobMetadata.ProtoReflect.Descriptor instead.
 func (*BlobMetadata) Descriptor() ([]byte, []int) {
-	return file_meido_serialization_v1_serialization_proto_rawDescGZIP(), []int{22}
+	return file_meido_serialization_v1_serialization_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *BlobMetadata) GetId() string {
@@ -2014,7 +1759,7 @@ type UploadResponse struct {
 
 func (x *UploadResponse) Reset() {
 	*x = UploadResponse{}
-	mi := &file_meido_serialization_v1_serialization_proto_msgTypes[23]
+	mi := &file_meido_serialization_v1_serialization_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2026,7 +1771,7 @@ func (x *UploadResponse) String() string {
 func (*UploadResponse) ProtoMessage() {}
 
 func (x *UploadResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_meido_serialization_v1_serialization_proto_msgTypes[23]
+	mi := &file_meido_serialization_v1_serialization_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2039,7 +1784,7 @@ func (x *UploadResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UploadResponse.ProtoReflect.Descriptor instead.
 func (*UploadResponse) Descriptor() ([]byte, []int) {
-	return file_meido_serialization_v1_serialization_proto_rawDescGZIP(), []int{23}
+	return file_meido_serialization_v1_serialization_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *UploadResponse) GetBlob() *BlobMetadata {
@@ -2058,7 +1803,7 @@ type DownloadRequest struct {
 
 func (x *DownloadRequest) Reset() {
 	*x = DownloadRequest{}
-	mi := &file_meido_serialization_v1_serialization_proto_msgTypes[24]
+	mi := &file_meido_serialization_v1_serialization_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2070,7 +1815,7 @@ func (x *DownloadRequest) String() string {
 func (*DownloadRequest) ProtoMessage() {}
 
 func (x *DownloadRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_meido_serialization_v1_serialization_proto_msgTypes[24]
+	mi := &file_meido_serialization_v1_serialization_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2083,7 +1828,7 @@ func (x *DownloadRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DownloadRequest.ProtoReflect.Descriptor instead.
 func (*DownloadRequest) Descriptor() ([]byte, []int) {
-	return file_meido_serialization_v1_serialization_proto_rawDescGZIP(), []int{24}
+	return file_meido_serialization_v1_serialization_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *DownloadRequest) GetBlobId() string {
@@ -2106,7 +1851,7 @@ type DownloadResponse struct {
 
 func (x *DownloadResponse) Reset() {
 	*x = DownloadResponse{}
-	mi := &file_meido_serialization_v1_serialization_proto_msgTypes[25]
+	mi := &file_meido_serialization_v1_serialization_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2118,7 +1863,7 @@ func (x *DownloadResponse) String() string {
 func (*DownloadResponse) ProtoMessage() {}
 
 func (x *DownloadResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_meido_serialization_v1_serialization_proto_msgTypes[25]
+	mi := &file_meido_serialization_v1_serialization_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2131,7 +1876,7 @@ func (x *DownloadResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DownloadResponse.ProtoReflect.Descriptor instead.
 func (*DownloadResponse) Descriptor() ([]byte, []int) {
-	return file_meido_serialization_v1_serialization_proto_rawDescGZIP(), []int{25}
+	return file_meido_serialization_v1_serialization_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *DownloadResponse) GetValue() isDownloadResponse_Value {
@@ -2184,7 +1929,7 @@ type DeleteBlobRequest struct {
 
 func (x *DeleteBlobRequest) Reset() {
 	*x = DeleteBlobRequest{}
-	mi := &file_meido_serialization_v1_serialization_proto_msgTypes[26]
+	mi := &file_meido_serialization_v1_serialization_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2196,7 +1941,7 @@ func (x *DeleteBlobRequest) String() string {
 func (*DeleteBlobRequest) ProtoMessage() {}
 
 func (x *DeleteBlobRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_meido_serialization_v1_serialization_proto_msgTypes[26]
+	mi := &file_meido_serialization_v1_serialization_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2209,7 +1954,7 @@ func (x *DeleteBlobRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteBlobRequest.ProtoReflect.Descriptor instead.
 func (*DeleteBlobRequest) Descriptor() ([]byte, []int) {
-	return file_meido_serialization_v1_serialization_proto_rawDescGZIP(), []int{26}
+	return file_meido_serialization_v1_serialization_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *DeleteBlobRequest) GetBlobId() string {
@@ -2228,7 +1973,7 @@ type DeleteBlobResponse struct {
 
 func (x *DeleteBlobResponse) Reset() {
 	*x = DeleteBlobResponse{}
-	mi := &file_meido_serialization_v1_serialization_proto_msgTypes[27]
+	mi := &file_meido_serialization_v1_serialization_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2240,7 +1985,7 @@ func (x *DeleteBlobResponse) String() string {
 func (*DeleteBlobResponse) ProtoMessage() {}
 
 func (x *DeleteBlobResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_meido_serialization_v1_serialization_proto_msgTypes[27]
+	mi := &file_meido_serialization_v1_serialization_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2253,7 +1998,7 @@ func (x *DeleteBlobResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteBlobResponse.ProtoReflect.Descriptor instead.
 func (*DeleteBlobResponse) Descriptor() ([]byte, []int) {
-	return file_meido_serialization_v1_serialization_proto_rawDescGZIP(), []int{27}
+	return file_meido_serialization_v1_serialization_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *DeleteBlobResponse) GetDeleted() bool {
@@ -2274,7 +2019,7 @@ type ArchiveEntry struct {
 
 func (x *ArchiveEntry) Reset() {
 	*x = ArchiveEntry{}
-	mi := &file_meido_serialization_v1_serialization_proto_msgTypes[28]
+	mi := &file_meido_serialization_v1_serialization_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2286,7 +2031,7 @@ func (x *ArchiveEntry) String() string {
 func (*ArchiveEntry) ProtoMessage() {}
 
 func (x *ArchiveEntry) ProtoReflect() protoreflect.Message {
-	mi := &file_meido_serialization_v1_serialization_proto_msgTypes[28]
+	mi := &file_meido_serialization_v1_serialization_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2299,7 +2044,7 @@ func (x *ArchiveEntry) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ArchiveEntry.ProtoReflect.Descriptor instead.
 func (*ArchiveEntry) Descriptor() ([]byte, []int) {
-	return file_meido_serialization_v1_serialization_proto_rawDescGZIP(), []int{28}
+	return file_meido_serialization_v1_serialization_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *ArchiveEntry) GetName() string {
@@ -2339,7 +2084,7 @@ type ListArchiveRequest struct {
 
 func (x *ListArchiveRequest) Reset() {
 	*x = ListArchiveRequest{}
-	mi := &file_meido_serialization_v1_serialization_proto_msgTypes[29]
+	mi := &file_meido_serialization_v1_serialization_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2351,7 +2096,7 @@ func (x *ListArchiveRequest) String() string {
 func (*ListArchiveRequest) ProtoMessage() {}
 
 func (x *ListArchiveRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_meido_serialization_v1_serialization_proto_msgTypes[29]
+	mi := &file_meido_serialization_v1_serialization_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2364,7 +2109,7 @@ func (x *ListArchiveRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListArchiveRequest.ProtoReflect.Descriptor instead.
 func (*ListArchiveRequest) Descriptor() ([]byte, []int) {
-	return file_meido_serialization_v1_serialization_proto_rawDescGZIP(), []int{29}
+	return file_meido_serialization_v1_serialization_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *ListArchiveRequest) GetInput() *ArtifactInput {
@@ -2407,7 +2152,7 @@ type ListArchiveResponse struct {
 
 func (x *ListArchiveResponse) Reset() {
 	*x = ListArchiveResponse{}
-	mi := &file_meido_serialization_v1_serialization_proto_msgTypes[30]
+	mi := &file_meido_serialization_v1_serialization_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2419,7 +2164,7 @@ func (x *ListArchiveResponse) String() string {
 func (*ListArchiveResponse) ProtoMessage() {}
 
 func (x *ListArchiveResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_meido_serialization_v1_serialization_proto_msgTypes[30]
+	mi := &file_meido_serialization_v1_serialization_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2432,7 +2177,7 @@ func (x *ListArchiveResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListArchiveResponse.ProtoReflect.Descriptor instead.
 func (*ListArchiveResponse) Descriptor() ([]byte, []int) {
-	return file_meido_serialization_v1_serialization_proto_rawDescGZIP(), []int{30}
+	return file_meido_serialization_v1_serialization_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *ListArchiveResponse) GetFormatId() string {
@@ -2468,7 +2213,7 @@ type ExtractArchiveEntryRequest struct {
 
 func (x *ExtractArchiveEntryRequest) Reset() {
 	*x = ExtractArchiveEntryRequest{}
-	mi := &file_meido_serialization_v1_serialization_proto_msgTypes[31]
+	mi := &file_meido_serialization_v1_serialization_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2480,7 +2225,7 @@ func (x *ExtractArchiveEntryRequest) String() string {
 func (*ExtractArchiveEntryRequest) ProtoMessage() {}
 
 func (x *ExtractArchiveEntryRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_meido_serialization_v1_serialization_proto_msgTypes[31]
+	mi := &file_meido_serialization_v1_serialization_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2493,7 +2238,7 @@ func (x *ExtractArchiveEntryRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ExtractArchiveEntryRequest.ProtoReflect.Descriptor instead.
 func (*ExtractArchiveEntryRequest) Descriptor() ([]byte, []int) {
-	return file_meido_serialization_v1_serialization_proto_rawDescGZIP(), []int{31}
+	return file_meido_serialization_v1_serialization_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *ExtractArchiveEntryRequest) GetInput() *ArtifactInput {
@@ -2533,7 +2278,7 @@ type ExtractArchiveEntryResponse struct {
 
 func (x *ExtractArchiveEntryResponse) Reset() {
 	*x = ExtractArchiveEntryResponse{}
-	mi := &file_meido_serialization_v1_serialization_proto_msgTypes[32]
+	mi := &file_meido_serialization_v1_serialization_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2545,7 +2290,7 @@ func (x *ExtractArchiveEntryResponse) String() string {
 func (*ExtractArchiveEntryResponse) ProtoMessage() {}
 
 func (x *ExtractArchiveEntryResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_meido_serialization_v1_serialization_proto_msgTypes[32]
+	mi := &file_meido_serialization_v1_serialization_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2558,7 +2303,7 @@ func (x *ExtractArchiveEntryResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ExtractArchiveEntryResponse.ProtoReflect.Descriptor instead.
 func (*ExtractArchiveEntryResponse) Descriptor() ([]byte, []int) {
-	return file_meido_serialization_v1_serialization_proto_rawDescGZIP(), []int{32}
+	return file_meido_serialization_v1_serialization_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *ExtractArchiveEntryResponse) GetResult() *ArtifactResult {
@@ -2577,50 +2322,29 @@ const file_meido_serialization_v1_serialization_proto_rawDesc = "" +
 	"\aroot_id\x18\x01 \x01(\tR\x06rootId\x12#\n" +
 	"\rrelative_path\x18\x02 \x01(\tR\frelativePath\"\x19\n" +
 	"\aBlobRef\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\tR\x02id\"\xe4\x01\n" +
-	"\x17ArtifactAttachmentInput\x12\x16\n" +
-	"\x06suffix\x18\x01 \x01(\tR\x06suffix\x12!\n" +
-	"\vinline_data\x18\x02 \x01(\fH\x00R\n" +
-	"inlineData\x125\n" +
-	"\x04blob\x18\x03 \x01(\v2\x1f.meido.serialization.v1.BlobRefH\x00R\x04blob\x125\n" +
-	"\x04file\x18\x04 \x01(\v2\x1f.meido.serialization.v1.FileRefH\x00R\x04file\x12\x14\n" +
-	"\x04path\x18\x05 \x01(\tH\x00R\x04pathB\n" +
-	"\n" +
-	"\blocation\"\xa9\x02\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\"\xdc\x01\n" +
 	"\rArtifactInput\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12!\n" +
 	"\vinline_data\x18\x02 \x01(\fH\x00R\n" +
 	"inlineData\x125\n" +
 	"\x04blob\x18\x03 \x01(\v2\x1f.meido.serialization.v1.BlobRefH\x00R\x04blob\x125\n" +
 	"\x04file\x18\x04 \x01(\v2\x1f.meido.serialization.v1.FileRefH\x00R\x04file\x12\x14\n" +
-	"\x04path\x18\x06 \x01(\tH\x00R\x04path\x12Q\n" +
-	"\vattachments\x18\x05 \x03(\v2/.meido.serialization.v1.ArtifactAttachmentInputR\vattachmentsB\n" +
+	"\x04path\x18\x06 \x01(\tH\x00R\x04pathB\n" +
 	"\n" +
-	"\blocation\"\xbf\x01\n" +
+	"\blocationJ\x04\b\x05\x10\x06\"\xbf\x01\n" +
 	"\x10ArtifactMetadata\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x1b\n" +
 	"\tformat_id\x18\x02 \x01(\tR\bformatId\x12N\n" +
 	"\x0erepresentation\x18\x03 \x01(\x0e2&.meido.serialization.v1.RepresentationR\x0erepresentation\x12\x12\n" +
 	"\x04size\x18\x04 \x01(\x03R\x04size\x12\x16\n" +
-	"\x06sha256\x18\x05 \x01(\tR\x06sha256\"\x90\x02\n" +
+	"\x06sha256\x18\x05 \x01(\tR\x06sha256\"\xc2\x01\n" +
 	"\x0eArtifactResult\x12D\n" +
 	"\bmetadata\x18\x01 \x01(\v2(.meido.serialization.v1.ArtifactMetadataR\bmetadata\x12!\n" +
 	"\vinline_data\x18\x02 \x01(\fH\x00R\n" +
 	"inlineData\x125\n" +
-	"\x04blob\x18\x03 \x01(\v2\x1f.meido.serialization.v1.BlobRefH\x00R\x04blob\x12R\n" +
-	"\vattachments\x18\x04 \x03(\v20.meido.serialization.v1.ArtifactAttachmentResultR\vattachmentsB\n" +
+	"\x04blob\x18\x03 \x01(\v2\x1f.meido.serialization.v1.BlobRefH\x00R\x04blobB\n" +
 	"\n" +
-	"\blocation\"\xd8\x01\n" +
-	"\x18ArtifactAttachmentResult\x12\x16\n" +
-	"\x06suffix\x18\x01 \x01(\tR\x06suffix\x12\x12\n" +
-	"\x04name\x18\x02 \x01(\tR\x04name\x12\x12\n" +
-	"\x04size\x18\x03 \x01(\x03R\x04size\x12\x16\n" +
-	"\x06sha256\x18\x04 \x01(\tR\x06sha256\x12!\n" +
-	"\vinline_data\x18\x05 \x01(\fH\x00R\n" +
-	"inlineData\x125\n" +
-	"\x04blob\x18\x06 \x01(\v2\x1f.meido.serialization.v1.BlobRefH\x00R\x04blobB\n" +
-	"\n" +
-	"\blocation\"\xb2\x05\n" +
+	"\blocationJ\x04\b\x04\x10\x05\"\xb2\x05\n" +
 	"\x10FormatCapability\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04game\x18\x02 \x01(\tR\x04game\x12\x1b\n" +
@@ -2795,99 +2519,92 @@ func file_meido_serialization_v1_serialization_proto_rawDescGZIP() []byte {
 }
 
 var file_meido_serialization_v1_serialization_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
-var file_meido_serialization_v1_serialization_proto_msgTypes = make([]protoimpl.MessageInfo, 33)
+var file_meido_serialization_v1_serialization_proto_msgTypes = make([]protoimpl.MessageInfo, 31)
 var file_meido_serialization_v1_serialization_proto_goTypes = []any{
 	(Representation)(0),                 // 0: meido.serialization.v1.Representation
 	(FilesystemMode)(0),                 // 1: meido.serialization.v1.FilesystemMode
 	(*FileRef)(nil),                     // 2: meido.serialization.v1.FileRef
 	(*BlobRef)(nil),                     // 3: meido.serialization.v1.BlobRef
-	(*ArtifactAttachmentInput)(nil),     // 4: meido.serialization.v1.ArtifactAttachmentInput
-	(*ArtifactInput)(nil),               // 5: meido.serialization.v1.ArtifactInput
-	(*ArtifactMetadata)(nil),            // 6: meido.serialization.v1.ArtifactMetadata
-	(*ArtifactResult)(nil),              // 7: meido.serialization.v1.ArtifactResult
-	(*ArtifactAttachmentResult)(nil),    // 8: meido.serialization.v1.ArtifactAttachmentResult
-	(*FormatCapability)(nil),            // 9: meido.serialization.v1.FormatCapability
-	(*GetCapabilitiesRequest)(nil),      // 10: meido.serialization.v1.GetCapabilitiesRequest
-	(*GetCapabilitiesResponse)(nil),     // 11: meido.serialization.v1.GetCapabilitiesResponse
-	(*GetFormatSchemaRequest)(nil),      // 12: meido.serialization.v1.GetFormatSchemaRequest
-	(*GetFormatSchemaResponse)(nil),     // 13: meido.serialization.v1.GetFormatSchemaResponse
-	(*GetFormatGuideRequest)(nil),       // 14: meido.serialization.v1.GetFormatGuideRequest
-	(*GetFormatGuideResponse)(nil),      // 15: meido.serialization.v1.GetFormatGuideResponse
-	(*DetectRequest)(nil),               // 16: meido.serialization.v1.DetectRequest
-	(*DetectResponse)(nil),              // 17: meido.serialization.v1.DetectResponse
-	(*ConvertRequest)(nil),              // 18: meido.serialization.v1.ConvertRequest
-	(*ConvertResponse)(nil),             // 19: meido.serialization.v1.ConvertResponse
-	(*ValidateRequest)(nil),             // 20: meido.serialization.v1.ValidateRequest
-	(*ValidateResponse)(nil),            // 21: meido.serialization.v1.ValidateResponse
-	(*UploadMetadata)(nil),              // 22: meido.serialization.v1.UploadMetadata
-	(*UploadRequest)(nil),               // 23: meido.serialization.v1.UploadRequest
-	(*BlobMetadata)(nil),                // 24: meido.serialization.v1.BlobMetadata
-	(*UploadResponse)(nil),              // 25: meido.serialization.v1.UploadResponse
-	(*DownloadRequest)(nil),             // 26: meido.serialization.v1.DownloadRequest
-	(*DownloadResponse)(nil),            // 27: meido.serialization.v1.DownloadResponse
-	(*DeleteBlobRequest)(nil),           // 28: meido.serialization.v1.DeleteBlobRequest
-	(*DeleteBlobResponse)(nil),          // 29: meido.serialization.v1.DeleteBlobResponse
-	(*ArchiveEntry)(nil),                // 30: meido.serialization.v1.ArchiveEntry
-	(*ListArchiveRequest)(nil),          // 31: meido.serialization.v1.ListArchiveRequest
-	(*ListArchiveResponse)(nil),         // 32: meido.serialization.v1.ListArchiveResponse
-	(*ExtractArchiveEntryRequest)(nil),  // 33: meido.serialization.v1.ExtractArchiveEntryRequest
-	(*ExtractArchiveEntryResponse)(nil), // 34: meido.serialization.v1.ExtractArchiveEntryResponse
+	(*ArtifactInput)(nil),               // 4: meido.serialization.v1.ArtifactInput
+	(*ArtifactMetadata)(nil),            // 5: meido.serialization.v1.ArtifactMetadata
+	(*ArtifactResult)(nil),              // 6: meido.serialization.v1.ArtifactResult
+	(*FormatCapability)(nil),            // 7: meido.serialization.v1.FormatCapability
+	(*GetCapabilitiesRequest)(nil),      // 8: meido.serialization.v1.GetCapabilitiesRequest
+	(*GetCapabilitiesResponse)(nil),     // 9: meido.serialization.v1.GetCapabilitiesResponse
+	(*GetFormatSchemaRequest)(nil),      // 10: meido.serialization.v1.GetFormatSchemaRequest
+	(*GetFormatSchemaResponse)(nil),     // 11: meido.serialization.v1.GetFormatSchemaResponse
+	(*GetFormatGuideRequest)(nil),       // 12: meido.serialization.v1.GetFormatGuideRequest
+	(*GetFormatGuideResponse)(nil),      // 13: meido.serialization.v1.GetFormatGuideResponse
+	(*DetectRequest)(nil),               // 14: meido.serialization.v1.DetectRequest
+	(*DetectResponse)(nil),              // 15: meido.serialization.v1.DetectResponse
+	(*ConvertRequest)(nil),              // 16: meido.serialization.v1.ConvertRequest
+	(*ConvertResponse)(nil),             // 17: meido.serialization.v1.ConvertResponse
+	(*ValidateRequest)(nil),             // 18: meido.serialization.v1.ValidateRequest
+	(*ValidateResponse)(nil),            // 19: meido.serialization.v1.ValidateResponse
+	(*UploadMetadata)(nil),              // 20: meido.serialization.v1.UploadMetadata
+	(*UploadRequest)(nil),               // 21: meido.serialization.v1.UploadRequest
+	(*BlobMetadata)(nil),                // 22: meido.serialization.v1.BlobMetadata
+	(*UploadResponse)(nil),              // 23: meido.serialization.v1.UploadResponse
+	(*DownloadRequest)(nil),             // 24: meido.serialization.v1.DownloadRequest
+	(*DownloadResponse)(nil),            // 25: meido.serialization.v1.DownloadResponse
+	(*DeleteBlobRequest)(nil),           // 26: meido.serialization.v1.DeleteBlobRequest
+	(*DeleteBlobResponse)(nil),          // 27: meido.serialization.v1.DeleteBlobResponse
+	(*ArchiveEntry)(nil),                // 28: meido.serialization.v1.ArchiveEntry
+	(*ListArchiveRequest)(nil),          // 29: meido.serialization.v1.ListArchiveRequest
+	(*ListArchiveResponse)(nil),         // 30: meido.serialization.v1.ListArchiveResponse
+	(*ExtractArchiveEntryRequest)(nil),  // 31: meido.serialization.v1.ExtractArchiveEntryRequest
+	(*ExtractArchiveEntryResponse)(nil), // 32: meido.serialization.v1.ExtractArchiveEntryResponse
 }
 var file_meido_serialization_v1_serialization_proto_depIdxs = []int32{
-	3,  // 0: meido.serialization.v1.ArtifactAttachmentInput.blob:type_name -> meido.serialization.v1.BlobRef
-	2,  // 1: meido.serialization.v1.ArtifactAttachmentInput.file:type_name -> meido.serialization.v1.FileRef
-	3,  // 2: meido.serialization.v1.ArtifactInput.blob:type_name -> meido.serialization.v1.BlobRef
-	2,  // 3: meido.serialization.v1.ArtifactInput.file:type_name -> meido.serialization.v1.FileRef
-	4,  // 4: meido.serialization.v1.ArtifactInput.attachments:type_name -> meido.serialization.v1.ArtifactAttachmentInput
-	0,  // 5: meido.serialization.v1.ArtifactMetadata.representation:type_name -> meido.serialization.v1.Representation
-	6,  // 6: meido.serialization.v1.ArtifactResult.metadata:type_name -> meido.serialization.v1.ArtifactMetadata
-	3,  // 7: meido.serialization.v1.ArtifactResult.blob:type_name -> meido.serialization.v1.BlobRef
-	8,  // 8: meido.serialization.v1.ArtifactResult.attachments:type_name -> meido.serialization.v1.ArtifactAttachmentResult
-	3,  // 9: meido.serialization.v1.ArtifactAttachmentResult.blob:type_name -> meido.serialization.v1.BlobRef
-	9,  // 10: meido.serialization.v1.GetCapabilitiesResponse.formats:type_name -> meido.serialization.v1.FormatCapability
-	1,  // 11: meido.serialization.v1.GetCapabilitiesResponse.filesystem_mode:type_name -> meido.serialization.v1.FilesystemMode
-	0,  // 12: meido.serialization.v1.GetFormatSchemaResponse.representation:type_name -> meido.serialization.v1.Representation
-	5,  // 13: meido.serialization.v1.DetectRequest.input:type_name -> meido.serialization.v1.ArtifactInput
-	0,  // 14: meido.serialization.v1.DetectResponse.representation:type_name -> meido.serialization.v1.Representation
-	5,  // 15: meido.serialization.v1.ConvertRequest.input:type_name -> meido.serialization.v1.ArtifactInput
-	0,  // 16: meido.serialization.v1.ConvertRequest.target:type_name -> meido.serialization.v1.Representation
-	7,  // 17: meido.serialization.v1.ConvertResponse.result:type_name -> meido.serialization.v1.ArtifactResult
-	5,  // 18: meido.serialization.v1.ValidateRequest.input:type_name -> meido.serialization.v1.ArtifactInput
-	17, // 19: meido.serialization.v1.ValidateResponse.detection:type_name -> meido.serialization.v1.DetectResponse
-	22, // 20: meido.serialization.v1.UploadRequest.metadata:type_name -> meido.serialization.v1.UploadMetadata
-	24, // 21: meido.serialization.v1.UploadResponse.blob:type_name -> meido.serialization.v1.BlobMetadata
-	24, // 22: meido.serialization.v1.DownloadResponse.metadata:type_name -> meido.serialization.v1.BlobMetadata
-	5,  // 23: meido.serialization.v1.ListArchiveRequest.input:type_name -> meido.serialization.v1.ArtifactInput
-	30, // 24: meido.serialization.v1.ListArchiveResponse.entries:type_name -> meido.serialization.v1.ArchiveEntry
-	5,  // 25: meido.serialization.v1.ExtractArchiveEntryRequest.input:type_name -> meido.serialization.v1.ArtifactInput
-	7,  // 26: meido.serialization.v1.ExtractArchiveEntryResponse.result:type_name -> meido.serialization.v1.ArtifactResult
-	10, // 27: meido.serialization.v1.SerializationService.GetCapabilities:input_type -> meido.serialization.v1.GetCapabilitiesRequest
-	12, // 28: meido.serialization.v1.SerializationService.GetFormatSchema:input_type -> meido.serialization.v1.GetFormatSchemaRequest
-	14, // 29: meido.serialization.v1.SerializationService.GetFormatGuide:input_type -> meido.serialization.v1.GetFormatGuideRequest
-	16, // 30: meido.serialization.v1.SerializationService.Detect:input_type -> meido.serialization.v1.DetectRequest
-	18, // 31: meido.serialization.v1.SerializationService.Convert:input_type -> meido.serialization.v1.ConvertRequest
-	20, // 32: meido.serialization.v1.SerializationService.Validate:input_type -> meido.serialization.v1.ValidateRequest
-	23, // 33: meido.serialization.v1.SerializationService.Upload:input_type -> meido.serialization.v1.UploadRequest
-	26, // 34: meido.serialization.v1.SerializationService.Download:input_type -> meido.serialization.v1.DownloadRequest
-	28, // 35: meido.serialization.v1.SerializationService.DeleteBlob:input_type -> meido.serialization.v1.DeleteBlobRequest
-	31, // 36: meido.serialization.v1.SerializationService.ListArchive:input_type -> meido.serialization.v1.ListArchiveRequest
-	33, // 37: meido.serialization.v1.SerializationService.ExtractArchiveEntry:input_type -> meido.serialization.v1.ExtractArchiveEntryRequest
-	11, // 38: meido.serialization.v1.SerializationService.GetCapabilities:output_type -> meido.serialization.v1.GetCapabilitiesResponse
-	13, // 39: meido.serialization.v1.SerializationService.GetFormatSchema:output_type -> meido.serialization.v1.GetFormatSchemaResponse
-	15, // 40: meido.serialization.v1.SerializationService.GetFormatGuide:output_type -> meido.serialization.v1.GetFormatGuideResponse
-	17, // 41: meido.serialization.v1.SerializationService.Detect:output_type -> meido.serialization.v1.DetectResponse
-	19, // 42: meido.serialization.v1.SerializationService.Convert:output_type -> meido.serialization.v1.ConvertResponse
-	21, // 43: meido.serialization.v1.SerializationService.Validate:output_type -> meido.serialization.v1.ValidateResponse
-	25, // 44: meido.serialization.v1.SerializationService.Upload:output_type -> meido.serialization.v1.UploadResponse
-	27, // 45: meido.serialization.v1.SerializationService.Download:output_type -> meido.serialization.v1.DownloadResponse
-	29, // 46: meido.serialization.v1.SerializationService.DeleteBlob:output_type -> meido.serialization.v1.DeleteBlobResponse
-	32, // 47: meido.serialization.v1.SerializationService.ListArchive:output_type -> meido.serialization.v1.ListArchiveResponse
-	34, // 48: meido.serialization.v1.SerializationService.ExtractArchiveEntry:output_type -> meido.serialization.v1.ExtractArchiveEntryResponse
-	38, // [38:49] is the sub-list for method output_type
-	27, // [27:38] is the sub-list for method input_type
-	27, // [27:27] is the sub-list for extension type_name
-	27, // [27:27] is the sub-list for extension extendee
-	0,  // [0:27] is the sub-list for field type_name
+	3,  // 0: meido.serialization.v1.ArtifactInput.blob:type_name -> meido.serialization.v1.BlobRef
+	2,  // 1: meido.serialization.v1.ArtifactInput.file:type_name -> meido.serialization.v1.FileRef
+	0,  // 2: meido.serialization.v1.ArtifactMetadata.representation:type_name -> meido.serialization.v1.Representation
+	5,  // 3: meido.serialization.v1.ArtifactResult.metadata:type_name -> meido.serialization.v1.ArtifactMetadata
+	3,  // 4: meido.serialization.v1.ArtifactResult.blob:type_name -> meido.serialization.v1.BlobRef
+	7,  // 5: meido.serialization.v1.GetCapabilitiesResponse.formats:type_name -> meido.serialization.v1.FormatCapability
+	1,  // 6: meido.serialization.v1.GetCapabilitiesResponse.filesystem_mode:type_name -> meido.serialization.v1.FilesystemMode
+	0,  // 7: meido.serialization.v1.GetFormatSchemaResponse.representation:type_name -> meido.serialization.v1.Representation
+	4,  // 8: meido.serialization.v1.DetectRequest.input:type_name -> meido.serialization.v1.ArtifactInput
+	0,  // 9: meido.serialization.v1.DetectResponse.representation:type_name -> meido.serialization.v1.Representation
+	4,  // 10: meido.serialization.v1.ConvertRequest.input:type_name -> meido.serialization.v1.ArtifactInput
+	0,  // 11: meido.serialization.v1.ConvertRequest.target:type_name -> meido.serialization.v1.Representation
+	6,  // 12: meido.serialization.v1.ConvertResponse.result:type_name -> meido.serialization.v1.ArtifactResult
+	4,  // 13: meido.serialization.v1.ValidateRequest.input:type_name -> meido.serialization.v1.ArtifactInput
+	15, // 14: meido.serialization.v1.ValidateResponse.detection:type_name -> meido.serialization.v1.DetectResponse
+	20, // 15: meido.serialization.v1.UploadRequest.metadata:type_name -> meido.serialization.v1.UploadMetadata
+	22, // 16: meido.serialization.v1.UploadResponse.blob:type_name -> meido.serialization.v1.BlobMetadata
+	22, // 17: meido.serialization.v1.DownloadResponse.metadata:type_name -> meido.serialization.v1.BlobMetadata
+	4,  // 18: meido.serialization.v1.ListArchiveRequest.input:type_name -> meido.serialization.v1.ArtifactInput
+	28, // 19: meido.serialization.v1.ListArchiveResponse.entries:type_name -> meido.serialization.v1.ArchiveEntry
+	4,  // 20: meido.serialization.v1.ExtractArchiveEntryRequest.input:type_name -> meido.serialization.v1.ArtifactInput
+	6,  // 21: meido.serialization.v1.ExtractArchiveEntryResponse.result:type_name -> meido.serialization.v1.ArtifactResult
+	8,  // 22: meido.serialization.v1.SerializationService.GetCapabilities:input_type -> meido.serialization.v1.GetCapabilitiesRequest
+	10, // 23: meido.serialization.v1.SerializationService.GetFormatSchema:input_type -> meido.serialization.v1.GetFormatSchemaRequest
+	12, // 24: meido.serialization.v1.SerializationService.GetFormatGuide:input_type -> meido.serialization.v1.GetFormatGuideRequest
+	14, // 25: meido.serialization.v1.SerializationService.Detect:input_type -> meido.serialization.v1.DetectRequest
+	16, // 26: meido.serialization.v1.SerializationService.Convert:input_type -> meido.serialization.v1.ConvertRequest
+	18, // 27: meido.serialization.v1.SerializationService.Validate:input_type -> meido.serialization.v1.ValidateRequest
+	21, // 28: meido.serialization.v1.SerializationService.Upload:input_type -> meido.serialization.v1.UploadRequest
+	24, // 29: meido.serialization.v1.SerializationService.Download:input_type -> meido.serialization.v1.DownloadRequest
+	26, // 30: meido.serialization.v1.SerializationService.DeleteBlob:input_type -> meido.serialization.v1.DeleteBlobRequest
+	29, // 31: meido.serialization.v1.SerializationService.ListArchive:input_type -> meido.serialization.v1.ListArchiveRequest
+	31, // 32: meido.serialization.v1.SerializationService.ExtractArchiveEntry:input_type -> meido.serialization.v1.ExtractArchiveEntryRequest
+	9,  // 33: meido.serialization.v1.SerializationService.GetCapabilities:output_type -> meido.serialization.v1.GetCapabilitiesResponse
+	11, // 34: meido.serialization.v1.SerializationService.GetFormatSchema:output_type -> meido.serialization.v1.GetFormatSchemaResponse
+	13, // 35: meido.serialization.v1.SerializationService.GetFormatGuide:output_type -> meido.serialization.v1.GetFormatGuideResponse
+	15, // 36: meido.serialization.v1.SerializationService.Detect:output_type -> meido.serialization.v1.DetectResponse
+	17, // 37: meido.serialization.v1.SerializationService.Convert:output_type -> meido.serialization.v1.ConvertResponse
+	19, // 38: meido.serialization.v1.SerializationService.Validate:output_type -> meido.serialization.v1.ValidateResponse
+	23, // 39: meido.serialization.v1.SerializationService.Upload:output_type -> meido.serialization.v1.UploadResponse
+	25, // 40: meido.serialization.v1.SerializationService.Download:output_type -> meido.serialization.v1.DownloadResponse
+	27, // 41: meido.serialization.v1.SerializationService.DeleteBlob:output_type -> meido.serialization.v1.DeleteBlobResponse
+	30, // 42: meido.serialization.v1.SerializationService.ListArchive:output_type -> meido.serialization.v1.ListArchiveResponse
+	32, // 43: meido.serialization.v1.SerializationService.ExtractArchiveEntry:output_type -> meido.serialization.v1.ExtractArchiveEntryResponse
+	33, // [33:44] is the sub-list for method output_type
+	22, // [22:33] is the sub-list for method input_type
+	22, // [22:22] is the sub-list for extension type_name
+	22, // [22:22] is the sub-list for extension extendee
+	0,  // [0:22] is the sub-list for field type_name
 }
 
 func init() { file_meido_serialization_v1_serialization_proto_init() }
@@ -2896,30 +2613,20 @@ func file_meido_serialization_v1_serialization_proto_init() {
 		return
 	}
 	file_meido_serialization_v1_serialization_proto_msgTypes[2].OneofWrappers = []any{
-		(*ArtifactAttachmentInput_InlineData)(nil),
-		(*ArtifactAttachmentInput_Blob)(nil),
-		(*ArtifactAttachmentInput_File)(nil),
-		(*ArtifactAttachmentInput_Path)(nil),
-	}
-	file_meido_serialization_v1_serialization_proto_msgTypes[3].OneofWrappers = []any{
 		(*ArtifactInput_InlineData)(nil),
 		(*ArtifactInput_Blob)(nil),
 		(*ArtifactInput_File)(nil),
 		(*ArtifactInput_Path)(nil),
 	}
-	file_meido_serialization_v1_serialization_proto_msgTypes[5].OneofWrappers = []any{
+	file_meido_serialization_v1_serialization_proto_msgTypes[4].OneofWrappers = []any{
 		(*ArtifactResult_InlineData)(nil),
 		(*ArtifactResult_Blob)(nil),
 	}
-	file_meido_serialization_v1_serialization_proto_msgTypes[6].OneofWrappers = []any{
-		(*ArtifactAttachmentResult_InlineData)(nil),
-		(*ArtifactAttachmentResult_Blob)(nil),
-	}
-	file_meido_serialization_v1_serialization_proto_msgTypes[21].OneofWrappers = []any{
+	file_meido_serialization_v1_serialization_proto_msgTypes[19].OneofWrappers = []any{
 		(*UploadRequest_Metadata)(nil),
 		(*UploadRequest_Chunk)(nil),
 	}
-	file_meido_serialization_v1_serialization_proto_msgTypes[25].OneofWrappers = []any{
+	file_meido_serialization_v1_serialization_proto_msgTypes[23].OneofWrappers = []any{
 		(*DownloadResponse_Metadata)(nil),
 		(*DownloadResponse_Chunk)(nil),
 	}
@@ -2929,7 +2636,7 @@ func file_meido_serialization_v1_serialization_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_meido_serialization_v1_serialization_proto_rawDesc), len(file_meido_serialization_v1_serialization_proto_rawDesc)),
 			NumEnums:      2,
-			NumMessages:   33,
+			NumMessages:   31,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

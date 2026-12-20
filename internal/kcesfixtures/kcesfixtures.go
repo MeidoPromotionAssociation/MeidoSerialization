@@ -1,7 +1,6 @@
 package kcesfixtures
 
 import (
-	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -77,11 +76,11 @@ func TextAssetPathsBySuffix(t TB, abaName string, suffix string) []string {
 	return out
 }
 
-// RawObjectPath 从 abaName 中提取原始 Unity 对象并写入 .bytes 文件及其 .meta.json 旁车
-// RawObjectPath extracts a raw Unity object from abaName and writes both the .bytes file and its .meta.json sidecar
-func RawObjectPath(t TB, abaName string, assetName string, classID int32, outputName string) (string, string) {
+// RawObjectPath 从 abaName 中提取原始 Unity 对象并写入 .bytes 文件
+// RawObjectPath extracts a raw Unity object from abaName and writes it as a .bytes file
+func RawObjectPath(t TB, abaName string, assetName string, classID int32, outputName string) string {
 	t.Helper()
-	raw, meta, err := readRawObject(AbaFilePath(abaName), assetName, classID)
+	raw, err := readRawObject(AbaFilePath(abaName), assetName, classID)
 	if err != nil {
 		t.Skipf("KCES raw object sample %s in %s is not available: %v", assetName, abaName, err)
 	}
@@ -91,16 +90,7 @@ func RawObjectPath(t TB, abaName string, assetName string, classID int32, output
 	if err := os.WriteFile(rawPath, raw, 0644); err != nil {
 		t.Fatalf("write KCES raw object sample %s: %v", outputName, err)
 	}
-	metaPath := rawPath + ".meta.json"
-	metaData, err := json.MarshalIndent(meta, "", "  ")
-	if err != nil {
-		t.Fatalf("marshal KCES raw object metadata for %s: %v", outputName, err)
-	}
-	metaData = append(metaData, '\n')
-	if err := os.WriteFile(metaPath, metaData, 0644); err != nil {
-		t.Fatalf("write KCES raw object metadata for %s: %v", outputName, err)
-	}
-	return rawPath, metaPath
+	return rawPath
 }
 
 // textAssetSpec 表示一个 TextAsset 样本来源 / textAssetSpec represents one TextAsset sample source
@@ -163,8 +153,8 @@ func MiscSamplePaths(t TB) []string {
 	})
 }
 
-// AssetSamplePaths 返回 KCES 可编辑资产样本路径，包括 NEI、PSK、PNG 和原始 Unity 对象
-// AssetSamplePaths returns KCES editable asset sample paths including NEI, PSK, PNG, and raw Unity objects
+// AssetSamplePaths 返回 KCES 可编辑资产样本路径，包括 NEI、PSK 和 PNG
+// AssetSamplePaths returns KCES editable asset sample paths including NEI, PSK, and PNG
 func AssetSamplePaths(t TB) []string {
 	t.Helper()
 	paths := []string{
@@ -172,19 +162,7 @@ func AssetSamplePaths(t TB) []string {
 		TextAssetPath(t, "partsmeta.aba", "default_skirt.psk"),
 		TexturePNGPath(t, "cm3d2_megane002.aba", "crc_nt008_line.tex", "crc_nt008_line.tex.png"),
 	}
-	rawTexturePath, _ := RawObjectPath(t, "cm3d2_megane002.aba", "cm3d2_megane002.tex", aba.ClassIDTexture2D, "cm3d2_megane002.tex.bytes")
-	rawMonoScriptPath, _ := RawObjectPath(t, "system.aba", "DepthLUT", aba.ClassIDMonoScript, "DepthLUT.monoscript.bytes")
-	paths = append(paths, rawTexturePath, rawMonoScriptPath)
 	return paths
-}
-
-// RawObjectSamplePaths 返回服务层原始 Unity 对象测试使用的 .bytes 样本路径
-// RawObjectSamplePaths returns .bytes sample paths used by the service-layer raw Unity object tests
-func RawObjectSamplePaths(t TB) []string {
-	t.Helper()
-	rawTexturePath, _ := RawObjectPath(t, "cm3d2_megane002.aba", "cm3d2_megane002.tex", aba.ClassIDTexture2D, "cm3d2_megane002.tex.bytes")
-	rawMonoScriptPath, _ := RawObjectPath(t, "system.aba", "DepthLUT", aba.ClassIDMonoScript, "DepthLUT.monoscript.bytes")
-	return []string{rawTexturePath, rawMonoScriptPath}
 }
 
 // TexturePNGPath 从 ABA 中提取指定 Texture2D 并写出 PNG 文件
@@ -233,14 +211,6 @@ func textAssetPathsForSpecs(t TB, group string, specs []textAssetSpec) []string 
 type textAssetSample struct {
 	name string // name 是 ABA 中 TextAsset 的内部名称 / name is the internal TextAsset name inside the ABA
 	data []byte // data 是 TextAsset 的字节内容 / data is the TextAsset byte content
-}
-
-// rawAssetMeta 保存原始 Unity 对象旁车所需的最小元数据 / rawAssetMeta stores the minimal metadata needed by a raw Unity object sidecar
-type rawAssetMeta struct {
-	// PathID 是 Unity PathID / PathID is the Unity PathID
-	PathID int64 `json:"pathId"`
-	// LoadName 是 AssetBundle m_Container 加载名 / LoadName is the AssetBundle m_Container load name
-	LoadName string `json:"loadName,omitempty"`
 }
 
 // repoRoot 从当前工作目录向上查找包含 go.mod 的仓库根目录
@@ -338,18 +308,18 @@ func visitTextAssets(path string, visit func(string, []byte) error) error {
 	return nil
 }
 
-// readRawObject 从单个 ABA 中提取指定名称和 ClassID 的原始 Unity 对象及其元数据
-// readRawObject extracts the raw Unity object with the selected name and ClassID plus its metadata from a single ABA
-func readRawObject(path string, assetName string, classID int32) ([]byte, rawAssetMeta, error) {
+// readRawObject 从单个 ABA 中提取指定名称和 ClassID 的原始 Unity 对象
+// readRawObject extracts the raw Unity object with the selected name and ClassID from a single ABA
+func readRawObject(path string, assetName string, classID int32) ([]byte, error) {
 	file, err := os.Open(path)
 	if err != nil {
-		return nil, rawAssetMeta{}, err
+		return nil, err
 	}
 	defer file.Close()
 
 	bundle, err := aba.ReadAba(file)
 	if err != nil {
-		return nil, rawAssetMeta{}, err
+		return nil, err
 	}
 	for directoryIndex := range bundle.BlockInfo.DirectoryInfos {
 		entry := &bundle.BlockInfo.DirectoryInfos[directoryIndex]
@@ -360,7 +330,7 @@ func readRawObject(path string, assetName string, classID int32) ([]byte, rawAss
 			return bundle.GetFileDataRange(int64(directoryIndex), offset, size)
 		})
 		if err != nil {
-			return nil, rawAssetMeta{}, err
+			return nil, err
 		}
 		for _, candidate := range assetsFile.GetAssetEntries() {
 			if candidate.Name != assetName || candidate.TypeId != classID {
@@ -368,20 +338,16 @@ func readRawObject(path string, assetName string, classID int32) ([]byte, rawAss
 			}
 			info := assetsFile.GetAssetInfoByPathID(candidate.PathId)
 			if info == nil {
-				return nil, rawAssetMeta{}, fmt.Errorf("raw object %q PathID %d has no AssetInfo", assetName, candidate.PathId)
+				return nil, fmt.Errorf("raw object %q PathID %d has no AssetInfo", assetName, candidate.PathId)
 			}
 			data, err := assetsFile.GetAssetData(info)
 			if err != nil {
-				return nil, rawAssetMeta{}, fmt.Errorf("read raw object %q: %w", assetName, err)
+				return nil, fmt.Errorf("read raw object %q: %w", assetName, err)
 			}
-			meta := rawAssetMeta{PathID: info.PathId}
-			if containers, err := assetsFile.GetAssetBundleContainerMap(); err == nil {
-				meta.LoadName = containers[info.PathId]
-			}
-			return append([]byte(nil), data...), meta, nil
+			return append([]byte(nil), data...), nil
 		}
 	}
-	return nil, rawAssetMeta{}, fmt.Errorf("raw object %q class %d not found", assetName, classID)
+	return nil, fmt.Errorf("raw object %q class %d not found", assetName, classID)
 }
 
 // readTexture2D 从单个 ABA 中提取指定名称的 Texture2D 数据

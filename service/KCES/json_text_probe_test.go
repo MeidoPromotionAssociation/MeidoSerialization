@@ -150,7 +150,6 @@ func TestFileTypeServiceRejectsUnknownFieldsInKCESOnlyEditingJSON(t *testing.T) 
 		"system.dat.json":          `{"version":1000,"future":1}`,
 		"maid_collider.bytes.json": `{"colliders":[],"future":1}`,
 		"bad.ct.json":              `{"format":"kces-content-table","future":1}`,
-		"bad.texture2d.bytes.json": `{"format":"kces-unity-raw-object","dataBase64":"AQ==","future":1}`,
 	}
 	for name, body := range tests {
 		t.Run(name, func(t *testing.T) {

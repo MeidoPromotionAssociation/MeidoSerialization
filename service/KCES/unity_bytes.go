@@ -3,7 +3,6 @@ package KCES
 import (
 	"context"
 	"encoding/base64"
-	"encoding/binary"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -13,55 +12,41 @@ import (
 	"github.com/MeidoPromotionAssociation/MeidoSerialization/v2/serialization/KCES/aba"
 )
 
-// RawUnityObjectFormat 是旧原始 Unity 对象 JSON 封套的格式标识
-// RawUnityObjectFormat is the format marker for the legacy raw Unity object JSON envelope
-const RawUnityObjectFormat = "kces-unity-raw-object"
-
 // NativeUnityObjectJSONFormat 是可编辑自描述 Unity 对象 JSON 的格式标识
 // NativeUnityObjectJSONFormat is the format marker for editable self-describing Unity object JSON
 const NativeUnityObjectJSONFormat = "kces-unity-native-object"
 
-// RawUnityObjectEnvelope 是从 ABA 提取的原始 Unity 序列化对象字节的 JSON 可编辑封套 / RawUnityObjectEnvelope is the JSON-editable wrapper for raw Unity serialized object bytes extracted from an ABA
+// RawUnityObjectEnvelope 是 MSKCESO1 Unity 对象的 JSON 编辑封套 / RawUnityObjectEnvelope is the JSON editing envelope for an MSKCESO1 Unity object
 type RawUnityObjectEnvelope struct {
-	Format                string                    `json:"format"`                          // 封套格式标识，固定为 kces-unity-raw-object / Envelope format marker, fixed to kces-unity-raw-object
-	ClassID               int32                     `json:"classId"`                         // Unity ClassID / Unity ClassID
-	TypeName              string                    `json:"typeName,omitempty"`              // Unity 类型名 / Unity type name
-	Kind                  string                    `json:"kind,omitempty"`                  // 打包时使用的资源 kind / Asset kind used during packing
-	Name                  string                    `json:"name,omitempty"`                  // 对象内部名称 / Internal object name
-	PathID                int64                     `json:"pathId,omitempty"`                // Unity PathID / Unity PathID
-	LoadName              string                    `json:"loadName,omitempty"`              // AssetBundle 加载名 / AssetBundle load name
-	UnityVersion          string                    `json:"unityVersion,omitempty"`          // SerializedFile Unity 版本 / SerializedFile Unity version
-	EngineVersion         string                    `json:"engineVersion,omitempty"`         // UnityFS header 引擎版本 / UnityFS header engine version
-	TargetPlatform        *uint32                   `json:"targetPlatform,omitempty"`        // SerializedFile 目标平台 / SerializedFile target platform
-	AbaVersion            uint32                    `json:"abaVersion,omitempty"`            // UnityFS 格式版本 / UnityFS format version
-	GenerationVersion     string                    `json:"generationVersion,omitempty"`     // UnityFS generation version / UnityFS generation version
-	SerializedFileVersion uint32                    `json:"serializedFileVersion,omitempty"` // SerializedFile 格式版本 / SerializedFile format version
-	ReadOnly              bool                      `json:"readOnly,omitempty"`              // TypeTree 值是否仅供查看 / Whether the TypeTree value is read-only
-	SchemaBase64          string                    `json:"schemaBase64,omitempty"`          // 不含正文的独立对象头与完整 TypeTree / Standalone object header and complete TypeTree without payload data
-	ResourceDataBase64    string                    `json:"resourceDataBase64,omitempty"`    // AudioClip 内联音频载荷 / Inline AudioClip payload data
-	DataBase64            string                    `json:"dataBase64,omitempty"`            // 旧格式原始序列化对象数据 base64 / Base64 of legacy raw serialized object data
-	TypeTree              *RawUnityTypeTreeEnvelope `json:"typeTree,omitempty"`              // 可选 TypeTree 只读视图 / Optional read-only TypeTree view
+	Format             string                    `json:"format"`                       // 封套格式标识 / Envelope format marker
+	ClassID            int32                     `json:"classId"`                      // Unity ClassID / Unity ClassID
+	TypeName           string                    `json:"typeName,omitempty"`           // Unity 类型名 / Unity type name
+	Kind               string                    `json:"kind,omitempty"`               // 打包时使用的资源 kind / Asset kind used during packing
+	Name               string                    `json:"name,omitempty"`               // 对象内部名称 / Internal object name
+	ReadOnly           bool                      `json:"readOnly,omitempty"`           // TypeTree 值是否仅供查看 / Whether the TypeTree value is read-only
+	SchemaBase64       string                    `json:"schemaBase64,omitempty"`       // 不含正文的独立对象头与完整 TypeTree / Standalone object header and complete TypeTree without payload data
+	ResourceDataBase64 string                    `json:"resourceDataBase64,omitempty"` // AudioClip 内联音频载荷 / Inline AudioClip payload data
+	TypeTree           *RawUnityTypeTreeEnvelope `json:"typeTree,omitempty"`           // TypeTree 解码值视图 / Decoded TypeTree value view
 }
 
-// RawUnityObjectService 提供原始 Unity 对象字节与 JSON 封套之间的转换服务 / RawUnityObjectService converts raw Unity object bytes to and from JSON envelopes
+// RawUnityObjectService 提供 MSKCESO1 Unity 对象与 JSON 封套之间的转换服务 / RawUnityObjectService converts MSKCESO1 Unity objects and JSON envelopes
 type RawUnityObjectService struct{}
 
-// IsKCESRawUnityBytesFile 判断路径是否为受支持的 KCES 原始 Unity 对象字节文件
-// IsKCESRawUnityBytesFile reports whether a path is a supported KCES raw Unity object byte file
+// IsKCESRawUnityBytesFile 判断路径是否为带 MSKCESO1 头的 KCES Unity 对象文件
+// IsKCESRawUnityBytesFile reports whether a path is a KCES Unity object file with an MSKCESO1 header
 func IsKCESRawUnityBytesFile(path string) bool {
-	lower := strings.ToLower(path)
-	if strings.HasSuffix(lower, ".json") {
+	if strings.HasSuffix(strings.ToLower(path), ".json") {
 		return false
 	}
 	if _, _, ok := inferRawUnityObjectKind(path); !ok {
 		return false
 	}
-	if data, err := os.ReadFile(path); err == nil {
-		if _, err := aba.ReadNativeUnityObject(data); err == nil {
-			return true
-		}
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return false
 	}
-	return strings.HasSuffix(lower, ".bytes")
+	_, err = aba.ReadNativeUnityObject(data)
+	return err == nil
 }
 
 // IsKCESRawUnityBytesJSONFile 判断路径是否为受支持的 KCES 原始 Unity 对象 JSON 文件
@@ -80,7 +65,7 @@ func IsKCESRawUnityBytesJSONFile(path string) bool {
 	if err := json.Unmarshal(trimJSONUTF8BOM(data), &header); err != nil {
 		return false
 	}
-	return header.Format == RawUnityObjectFormat || header.Format == NativeUnityObjectJSONFormat
+	return header.Format == NativeUnityObjectJSONFormat
 }
 
 // ConvertRawUnityObjectToJson 将 KCES 原始 Unity 对象字节转换为可编辑 JSON 封套
@@ -125,70 +110,31 @@ func (s *RawUnityObjectService) ConvertJsonToRawUnityObject(ctx context.Context,
 	if err := json.Unmarshal(trimJSONUTF8BOM(data), &formatHeader); err != nil {
 		return fmt.Errorf("parse KCES raw Unity object json header: %w", err)
 	}
-	if formatHeader.Format == NativeUnityObjectJSONFormat {
-		_, nativeData, err := decodeNativeUnityObjectEditingJSON(data)
-		if err != nil {
-			return fmt.Errorf("parse KCES native Unity object json: %w", err)
-		}
-		budget, err := newRawUnityConversionBudget(ctx, maxOutputBytes)
-		if err != nil {
-			return err
-		}
-		if err := budget.WriteFile(outputPath, nativeData); err != nil {
-			return fmt.Errorf("write %q: %w", outputPath, err)
-		}
-		return nil
+	if formatHeader.Format != NativeUnityObjectJSONFormat {
+		return fmt.Errorf("unsupported KCES Unity object JSON format %q; use %q", formatHeader.Format, NativeUnityObjectJSONFormat)
 	}
-	envelope, raw, err := decodeRawUnityObjectEditingJSON(data)
+	_, nativeData, err := decodeNativeUnityObjectEditingJSON(data)
 	if err != nil {
-		return fmt.Errorf("parse KCES raw Unity object json: %w", err)
+		return fmt.Errorf("parse KCES native Unity object json: %w", err)
 	}
 	budget, err := newRawUnityConversionBudget(ctx, maxOutputBytes)
 	if err != nil {
 		return err
 	}
-	if err := budget.WriteFile(outputPath, raw); err != nil {
+	if err := budget.WriteFile(outputPath, nativeData); err != nil {
 		return fmt.Errorf("write %q: %w", outputPath, err)
-	}
-	meta := rawAssetMeta{
-		PathID:                envelope.PathID,
-		LoadName:              envelope.LoadName,
-		UnityVersion:          envelope.UnityVersion,
-		EngineVersion:         envelope.EngineVersion,
-		TargetPlatform:        envelope.TargetPlatform,
-		AbaVersion:            envelope.AbaVersion,
-		GenerationVersion:     envelope.GenerationVersion,
-		SerializedFileVersion: envelope.SerializedFileVersion,
-	}
-	if hasRawAssetMeta(meta) {
-		metaData, err := marshalRawAssetMeta(meta)
-		if err != nil {
-			return err
-		}
-		if err := budget.WriteFile(assetMetaPath(outputPath), metaData); err != nil {
-			return fmt.Errorf("write %q: %w", assetMetaPath(outputPath), err)
-		}
-	}
-	if envelope.TypeTree != nil {
-		typeTreeData, err := marshalRawUnityTypeTreeEnvelope(envelope.TypeTree)
-		if err != nil {
-			return err
-		}
-		if err := budget.WriteFile(typeTreeSidecarPath(outputPath), typeTreeData); err != nil {
-			return fmt.Errorf("write %q: %w", typeTreeSidecarPath(outputPath), err)
-		}
 	}
 	return nil
 }
 
-// rawUnityConversionBudget 记录一个 .bytes 转换及其旁车共享的剩余输出字节数 / rawUnityConversionBudget tracks the remaining output bytes shared by a .bytes conversion and its sidecars
+// rawUnityConversionBudget 记录一次 Unity 对象转换的剩余输出字节数 / rawUnityConversionBudget tracks the remaining output bytes for one Unity object conversion
 type rawUnityConversionBudget struct {
 	Context   context.Context // 转换上下文 / Conversion context
 	Remaining int64           // 剩余可写字节数 / Remaining writable bytes
 }
 
-// newRawUnityConversionBudget 创建 .bytes 转换及其旁车共享的输出预算
-// newRawUnityConversionBudget creates an output budget shared by a .bytes conversion and its sidecars
+// newRawUnityConversionBudget 创建 Unity 对象转换的输出预算
+// newRawUnityConversionBudget creates an output budget for one Unity object conversion
 func newRawUnityConversionBudget(ctx context.Context, maxOutputBytes int64) (*rawUnityConversionBudget, error) {
 	if ctx != nil {
 		if err := ctx.Err(); err != nil {
@@ -201,8 +147,8 @@ func newRawUnityConversionBudget(ctx context.Context, maxOutputBytes int64) (*ra
 	return &rawUnityConversionBudget{Context: ctx, Remaining: maxOutputBytes}, nil
 }
 
-// WriteFile 在共享预算内直接写入一个 .bytes 转换输出或旁车
-// WriteFile directly writes one .bytes conversion output or sidecar within the shared budget
+// WriteFile 在共享预算内直接写入一个 Unity 对象转换输出
+// WriteFile directly writes one Unity object conversion output within the shared budget
 func (b *rawUnityConversionBudget) WriteFile(path string, data []byte) error {
 	if b == nil {
 		return fmt.Errorf("raw Unity conversion output budget is nil")
@@ -224,29 +170,6 @@ func (b *rawUnityConversionBudget) WriteFile(path string, data []byte) error {
 		return b.Context.Err()
 	}
 	return nil
-}
-
-// decodeRawUnityObjectEditingJSON 严格解码原始 Unity 对象编辑封套及其 Base64 数据
-// decodeRawUnityObjectEditingJSON strictly decodes a raw Unity object editing envelope and its Base64 data
-func decodeRawUnityObjectEditingJSON(data []byte) (*RawUnityObjectEnvelope, []byte, error) {
-	var envelope RawUnityObjectEnvelope
-	if err := decodeStrictJSON(data, &envelope, "KCES raw Unity object JSON"); err != nil {
-		return nil, nil, err
-	}
-	if envelope.Format != RawUnityObjectFormat {
-		return nil, nil, fmt.Errorf("unsupported raw Unity object JSON format %q", envelope.Format)
-	}
-	raw, err := base64.StdEncoding.DecodeString(envelope.DataBase64)
-	if err != nil {
-		return nil, nil, fmt.Errorf("decode dataBase64: %w", err)
-	}
-	if len(raw) == 0 {
-		return nil, nil, fmt.Errorf("raw Unity object data is empty")
-	}
-	if envelope.TypeTree != nil && envelope.TypeTree.Format != "" && envelope.TypeTree.Format != RawUnityTypeTreeFormat {
-		return nil, nil, fmt.Errorf("unsupported TypeTree sidecar format %q", envelope.TypeTree.Format)
-	}
-	return &envelope, raw, nil
 }
 
 // decodeNativeUnityObjectEditingJSON 解码自描述 Unity 对象 JSON，并按内嵌 TypeTree 重编码修改后的值
@@ -349,7 +272,7 @@ func (s *RawUnityObjectService) ReadRawUnityObjectFile(path string) (*RawUnityOb
 		if err != nil {
 			return nil, fmt.Errorf("decode native Unity object %q: %w", path, err)
 		}
-		name := inferRawUnityObjectName(path, object.Data, rawAssetMeta{})
+		name := inferRawUnityObjectName(path)
 		if fieldName, ok := root.Field("m_Name").String(); ok && fieldName != "" {
 			name = fieldName
 		}
@@ -391,31 +314,9 @@ func (s *RawUnityObjectService) ReadRawUnityObjectFile(path string) (*RawUnityOb
 				Value:    typeTreeValue,
 			},
 		}, nil
+	} else {
+		return nil, fmt.Errorf("read MSKCESO1 Unity object %q: %w", path, nativeErr)
 	}
-
-	meta, err := readAssetMetaStrict(path)
-	if err != nil {
-		return nil, err
-	}
-	name := inferRawUnityObjectName(path, data, meta)
-	typeTree, _ := readRawUnityTypeTreeSidecar(path)
-	return &RawUnityObjectEnvelope{
-		Format:                RawUnityObjectFormat,
-		ClassID:               classID,
-		TypeName:              unityClassName(classID),
-		Kind:                  kind,
-		Name:                  name,
-		PathID:                meta.PathID,
-		LoadName:              meta.LoadName,
-		UnityVersion:          meta.UnityVersion,
-		EngineVersion:         meta.EngineVersion,
-		TargetPlatform:        meta.TargetPlatform,
-		AbaVersion:            meta.AbaVersion,
-		GenerationVersion:     meta.GenerationVersion,
-		SerializedFileVersion: meta.SerializedFileVersion,
-		DataBase64:            base64.StdEncoding.EncodeToString(data),
-		TypeTree:              typeTree,
-	}, nil
 }
 
 // setEditableAudioResourceData 将 AudioClip 资源描述改为确定长度的内联载荷
@@ -451,13 +352,6 @@ func firstEditableTypeTreeField(parent *aba.TypeTreeValue, names ...string) *aba
 		}
 	}
 	return nil
-}
-
-// hasRawAssetMeta 判断原始资源元数据是否包含需要保存的值
-// hasRawAssetMeta reports whether raw asset metadata contains values that need to be stored
-func hasRawAssetMeta(meta rawAssetMeta) bool {
-	return meta.PathID != 0 || meta.LoadName != "" || meta.UnityVersion != "" || meta.EngineVersion != "" ||
-		meta.TargetPlatform != nil || meta.AbaVersion != 0 || meta.GenerationVersion != "" || meta.SerializedFileVersion != 0
 }
 
 // inferRawUnityObjectKind 根据路径后缀推断原始 Unity 对象种类和 ClassID
@@ -508,15 +402,9 @@ func inferRawUnityObjectKind(path string) (string, int32, bool) {
 	return kind, classID, ok
 }
 
-// inferRawUnityObjectName 从对象数据、加载名或文件名推断内部对象名称
+// inferRawUnityObjectName 从原生文件路径推断对象名称
 // inferRawUnityObjectName infers the internal object name from object data, the load name, or the file name
-func inferRawUnityObjectName(path string, data []byte, meta rawAssetMeta) string {
-	if name, ok := readRawUnityLeadingName(data); ok {
-		return name
-	}
-	if meta.LoadName != "" {
-		return filepath.Base(filepath.ToSlash(meta.LoadName))
-	}
+func inferRawUnityObjectName(path string) string {
 	if kind, ok := unityRawKindForPackPath(path); ok && isNativeUnityObjectPackPath(path, kind) {
 		return inferAssetNameForPack(path)
 	}
@@ -544,25 +432,6 @@ func inferRawUnityObjectName(path string, data []byte, meta rawAssetMeta) string
 		}
 	}
 	return strings.TrimSuffix(name, filepath.Ext(name))
-}
-
-// readRawUnityLeadingName 读取 Unity 原始对象开头的受限长度名称
-// readRawUnityLeadingName reads the bounded length-prefixed name at the start of a raw Unity object
-func readRawUnityLeadingName(data []byte) (string, bool) {
-	if len(data) < 4 {
-		return "", false
-	}
-	nameLength := int64(binary.LittleEndian.Uint32(data[:4]))
-	if nameLength <= 0 || nameLength > 4096 || 4+nameLength > int64(len(data)) {
-		return "", false
-	}
-	name := string(data[4 : 4+nameLength])
-	for _, r := range name {
-		if r < 0x20 && r != '\t' && r != '\n' && r != '\r' {
-			return "", false
-		}
-	}
-	return name, true
 }
 
 // unityClassName 返回已知 Unity ClassID 对应的类型名称
@@ -614,75 +483,4 @@ func unityClassName(classID int32) string {
 	default:
 		return fmt.Sprintf("Type_%d", classID)
 	}
-}
-
-// WriteRawUnityObjectFile 将原始 Unity 对象封套及其可选旁车直接写入对应文件
-// WriteRawUnityObjectFile directly writes a raw Unity object envelope and its optional sidecars to their corresponding files
-func (s *RawUnityObjectService) WriteRawUnityObjectFile(path string, value *RawUnityObjectEnvelope) error {
-	raw, err := rawUnityObjectData(value)
-	if err != nil {
-		return fmt.Errorf("encode KCES raw Unity object: %w", err)
-	}
-
-	meta := rawAssetMeta{
-		PathID:                value.PathID,
-		LoadName:              value.LoadName,
-		UnityVersion:          value.UnityVersion,
-		EngineVersion:         value.EngineVersion,
-		TargetPlatform:        value.TargetPlatform,
-		AbaVersion:            value.AbaVersion,
-		GenerationVersion:     value.GenerationVersion,
-		SerializedFileVersion: value.SerializedFileVersion,
-	}
-	var metaData []byte
-	if hasRawAssetMeta(meta) {
-		metaData, err = marshalRawAssetMeta(meta)
-		if err != nil {
-			return err
-		}
-	}
-	var typeTreeData []byte
-	if value.TypeTree != nil {
-		typeTreeData, err = marshalRawUnityTypeTreeEnvelope(value.TypeTree)
-		if err != nil {
-			return err
-		}
-	}
-
-	if err := os.WriteFile(path, raw, 0644); err != nil {
-		return fmt.Errorf("write raw Unity object %q: %w", path, err)
-	}
-	if metaData != nil {
-		if err := os.WriteFile(assetMetaPath(path), metaData, 0644); err != nil {
-			return fmt.Errorf("write raw Unity object metadata %q: %w", assetMetaPath(path), err)
-		}
-	}
-	if typeTreeData != nil {
-		if err := os.WriteFile(typeTreeSidecarPath(path), typeTreeData, 0644); err != nil {
-			return fmt.Errorf("write raw Unity object TypeTree %q: %w", typeTreeSidecarPath(path), err)
-		}
-	}
-	return nil
-}
-
-// rawUnityObjectData 校验原始 Unity 对象封套并解码其中的 Base64 数据
-// rawUnityObjectData validates a raw Unity object envelope and decodes its Base64 data
-func rawUnityObjectData(value *RawUnityObjectEnvelope) ([]byte, error) {
-	if value == nil {
-		return nil, fmt.Errorf("nil raw Unity object envelope")
-	}
-	if value.Format != RawUnityObjectFormat {
-		return nil, fmt.Errorf("unsupported raw Unity object format %q", value.Format)
-	}
-	raw, err := base64.StdEncoding.DecodeString(value.DataBase64)
-	if err != nil {
-		return nil, fmt.Errorf("decode dataBase64: %w", err)
-	}
-	if len(raw) == 0 {
-		return nil, fmt.Errorf("raw Unity object data is empty")
-	}
-	if value.TypeTree != nil && value.TypeTree.Format != "" && value.TypeTree.Format != RawUnityTypeTreeFormat {
-		return nil, fmt.Errorf("unsupported TypeTree sidecar format %q", value.TypeTree.Format)
-	}
-	return raw, nil
 }

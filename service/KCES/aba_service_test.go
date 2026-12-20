@@ -23,7 +23,7 @@ func TestAbaServiceUnpackAbaExportsOnlyIndependentResourceFiles(t *testing.T) {
 	typeDirectories := make(map[string]bool)
 	for _, relativePath := range files {
 		lower := strings.ToLower(relativePath)
-		for _, suffix := range []string{".meta.json", ".typetree.json", ".ress", ".resource", ".resources", ".png"} {
+		for _, suffix := range []string{".ress", ".resource", ".resources", ".png"} {
 			if strings.HasSuffix(lower, suffix) {
 				t.Fatalf("unpacked directory contains forbidden artifact %q", relativePath)
 			}

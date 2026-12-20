@@ -217,13 +217,10 @@ func TestPackModManifestWritesFixedUnityContract(t *testing.T) {
 	}
 }
 
-func TestPackModManifestIgnoresLegacyPreferredPathID(t *testing.T) {
+func TestPackModManifestUsesCanonicalPathIDs(t *testing.T) {
 	tmpDir := t.TempDir()
 	for _, name := range []string{"first.bin", "second.bin"} {
 		if err := os.WriteFile(filepath.Join(tmpDir, name), []byte(name), 0644); err != nil {
-			t.Fatal(err)
-		}
-		if err := os.WriteFile(filepath.Join(tmpDir, name+".meta.json"), []byte(`{"pathId":42}`), 0644); err != nil {
 			t.Fatal(err)
 		}
 	}

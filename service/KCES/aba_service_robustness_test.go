@@ -215,9 +215,6 @@ func TestAbaServiceUnpackPreservesEmptyTextAsset(t *testing.T) {
 	if len(data) != 0 {
 		t.Fatalf("empty TextAsset contains %d bytes", len(data))
 	}
-	if _, err := os.Stat(filepath.Join(outDir, "TextAsset", "empty.txt.meta.json")); !os.IsNotExist(err) {
-		t.Fatalf("pure directory unexpectedly contains TextAsset metadata: %v", err)
-	}
 }
 
 func TestAbaServiceUnpackRejectsTextureWithoutTypeTree(t *testing.T) {

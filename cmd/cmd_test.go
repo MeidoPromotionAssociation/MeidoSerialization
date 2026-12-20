@@ -446,56 +446,6 @@ func TestKCESPartsConvertCommands(t *testing.T) {
 	}
 }
 
-func TestKCESRawUnityBytesConvertCommands(t *testing.T) {
-	tempDir := t.TempDir()
-	inputPath := filepath.Join(tempDir, "cm3d2_megane002.tex.bytes")
-	metaPath := inputPath + ".meta.json"
-
-	rawPath, rawMetaPath := kcesfixtures.RawObjectPath(t, "cm3d2_megane002.aba", "cm3d2_megane002.tex", aba.ClassIDTexture2D, "cm3d2_megane002.tex.bytes")
-	data := mustReadFile(t, rawPath)
-	meta := mustReadFile(t, rawMetaPath)
-	if err := os.WriteFile(inputPath, data, 0644); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(metaPath, meta, 0644); err != nil {
-		t.Fatal(err)
-	}
-
-	if _, err := executeCommand(RootCmd, "convert2json", inputPath); err != nil {
-		t.Fatalf("convert2json raw Unity .bytes failed: %v", err)
-	}
-	jsonPath := inputPath + ".json"
-	if !KCESService.IsKCESRawUnityBytesJSONFile(jsonPath) {
-		t.Fatalf("expected raw Unity JSON at %s", jsonPath)
-	}
-
-	jsonData := mustReadFile(t, jsonPath)
-	var envelope KCESService.RawUnityObjectEnvelope
-	if err := json.Unmarshal(jsonData, &envelope); err != nil {
-		t.Fatalf("decode raw Unity JSON: %v", err)
-	}
-	if envelope.Format != KCESService.RawUnityObjectFormat || envelope.TypeName != "Texture2D" || envelope.Kind != "rawtexture2d" {
-		t.Fatalf("unexpected raw Unity JSON envelope: %+v", envelope)
-	}
-
-	if err := os.Remove(inputPath); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.Remove(metaPath); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := executeCommand(RootCmd, "convert2mod", jsonPath); err != nil {
-		t.Fatalf("convert2mod raw Unity JSON failed: %v", err)
-	}
-	roundTrip := mustReadFile(t, inputPath)
-	if !bytes.Equal(roundTrip, data) {
-		t.Fatalf("raw Unity command round-trip changed bytes")
-	}
-	if _, err := os.Stat(metaPath); err != nil {
-		t.Fatalf("expected raw Unity sidecar to be restored: %v", err)
-	}
-}
-
 func TestKCESCtConvertCommands(t *testing.T) {
 	tempDir := t.TempDir()
 	inputPath := filepath.Join(tempDir, "cm3d2_megane002.ct")
@@ -533,37 +483,6 @@ func TestKCESCtConvertCommands(t *testing.T) {
 	catalog := readCatalogFromCtForCommandTest(t, inputPath)
 	if catalog.Name == nil || *catalog.Name != "cm3d2_megane002" || len(catalog.Items) == 0 {
 		t.Fatalf("unexpected round-trip catalog: %+v", catalog)
-	}
-}
-
-func TestKCESAutoConvertDirectoryIncludesCtAndRawUnityBytes(t *testing.T) {
-	tempDir := t.TempDir()
-
-	ctPath := filepath.Join(tempDir, "cm3d2_megane002.ct")
-	ctData := mustReadFile(t, filepath.Join("../testdata", "KCES", "cm3d2_megane002.ct"))
-	if err := os.WriteFile(ctPath, ctData, 0644); err != nil {
-		t.Fatal(err)
-	}
-
-	rawPath := filepath.Join(tempDir, "DepthLUT.monoscript.bytes")
-	rawSourcePath, rawSourceMetaPath := kcesfixtures.RawObjectPath(t, "system.aba", "DepthLUT", aba.ClassIDMonoScript, "DepthLUT.monoscript.bytes")
-	rawData := mustReadFile(t, rawSourcePath)
-	rawMeta := mustReadFile(t, rawSourceMetaPath)
-	if err := os.WriteFile(rawPath, rawData, 0644); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(rawPath+".meta.json", rawMeta, 0644); err != nil {
-		t.Fatal(err)
-	}
-
-	if _, err := executeCommand(RootCmd, "convert", tempDir); err != nil {
-		t.Fatalf("auto convert directory failed: %v", err)
-	}
-	if !KCESService.IsKCESCtJSONFile(ctPath + ".json") {
-		t.Fatalf("expected directory auto convert to create .ct JSON")
-	}
-	if !KCESService.IsKCESRawUnityBytesJSONFile(rawPath + ".json") {
-		t.Fatalf("expected directory auto convert to create raw Unity .bytes JSON")
 	}
 }
 
@@ -612,7 +531,7 @@ func TestKCESAbaCtPackListUnpackCommands(t *testing.T) {
 				return nil
 			}
 			lower := strings.ToLower(path)
-			for _, suffix := range []string{".meta.json", ".typetree.json", ".ress", ".resource", ".resources", ".png"} {
+			for _, suffix := range []string{".ress", ".resource", ".resources", ".png"} {
 				if strings.HasSuffix(lower, suffix) {
 					t.Fatalf("unpackAba emitted forbidden artifact %q", path)
 				}

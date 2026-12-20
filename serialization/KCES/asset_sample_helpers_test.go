@@ -11,10 +11,9 @@ import (
 
 func TestKCESAssetSamplesHaveKnownSuffixes(t *testing.T) {
 	knownSuffixes := map[string]struct{}{
-		".nei":   {},
-		".psk":   {},
-		".png":   {},
-		".bytes": {},
+		".nei": {},
+		".psk": {},
+		".png": {},
 	}
 	for _, path := range allKCESAssetSamplePaths(t) {
 		suffix := kcesAssetSampleSuffix(path)
@@ -44,11 +43,7 @@ func allKCESAssetSamplePaths(t *testing.T) []string {
 }
 
 func kcesAssetSampleSuffix(path string) string {
-	name := strings.ToLower(filepath.Base(path))
-	if strings.HasSuffix(name, ".bytes") {
-		return ".bytes"
-	}
-	return strings.ToLower(filepath.Ext(name))
+	return strings.ToLower(filepath.Ext(filepath.Base(path)))
 }
 
 func readAssetSampleFile(t *testing.T, path string) []byte {

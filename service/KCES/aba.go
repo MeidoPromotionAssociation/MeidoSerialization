@@ -1,7 +1,6 @@
 package KCES
 
 import (
-	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -12,18 +11,6 @@ import (
 
 // AbaService 提供 ABA 文件的读取、列出和纯目录提取操作 / AbaService provides reading, listing, and pure-directory extraction for ABA files
 type AbaService struct{}
-
-// rawAssetMeta 保存独立原始 Unity 对象编辑接口使用的 metadata，不参与 ABA 纯目录往返 / rawAssetMeta stores metadata for the individual raw Unity object editing API and does not participate in ABA pure-directory round trips
-type rawAssetMeta struct {
-	PathID                int64   `json:"pathId"`                          // Unity PathID / Unity PathID
-	LoadName              string  `json:"loadName,omitempty"`              // AssetBundle m_Container 加载名 / AssetBundle m_Container load name
-	UnityVersion          string  `json:"unityVersion,omitempty"`          // SerializedFile 元数据中的 Unity 版本 / Unity version from SerializedFile metadata
-	EngineVersion         string  `json:"engineVersion,omitempty"`         // UnityFS header 中的引擎版本 / Engine version from the UnityFS header
-	TargetPlatform        *uint32 `json:"targetPlatform,omitempty"`        // SerializedFile 目标平台 / SerializedFile target platform
-	AbaVersion            uint32  `json:"abaVersion,omitempty"`            // UnityFS 文件格式版本 / UnityFS format version
-	GenerationVersion     string  `json:"generationVersion,omitempty"`     // UnityFS generation 版本 / UnityFS generation version
-	SerializedFileVersion uint32  `json:"serializedFileVersion,omitempty"` // SerializedFile 格式版本 / SerializedFile format version
-}
 
 // ReadAba 打开并解析 ABA 文件，返回值中的文件句柄由调用者关闭
 // ReadAba opens and parses an ABA file, and the caller closes the returned file handle
@@ -106,48 +93,6 @@ func claimExtractionPaths(claims map[string]string, owner string, paths ...strin
 		claims[item.key] = owner
 	}
 	return nil
-}
-
-// writeAssetMeta 写入独立原始对象编辑接口使用的最小 metadata
-// writeAssetMeta writes minimal metadata used by the individual raw-object editing API
-func writeAssetMeta(assetPath string, pathID int64, loadName string) error {
-	return writeRawAssetMeta(assetPath, rawAssetMeta{PathID: pathID, LoadName: loadName})
-}
-
-// writeRawAssetMeta 写入独立原始对象的完整 metadata
-// writeRawAssetMeta writes complete metadata for an individual raw object
-func writeRawAssetMeta(assetPath string, meta rawAssetMeta) error {
-	data, err := marshalRawAssetMeta(meta)
-	if err != nil {
-		return err
-	}
-	return os.WriteFile(assetMetaPath(assetPath), data, 0644)
-}
-
-// readAssetMeta 读取独立原始对象的 metadata，读取失败时返回零值供只读展示回退
-// readAssetMeta reads metadata for an individual raw object and returns a zero value as a read-only display fallback on failure
-func readAssetMeta(assetPath string) rawAssetMeta {
-	meta, err := readAssetMetaStrict(assetPath)
-	if err != nil {
-		return rawAssetMeta{}
-	}
-	return meta
-}
-
-// marshalRawAssetMeta 编码独立原始对象编辑接口的 metadata
-// marshalRawAssetMeta encodes metadata for the individual raw-object editing API
-func marshalRawAssetMeta(meta rawAssetMeta) ([]byte, error) {
-	data, err := json.MarshalIndent(meta, "", "  ")
-	if err != nil {
-		return nil, err
-	}
-	return append(data, '\n'), nil
-}
-
-// assetMetaPath 返回独立原始对象编辑接口的 metadata 路径
-// assetMetaPath returns the metadata path used by the individual raw-object editing API
-func assetMetaPath(assetPath string) string {
-	return assetPath + ".meta.json"
 }
 
 // textureRawFileName 为原始 Texture2D 对象生成无歧义文件名

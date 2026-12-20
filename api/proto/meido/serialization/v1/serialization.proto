@@ -54,20 +54,8 @@ message BlobRef {
   string id = 1;
 }
 
-message ArtifactAttachmentInput {
-  // A supported sidecar suffix appended to the primary input name, such as
-  // ".meta.json" or ".typetree.json".
-  string suffix = 1;
-  oneof location {
-    bytes inline_data = 2;
-    BlobRef blob = 3;
-    FileRef file = 4;
-    // Direct server-local path, accepted only in unrestricted filesystem mode.
-    string path = 5;
-  }
-}
-
 message ArtifactInput {
+  reserved 5;
   // Name is required for inline bytes and may override a blob's display name.
   // It should include the original extension or double extension.
   string name = 1;
@@ -79,7 +67,6 @@ message ArtifactInput {
     // Relative paths are resolved from the server process working directory.
     string path = 6;
   }
-  repeated ArtifactAttachmentInput attachments = 5;
 }
 
 message ArtifactMetadata {
@@ -91,22 +78,11 @@ message ArtifactMetadata {
 }
 
 message ArtifactResult {
+  reserved 4;
   ArtifactMetadata metadata = 1;
   oneof location {
     bytes inline_data = 2;
     BlobRef blob = 3;
-  }
-  repeated ArtifactAttachmentResult attachments = 4;
-}
-
-message ArtifactAttachmentResult {
-  string suffix = 1;
-  string name = 2;
-  int64 size = 3;
-  string sha256 = 4;
-  oneof location {
-    bytes inline_data = 5;
-    BlobRef blob = 6;
   }
 }
 

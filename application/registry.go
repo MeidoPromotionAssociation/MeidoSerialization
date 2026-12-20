@@ -112,7 +112,7 @@ func (c pathConverter) run(ctx context.Context, to Representation, inputPath, ou
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	_, err := inspectArtifactFiles(ctx, outputPath, maxOutputBytes)
+	_, err := inspectArtifactFile(ctx, outputPath, maxOutputBytes)
 	return err
 }
 

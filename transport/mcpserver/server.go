@@ -1,7 +1,6 @@
 package mcpserver
 
 import (
-	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -44,7 +43,7 @@ type Config struct {
 	Version string
 	// MaxResultBytes 限制检查和归档列表工具的内联结果大小 / MaxResultBytes limits inline results from inspect and archive-list tools
 	MaxResultBytes int64
-	// MaxWriteBytes 限制转换或提取制品的合计写入大小 / MaxWriteBytes limits aggregate bytes written for converted or extracted artifacts
+	// MaxWriteBytes 限制转换或提取制品的写入大小 / MaxWriteBytes limits bytes written for converted or extracted artifacts
 	MaxWriteBytes int64
 }
 
@@ -60,7 +59,7 @@ type Server struct {
 	server *mcp.Server
 	// maxResultBytes 限制结构化或文本工具结果的内联字节数 / maxResultBytes limits inline bytes in structured or textual tool results
 	maxResultBytes int64
-	// maxWriteBytes 限制安装主要制品及伴随文件的合计字节数 / maxWriteBytes limits aggregate bytes installed for a primary artifact and companions
+	// maxWriteBytes 限制安装制品的字节数 / maxWriteBytes limits bytes installed for an artifact
 	maxWriteBytes int64
 	// archivePager 签名并验证服务器本地归档分页游标 / archivePager signs and verifies server-local archive page cursors
 	archivePager *application.ArchivePager
@@ -281,26 +280,6 @@ type artifactOutput struct {
 	// RelativePath 是受限模式下已安装制品的相对路径 / RelativePath is the installed artifact path relative to its root in restricted mode
 	RelativePath string `json:"relative_path,omitempty"`
 	// Path 是非受限模式下已安装制品的直接路径 / Path is the direct installed artifact path in unrestricted mode
-	Path string `json:"path,omitempty"`
-	// Attachments 描述随主要制品安装的受管理伴随文件 / Attachments describes managed companion files installed with the primary artifact
-	Attachments []artifactAttachmentOutput `json:"attachments,omitempty"`
-}
-
-// artifactAttachmentOutput 描述 MCP 工具安装的单个制品伴随文件 / artifactAttachmentOutput describes one artifact companion file installed by an MCP tool
-type artifactAttachmentOutput struct {
-	// Suffix 是追加到主要制品路径后的受管理后缀 / Suffix is the managed suffix appended to the primary artifact path
-	Suffix string `json:"suffix"`
-	// Name 是伴随文件的建议文件名 / Name is the suggested filename of the companion file
-	Name string `json:"name"`
-	// Size 是伴随文件的精确字节数 / Size is the exact companion file size in bytes
-	Size int64 `json:"size"`
-	// SHA256 是伴随文件内容的十六进制 SHA-256 摘要 / SHA256 is the hexadecimal SHA-256 digest of the companion file content
-	SHA256 string `json:"sha256"`
-	// RootID 是受限模式下安装伴随文件的根标识符 / RootID is the root identifier where the companion was installed in restricted mode
-	RootID string `json:"root_id,omitempty"`
-	// RelativePath 是受限模式下伴随文件相对于根目录的路径 / RelativePath is the companion path relative to its root in restricted mode
-	RelativePath string `json:"relative_path,omitempty"`
-	// Path 是非受限模式下伴随文件的直接路径 / Path is the direct companion path in unrestricted mode
 	Path string `json:"path,omitempty"`
 }
 
@@ -942,7 +921,7 @@ func (s *Server) validateSource(ctx context.Context, source application.Source, 
 }
 
 // convertFile 转换受限根目录输入并将完整制品集合安装到可写根目录
-// convertFile converts confined-root input and installs the complete artifact bundle beneath a writable root
+// convertFile converts confined-root input and installs the primary artifact beneath a writable root
 func (s *Server) convertFile(ctx context.Context, _ *mcp.CallToolRequest, input convertInput) (*mcp.CallToolResult, artifactOutput, error) {
 	target, err := parseRepresentation(input.Target)
 	if err != nil {
@@ -965,7 +944,7 @@ func (s *Server) convertFile(ctx context.Context, _ *mcp.CallToolRequest, input 
 }
 
 // convertDirectFile 转换直接路径输入并将完整制品集合安装到授权目标路径
-// convertDirectFile converts direct-path input and installs the complete artifact bundle at an authorized destination
+// convertDirectFile converts direct-path input and installs the primary artifact at an authorized destination
 func (s *Server) convertDirectFile(ctx context.Context, _ *mcp.CallToolRequest, input directConvertInput) (*mcp.CallToolResult, artifactOutput, error) {
 	target, err := parseRepresentation(input.Target)
 	if err != nil {
@@ -1132,16 +1111,16 @@ func (s *Server) extractDirectArchiveEntry(ctx context.Context, _ *mcp.CallToolR
 	return nil, directArtifactResult(artifact, outputPath), nil
 }
 
-// produceRootedFile 暂存生成的制品并将完整集合安装到配置根目录
-// produceRootedFile stages a produced artifact and installs the complete bundle beneath a configured root
+// produceRootedFile 暂存生成的制品并将其安装到配置根目录
+// produceRootedFile stages a produced artifact and installs it beneath a configured root
 func (s *Server) produceRootedFile(ctx context.Context, rootID, relativePath string, produce func(io.Writer) (application.Artifact, error)) (application.Artifact, error) {
 	return s.produceFile(ctx, produce, func(path string, artifact application.Artifact) error {
-		return s.installBundle(ctx, s.roots, rootID, relativePath, path, artifact)
+		return s.installPrimaryFile(ctx, s.roots, rootID, relativePath, path)
 	})
 }
 
-// produceDirectFile 暂存生成的制品并将完整集合安装到直接目标路径
-// produceDirectFile stages a produced artifact and installs the complete bundle at a direct destination path
+// produceDirectFile 暂存生成的制品并将其安装到直接目标路径
+// produceDirectFile stages a produced artifact and installs it at a direct destination path
 func (s *Server) produceDirectFile(ctx context.Context, outputPath string, produce func(io.Writer) (application.Artifact, error)) (application.Artifact, error) {
 	return s.produceFile(ctx, produce, func(path string, artifact application.Artifact) error {
 		s.directWriteMu.Lock()
@@ -1157,12 +1136,12 @@ func (s *Server) produceDirectFile(ctx context.Context, outputPath string, produ
 		if err := roots.AddWritable(directRootID, parent); err != nil {
 			return err
 		}
-		return s.installBundle(ctx, roots, directRootID, filepath.Base(outputPath), path, artifact)
+		return s.installPrimaryFile(ctx, roots, directRootID, filepath.Base(outputPath), path)
 	})
 }
 
 // produceFile 生成、校验并在写入限制内安装一个完整制品集合
-// produceFile produces, verifies, and installs a complete artifact bundle within the write limit
+// produceFile produces, verifies, and installs a primary artifact within the write limit
 func (s *Server) produceFile(ctx context.Context, produce func(io.Writer) (application.Artifact, error), install func(string, application.Artifact) error) (application.Artifact, error) {
 	temp, err := os.CreateTemp("", "meido-mcp-result-")
 	if err != nil {
@@ -1190,29 +1169,20 @@ func (s *Server) produceFile(ctx context.Context, produce func(io.Writer) (appli
 	return artifact, nil
 }
 
-// installBundle 将已验证的主要文件和内存伴随文件原子写入目标根目录
-// installBundle atomically writes a verified primary file and in-memory companions beneath a target root
-func (s *Server) installBundle(ctx context.Context, roots *application.RootSet, rootID, relativePath, path string, artifact application.Artifact) error {
+// installBundle 将已验证的主要文件原子写入目标根目录
+// installBundle atomically writes a verified primary file beneath a target root
+func (s *Server) installPrimaryFile(ctx context.Context, roots *application.RootSet, rootID, relativePath, path string) error {
 	file, err := os.Open(path)
 	if err != nil {
 		return err
 	}
 	defer file.Close()
-	primarySize := artifact.Size
-	files := []application.BundleFile{{Reader: file, ExpectedSize: &primarySize, ExpectedSHA256: artifact.SHA256}}
-	for _, attachment := range artifact.AttachmentFiles() {
-		expectedSize := attachment.Size
-		files = append(files, application.BundleFile{
-			Suffix: attachment.Suffix, Reader: bytes.NewReader(attachment.Data),
-			ExpectedSize: &expectedSize, ExpectedSHA256: attachment.SHA256,
-		})
-	}
-	_, err = roots.WriteBundle(ctx, rootID, relativePath, files, s.maxWriteBytes)
+	_, _, err = roots.WriteFile(ctx, rootID, relativePath, file, s.maxWriteBytes)
 	return err
 }
 
 // directSource 校验直接输入路径并创建包含受管理伴随文件的本地源
-// directSource validates a direct input path and creates a local source including managed companions
+// directSource validates a direct input path and creates a local source
 func directSource(path string) (application.Source, error) {
 	if strings.TrimSpace(path) == "" || strings.IndexByte(path, 0) >= 0 {
 		return nil, fmt.Errorf("path is required and must not contain NUL")
@@ -1295,31 +1265,17 @@ func detectionOutput(value application.Detection) detectOutput {
 // artifactResult 将受限根目录中的应用制品转换为 MCP 结构化输出
 // artifactResult converts an application artifact beneath a confined root into MCP structured output
 func artifactResult(value application.Artifact, rootID, relativePath string) artifactOutput {
-	result := artifactOutput{
+	return artifactOutput{
 		Name: value.Name, FormatID: value.FormatID, Representation: value.Representation,
 		Size: value.Size, SHA256: value.SHA256, RootID: rootID, RelativePath: relativePath,
 	}
-	for _, attachment := range value.AttachmentFiles() {
-		result.Attachments = append(result.Attachments, artifactAttachmentOutput{
-			Suffix: attachment.Suffix, Name: attachment.Name, Size: attachment.Size, SHA256: attachment.SHA256,
-			RootID: rootID, RelativePath: relativePath + attachment.Suffix,
-		})
-	}
-	return result
 }
 
 // directArtifactResult 将直接路径中的应用制品转换为 MCP 结构化输出
 // directArtifactResult converts an application artifact at a direct path into MCP structured output
 func directArtifactResult(value application.Artifact, path string) artifactOutput {
-	result := artifactOutput{
+	return artifactOutput{
 		Name: value.Name, FormatID: value.FormatID, Representation: value.Representation,
 		Size: value.Size, SHA256: value.SHA256, Path: path,
 	}
-	for _, attachment := range value.AttachmentFiles() {
-		result.Attachments = append(result.Attachments, artifactAttachmentOutput{
-			Suffix: attachment.Suffix, Name: attachment.Name, Size: attachment.Size, SHA256: attachment.SHA256,
-			Path: path + attachment.Suffix,
-		})
-	}
-	return result
 }

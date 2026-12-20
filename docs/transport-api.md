@@ -47,17 +47,12 @@ Input artifacts use exactly one of:
 - `path`, for a direct server-local path in unrestricted filesystem mode;
 - `file { root_id, relative_path }`.
 
-An input can also contain repeated `attachments`. Each attachment declares a supported suffix (`.meta.json` or
-`.typetree.json`) and its own inline, blob, direct-path, or rooted location. Rooted and local file sources discover
-adjacent sidecars automatically. Inline and blob callers must submit them explicitly. Duplicate or unsupported suffixes
-are rejected. The inline byte budget applies to the whole unary artifact bundle, not independently to each inline file.
+KCES standalone Unity objects are complete `MSKCESO1` files. The inline byte budget applies to the primary input.
 
 An empty `format_id` means content detection. A conversion target is either
-`REPRESENTATION_NATIVE` or `REPRESENTATION_EDITING_JSON`. Results are returned inline while the bundle's cumulative
-inline bytes fit the limit; files that do not fit are stored as blobs. The default inline limit is 3 MiB (never above
-gRPC's default 4 MiB message limit). When a converter emits sidecars,
-`ArtifactResult.attachments` returns metadata and an independent inline/blob location for every file; the primary
-metadata size continues to describe the primary file only.
+`REPRESENTATION_NATIVE` or `REPRESENTATION_EDITING_JSON`. Results are returned inline while the primary file fits the
+limit. Larger files are stored as blobs. The default inline limit is 3 MiB (never above gRPC's default 4 MiB message
+limit).
 
 ### Contract discovery and strongly typed editing
 
@@ -159,10 +154,9 @@ The server is intentionally local-first. With no path restriction flags, it star
 MeidoSerialization.exe serve grpc --listen 127.0.0.1:50051
 ```
 
-`GetCapabilities.filesystem_mode` reports `FILESYSTEM_MODE_UNRESTRICTED`. `ArtifactInput.path` and attachment `path`
-accept absolute paths or paths relative to the server process working directory. The server can read any regular file
-permitted to its operating-system process account, and direct primary inputs automatically discover adjacent managed
-sidecars. Use this mode only for a fully trusted local client.
+`GetCapabilities.filesystem_mode` reports `FILESYSTEM_MODE_UNRESTRICTED`. `ArtifactInput.path`
+accepts absolute paths or paths relative to the server process working directory. The server can read any regular file
+permitted to its operating-system process account. Use this mode only for a fully trusted local client.
 
 Configure any root, or use `--restrict-paths`, to enable restricted mode:
 
@@ -226,13 +220,10 @@ policy.
 
 `--root` grants read access only. `meido.convert_file` and
 `meido.extract_archive_entry` require `output_root_id` to name a root supplied with `--write-root`; a writable root can
-also be used as an input root. Writes stage every primary/sidecar file in the destination directory, sync it, and verify
-its expected size and SHA-256 before moving any existing target. Failures before every new file is installed restore the
-previous bundle. Once all staged files have been installed, the bundle is committed; removal of rollback backups is
-best-effort and cannot turn that committed installation into a reported failure. A successful replacement removes
-obsolete managed sidecars from their target names so stale metadata cannot be paired with a new primary file.
-`--max-write-mib` defaults to 512 MiB for the combined bundle. Unrestricted `output_path` writes use the same staging,
-rollback, sidecar replacement, and size-limit implementation.
+also be used as an input root. Writes stage the primary file in the destination directory, sync it, and verify its
+expected size and SHA-256 before replacing any existing target. A failed write restores the previous file.
+`--max-write-mib` defaults to 512 MiB. Unrestricted `output_path` writes use the same staging, rollback, and size-limit
+implementation.
 
 `meido.inspect_file` returns editing JSON once as text content and keeps only artifact metadata in structured content.
 `meido.list_archive` returns one bounded structured page at a time (default 128, maximum 1000 entries) and echoes the
@@ -255,7 +246,7 @@ Streamable HTTP can be added as a separate deployment surface without changing t
 | `meido.detect_file`           | Detect a COM3D2/KCES file and return its format ID, version, and representation.                                                                             |
 | `meido.inspect_file`          | Return a small editing JSON document inline. Larger documents should use `meido.convert_file`.                                                               |
 | `meido.validate_editing_json` | Validate one JSON document against the published Schema, then re-encode it with the native serializer. Inline `editing_json` requires `name`.                |
-| `meido.convert_file`          | Convert native/editing JSON and install the complete primary/sidecar bundle at the selected destination. `target` decides the required input representation. |
+| `meido.convert_file`          | Convert native/editing JSON and install the primary file at the selected destination. `target` decides the required input representation. |
 | `meido.list_archive`          | List exact entries in ARC, CT/VirtualDirectory, ABA, `.asset_bg`, or `.asset_scene`.                                                                         |
 | `meido.extract_archive_entry` | Extract one exact listed entry at the selected destination.                                                                                                  |
 
@@ -308,8 +299,8 @@ count summary only, and always inspect the exact field before editing it.
 
 ## Cancellation and hard limits
 
-Converters receive the request `context.Context` and an exact output budget. Controlled file reads and writes, combined
-sidecar sizes, artifact delivery, archive traversal, and serializer writers enforce cancellation checks and hard byte
+Converters receive the request `context.Context` and an exact output budget. Controlled file reads and writes, artifact
+delivery, archive traversal, and serializer writers enforce cancellation checks and hard byte
 limits at their I/O boundaries. Some third-party or existing format parsers, compression routines, and decompression
 APIs are indivisible synchronous calls. Those calls check cancellation before entry and after return, so cancellation
 prevents later output and artifact delivery but may wait for the active call to finish.
@@ -411,14 +402,11 @@ protobuf 只是控制与传输协议，不会取代游戏原生 wire 格式，�
 - unrestricted 文件系统模式下的服务端本地直接 `path`
 - `file { root_id, relative_path }`
 
-输入还可以包含多个 `attachments`。每个附件声明受支持的后缀（`.meta.json` 或 `.typetree.json`），并分别使用 inline、blob、
-direct-path 或 rooted 位置。rooted 和 local 文件来源会自动发现相邻 sidecar；inline 与 blob 调用方必须显式提交。重复或不支持的附件后缀会被拒绝。
-inline 字节预算作用于整个 unary artifact bundle，不是分别作用于每个 inline 文件。
+KCES 独立 Unity 对象是完整的 `MSKCESO1` 文件。inline 字节预算作用于主要输入。
 
 空 `format_id` 表示按内容检测。转换目标只能是 `REPRESENTATION_NATIVE` 或
-`REPRESENTATION_EDITING_JSON`。当整个 bundle 的累计 inline 字节未超过上限时，结果直接内联返回；放不下的文件会存为 blob。默认
-inline 上限是 3 MiB，确保不超过 gRPC 默认的 4 MiB message 上限。如果转换器生成 sidecar，`ArtifactResult.attachments`
-会为每个文件分别返回 metadata 和 inline/blob 位置；主 artifact 的 metadata size 仍只表示主文件大小。
+`REPRESENTATION_EDITING_JSON`。主要文件未超过 inline 上限时会直接返回；更大的文件会存为 blob。默认 inline 上限是 3 MiB，
+确保不超过 gRPC 默认的 4 MiB message 上限。
 
 ### 协议发现与强类型编辑
 
@@ -504,9 +492,8 @@ CPU、内存或输入字节。归档遍历、hash 和排序边界会检查请求
 MeidoSerialization.exe serve grpc --listen 127.0.0.1:50051
 ```
 
-`GetCapabilities.filesystem_mode` 会返回 `FILESYSTEM_MODE_UNRESTRICTED`。`ArtifactInput.path` 与附件的 `path`
-可以是绝对路径，也可以相对于服务进程当前目录。服务器可以读取操作系统进程账号有权限访问的任意普通文件；直接路径形式的主文件还会自动发现相邻的受管理
-sidecar。该模式只适合完全可信的本地客户端。
+`GetCapabilities.filesystem_mode` 会返回 `FILESYSTEM_MODE_UNRESTRICTED`。`ArtifactInput.path`
+可以是绝对路径，也可以相对于服务进程当前目录。服务器可以读取操作系统进程账号有权限访问的任意普通文件。该模式只适合完全可信的本地客户端。
 
 配置任意 root，或使用 `--restrict-paths`，即可启用受限模式：
 
@@ -562,11 +549,8 @@ MeidoSerialization.exe mcp `
 `--root` 只授予读取权限。`meido.convert_file` 与 `meido.extract_archive_entry` 要求
 `output_root_id` 指向 `--write-root` 提供的 root；可写 root 同时也可以作为输入 root。
 
-写入会先在目标目录暂存所有主文件与 sidecar，执行同步，并在移动任何现有目标之前校验预期大小与 SHA-256。
-如果全部新文件安装完成前发生失败，会恢复之前的 bundle。所有暂存文件安装完毕后即视为提交成功；随后清理 rollback backup 属于
-best-effort，即使清理失败也不会把已提交安装报告为失败。成功替换会删除目标位置上本次不再生成的受管理 sidecar，避免旧
-metadata 与新主文件错误配对。`--max-write-mib` 对主文件与 sidecar 的组合 bundle 默认限制为 512 MiB。unrestricted
-`output_path` 使用同一套暂存、回滚、sidecar 替换和大小限制实现。
+写入会先在目标目录暂存主文件、执行同步，并在替换现有目标前校验预期大小与 SHA-256。写入失败时会恢复之前的文件。
+`--max-write-mib` 默认限制为 512 MiB。unrestricted `output_path` 使用相同的暂存、回滚和大小限制。
 
 `meido.inspect_file` 会把 editing JSON 作为 text content 返回一次，structured content 只保留 artifact metadata。
 `meido.list_archive` 每次返回一页有界 structured result，默认 128 条、最多 1000 条，并回显实际生效的 `page_size`；下一页使用
@@ -588,7 +572,7 @@ engine。
 | `meido.detect_file`           | 检测 COM3D2/KCES 文件，返回 format ID、版本和 representation                                                 |
 | `meido.inspect_file`          | 内联返回较小的 editing JSON；较大文档应使用 `meido.convert_file`                                             |
 | `meido.validate_editing_json` | 先按公开 Schema 验证一个 JSON 文档，再使用原生 serializer 重新编码；内联 `editing_json` 必须同时提供 `name`  |
-| `meido.convert_file`          | 转换原生/editing JSON，并在目标位置安装完整主文件/sidecar bundle；`target` 决定输入必须持有的 representation |
+| `meido.convert_file`          | 转换原生/editing JSON，并在目标位置安装主文件；`target` 决定输入必须持有的 representation |
 | `meido.list_archive`          | 精确列出 ARC、CT/VirtualDirectory、ABA、`.asset_bg` 或 `.asset_scene` 条目                                   |
 | `meido.extract_archive_entry` | 把一个精确列出的条目提取到选定目标                                                                           |
 
@@ -635,7 +619,7 @@ Guide 的便捷入口，但 Prompt 只准备上下文，不会自行修改文件
 
 ## 取消与硬限制
 
-转换器直接接收请求的 `context.Context` 和精确输出预算。受控文件读取与写入、sidecar 总量、artifact 交付、归档遍历和
+转换器直接接收请求的 `context.Context` 和精确输出预算。受控文件读取与写入、artifact 交付、归档遍历和
 serializer writer 会在 I/O 边界执行取消检查与硬字节上限。部分第三方或既有格式 parser、压缩和解压 API
 是不可分割的同步调用，无法在函数内部强制中断。这些调用会在进入前和返回后检查取消，因此取消能够阻止后续输出与 artifact
 交付，但可能需要等待当前同步调用返回。
@@ -738,17 +722,11 @@ input artifact は次の source のうち一つだけを使用します。
 - unrestricted filesystem mode で使用する server-local direct `path`
 - `file { root_id, relative_path }`
 
-input は複数の `attachments` を持つこともできます。各 attachment は対応 suffix （`.meta.json` または `.typetree.json`
-）と、それぞれの inline、blob、direct-path、rooted location を指定します。rooted/local file source は隣接 sidecar を自動検出します。
-inline/blob caller は明示的に送信してください。重複または未対応 suffix は拒否されます。inline byte budget は各 file 個別ではなく、
-unary artifact bundle 全体に適用されます。
+KCES の独立 Unity オブジェクトは完全な `MSKCESO1` ファイルです。inline byte budget は primary input に適用されます。
 
 空の `format_id` は content detection を意味します。conversion target は
-`REPRESENTATION_NATIVE` または `REPRESENTATION_EDITING_JSON` のどちらかです。bundle 全体の累積 inline bytes が上限に収まる間は
-inline で返し、収まらない file は blob に格納します。既定 inline 上限は 3 MiB で、gRPC の既定 4 MiB message limit
-を超えません。converter が sidecar を生成する場合、
-`ArtifactResult.attachments` は各 file の metadata と独立した inline/blob location を返します。primary artifact の
-metadata size は引き続き primary file だけの大きさです。
+`REPRESENTATION_NATIVE` または `REPRESENTATION_EDITING_JSON` のどちらかです。primary file が inline 上限内なら inline で返し、
+大きな file は blob に格納します。既定 inline 上限は 3 MiB で、gRPC の既定 4 MiB message limit を超えません。
 
 ### Contract discovery と strongly typed editing
 
@@ -845,9 +823,9 @@ server は意図的に local-first です。path restriction flag を指定し�
 MeidoSerialization.exe serve grpc --listen 127.0.0.1:50051
 ```
 
-`GetCapabilities.filesystem_mode` は `FILESYSTEM_MODE_UNRESTRICTED` を返します。`ArtifactInput.path` と attachment の `path`
+`GetCapabilities.filesystem_mode` は `FILESYSTEM_MODE_UNRESTRICTED` を返します。`ArtifactInput.path`
 には absolute path、または server process の current directory からの relative path を指定できます。server は OS process account
-が許可する任意の regular file を読み取れ、direct primary input は隣接する managed sidecar を自動検出します。この mode は完全に
+が許可する任意の regular file を読み取ります。この mode は完全に
 trusted な local client 専用です。
 
 任意の root を設定するか、`--restrict-paths` を使用すると restricted mode になります。
@@ -911,13 +889,9 @@ argument は登録されず、root policy を迂回できません。
 `meido.extract_archive_entry` の `output_root_id` は `--write-root` で指定した root でなければなりません。writable root
 は input root としても利用できます。
 
-write は destination directory に primary/sidecar file をすべて stage し、sync して、既存 target を動かす前に expected
-size と SHA-256 を検証します。すべての新 file が install される前に失敗すると previous bundle を復元します。すべての
-staged file を install した時点で bundle は commit 済みです。その後の rollback backup removal は best-effort で、cleanup
-failure により commit 済み install が failure として報告されることはありません。成功した replacement は、今回生成されない
-obsolete managed sidecar を target name から削除し、古い metadata と新しい primary file の誤った組み合わせを防ぎます。
-`--max-write-mib` は combined bundle に対して既定 512 MiB です。unrestricted `output_path` も同じ
-staging、rollback、sidecar replacement、size limit を使用します。
+write は destination directory に primary file を stage して sync し、existing target を置き換える前に expected size と
+SHA-256 を検証します。失敗時は前の file を復元します。`--max-write-mib` は既定 512 MiB です。unrestricted `output_path` も
+同じ staging、rollback、size limit を使用します。
 
 `meido.inspect_file` は editing JSON を text content として一度返し、structured content には artifact metadata だけを保持します。
 `meido.list_archive` は一度に bounded structured page を一つ返し （既定 128、最大 1000 entries）、実際に適用された
@@ -940,7 +914,7 @@ stdout には protocol message だけを書き、log は stderr に出力しま�
 | `meido.detect_file`           | COM3D2/KCES file を detect し、format ID、version、representation を返す                                                            |
 | `meido.inspect_file`          | 小さい editing JSON を inline で返す。大きい document には `meido.convert_file` を使用                                              |
 | `meido.validate_editing_json` | 一つの JSON document を公開 Schema で検証し、native serializer で再エンコード。inline `editing_json` には `name` が必須             |
-| `meido.convert_file`          | native/editing JSON を変換し、完全な primary/sidecar bundle を destination に install。`target` が input の representation を決める |
+| `meido.convert_file`          | native/editing JSON を変換し、primary file を destination に install。`target` が input の representation を決める |
 | `meido.list_archive`          | ARC、CT/VirtualDirectory、ABA、`.asset_bg`、`.asset_scene` の正確な entry を一覧表示                                                |
 | `meido.extract_archive_entry` | 一つの正確な listed entry を選択 destination へ抽出                                                                                 |
 
@@ -990,8 +964,7 @@ verification は scope ごとに分かれています。
 
 ## Cancellation と hard limit
 
-converter は request の `context.Context` と exact output budget を直接受け取ります。controlled file read/write、combined
-sidecar size、artifact delivery、archive traversal、serializer writer は I/O boundary で cancellation check と hard byte
+converter は request の `context.Context` と exact output budget を直接受け取ります。controlled file read/write、artifact delivery、archive traversal、serializer writer は I/O boundary で cancellation check と hard byte
 limit を適用します。一部の third-party/existing format parser、compression、decompression API は分割できない synchronous
 call であり、function 内部から強制停止できません。これらは entry 前と return 後に cancellation を確認するため、cancellation
 は後続 output と artifact delivery を防ぎますが、現在の call が戻るまで待つ場合があります。

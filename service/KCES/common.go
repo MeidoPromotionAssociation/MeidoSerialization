@@ -2,7 +2,6 @@ package KCES
 
 import (
 	"bytes"
-	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -304,7 +303,7 @@ func (s *FileTypeService) TryFileTypeDetermine(path string) (info COM3D2Service.
 	}
 
 	if IsKCESRawUnityBytesFile(path) {
-		envelope, rawErr := (&RawUnityObjectService{}).ReadRawUnityObjectFile(path)
+		_, rawErr := (&RawUnityObjectService{}).ReadRawUnityObjectFile(path)
 		if rawErr != nil {
 			return info, true, fmt.Errorf("validate KCES raw Unity object %q: %w", path, rawErr)
 		}
@@ -315,16 +314,12 @@ func (s *FileTypeService) TryFileTypeDetermine(path string) (info COM3D2Service.
 		// 裸对象正文没有任何 wire 签名，只报告按 ClassID 得到的类型名，Version 保持 0，两者由此可以区分
 		// A standalone object file starts with the MSKCESO1 magic, so Signature reports that wire signature like every other format and Version reports the container format revision
 		// A bare object payload carries no wire signature, so it only reports the type name derived from its ClassID and keeps Version at 0, which is what tells the two apart
-		if envelope.Format == NativeUnityObjectJSONFormat {
-			info.Signature = string(aba.NativeUnityObjectMagic)
-			info.Version = int32(aba.NativeUnityObjectFormatVersion)
-		} else {
-			info.Signature = envelope.TypeName
-			if info.Signature == "" {
-				info.Signature = RawUnityObjectFormat
-			}
-		}
+		info.Signature = string(aba.NativeUnityObjectMagic)
+		info.Version = int32(aba.NativeUnityObjectFormatVersion)
 		return info, true, nil
+	}
+	if _, _, ok := inferRawUnityObjectKind(path); ok {
+		return info, true, fmt.Errorf("KCES Unity object %q is not an MSKCESO1 file", path)
 	}
 	if IsKCESBridgeSessionFile(path) {
 		return info, true, fmt.Errorf("%q does not contain a valid KCES VirtualDirectory signature", path)
@@ -511,24 +506,6 @@ func probeKCESJSON(path string, data []byte, info COM3D2Service.FileInfo) (COM3D
 		info.FileType = "ct"
 		info.Signature = CtEnvelopeFormat
 		assignKCESVersion(&info, envelope.Version)
-		return info, true, nil
-	case RawUnityObjectFormat:
-		var envelope RawUnityObjectEnvelope
-		if err := decodeStrictJSON(data, &envelope, "KCES raw Unity object JSON"); err != nil {
-			return info, true, fmt.Errorf("validate KCES raw Unity JSON %q: %w", path, err)
-		}
-		raw, err := base64.StdEncoding.DecodeString(envelope.DataBase64)
-		if err != nil {
-			return info, true, fmt.Errorf("validate KCES raw Unity JSON %q dataBase64: %w", path, err)
-		}
-		if len(raw) == 0 {
-			return info, true, fmt.Errorf("validate KCES raw Unity JSON %q: decoded dataBase64 is empty", path)
-		}
-		if envelope.TypeTree != nil && envelope.TypeTree.Format != "" && envelope.TypeTree.Format != RawUnityTypeTreeFormat {
-			return info, true, fmt.Errorf("validate KCES raw Unity JSON %q: unsupported typeTree format %q", path, envelope.TypeTree.Format)
-		}
-		info.FileType = "bytes"
-		info.Signature = RawUnityObjectFormat
 		return info, true, nil
 	}
 
@@ -755,17 +732,23 @@ func probeKCESOnlyEditingJSONByPath(path string, data []byte, info COM3D2Service
 	}
 
 	if _, _, ok := inferRawUnityObjectKind(basePath); ok {
-		envelope, _, err := decodeRawUnityObjectEditingJSON(data)
+		var formatHeader struct {
+			Format string `json:"format"`
+		}
+		if err := json.Unmarshal(trimJSONUTF8BOM(data), &formatHeader); err != nil {
+			return info, true, fmt.Errorf("validate KCES Unity JSON %q: %w", path, err)
+		}
+		if formatHeader.Format != NativeUnityObjectJSONFormat {
+			return info, true, fmt.Errorf("unsupported KCES Unity object JSON format %q", formatHeader.Format)
+		}
+		_, _, err := decodeNativeUnityObjectEditingJSON(data)
 		if err != nil {
-			return info, true, fmt.Errorf("validate KCES raw Unity JSON %q: %w", path, err)
+			return info, true, fmt.Errorf("validate KCES native Unity JSON %q: %w", path, err)
 		}
 		info.FileType = "bytes"
 		info.StorageFormat = COM3D2Service.FormatJSON
 		info.Game = COM3D2Service.GameKCES
-		info.Signature = envelope.TypeName
-		if info.Signature == "" {
-			info.Signature = RawUnityObjectFormat
-		}
+		info.Signature = NativeUnityObjectJSONFormat
 		return info, true, nil
 	}
 

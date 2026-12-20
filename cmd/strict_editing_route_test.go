@@ -28,11 +28,6 @@ func TestMalformedKCESOnlyEditingJSONRoutesToItsValidator(t *testing.T) {
 			body:      `{"format":"kces-content-table","future":1}`,
 			wantError: "KCES ct",
 		},
-		{
-			name:      "broken.texture2d.bytes.JSON",
-			body:      `{"format":"kces-unity-raw-object","dataBase64":"AQ==","future":1}`,
-			wantError: "raw Unity",
-		},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {

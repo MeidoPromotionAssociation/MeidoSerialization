@@ -9,7 +9,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"math"
 	"os"
 	"path/filepath"
 	"strings"
@@ -128,55 +127,11 @@ type Artifact struct {
 	Size int64
 	// SHA256 是主要制品内容的 SHA-256 摘要 / SHA256 is the SHA-256 digest of the primary artifact content
 	SHA256 string
-	// Attachments 保存与主要制品共同生成的可选伴随文件 / Attachments contains optional companion files emitted with the primary artifact
-	Attachments *ArtifactAttachmentSet
 }
 
-// ArtifactAttachment 描述与主要制品共同生成的单个伴随文件 / ArtifactAttachment describes one companion file emitted with the primary artifact
-type ArtifactAttachment struct {
-	// Suffix 是追加到主要制品名称后的受管理后缀 / Suffix is the managed suffix appended to the primary artifact name
-	Suffix string
-	// Name 是伴随文件的完整建议文件名 / Name is the complete suggested filename for the companion file
-	Name string
-	// Size 是伴随文件的字节数 / Size is the companion file size in bytes
-	Size int64
-	// SHA256 是伴随文件内容的 SHA-256 摘要 / SHA256 is the SHA-256 digest of the companion file content
-	SHA256 string
-	// Data 保存在短生命周期工作区中生成的伴随文件内容 / Data retains companion content produced inside the short-lived workspace
-	Data []byte
-}
-
-// ArtifactAttachmentSet 保存主要制品的全部伴随文件 / ArtifactAttachmentSet contains all companion files for a primary artifact
-type ArtifactAttachmentSet struct {
-	// Files 是按受管理后缀顺序排列的伴随文件 / Files contains companion files in managed-suffix order
-	Files []ArtifactAttachment
-}
-
-// AttachmentFiles 返回制品伴随文件的深拷贝
-// AttachmentFiles returns a deep copy of the artifact companion files
-func (a Artifact) AttachmentFiles() []ArtifactAttachment {
-	if a.Attachments == nil {
-		return nil
-	}
-	result := make([]ArtifactAttachment, len(a.Attachments.Files))
-	for i, attachment := range a.Attachments.Files {
-		result[i] = attachment
-		result[i].Data = append([]byte(nil), attachment.Data...)
-	}
-	return result
-}
-
-// TotalSize 返回主要文件与全部伴随文件的合计字节数
-// TotalSize returns the combined size in bytes of the primary file and all companion files
-func (a Artifact) TotalSize() int64 {
-	total := a.Size
-	for _, attachment := range a.AttachmentFiles() {
-		if attachment.Size > 0 && total <= math.MaxInt64-attachment.Size {
-			total += attachment.Size
-		}
-	}
-	return total
-}
+// TotalSize 返回主要制品的字节数
+// TotalSize returns the byte size of the primary artifact
+func (a Artifact) TotalSize() int64 { return a.Size }
 
 // ConvertRequest 描述一次原生格式与编辑 JSON 之间的转换请求 / ConvertRequest describes one conversion request between native data and editing JSON
 type ConvertRequest struct {
@@ -375,7 +330,7 @@ func (e *Engine) Convert(ctx context.Context, request ConvertRequest, output io.
 	inputName := formatInputName(format, request.Source.Name(), request.To)
 	inputPath := filepath.Join(workspace, inputName)
 	if !samePath(inputPath, originalPath) {
-		if err := renameMaterializedArtifact(originalPath, inputPath, request.Source); err != nil {
+		if err := renameMaterializedArtifact(originalPath, inputPath); err != nil {
 			return Artifact{}, opError("prepare conversion", CodeInternal, err)
 		}
 	}
@@ -473,7 +428,7 @@ func (e *Engine) Validate(ctx context.Context, source Source, formatID string) (
 	inputName := formatInputName(format, source.Name(), target)
 	inputPath := filepath.Join(workspace, inputName)
 	if !samePath(path, inputPath) {
-		if err := renameMaterializedArtifact(path, inputPath, source); err != nil {
+		if err := renameMaterializedArtifact(path, inputPath); err != nil {
 			return Detection{}, opError("prepare validation", CodeInternal, err)
 		}
 	}
@@ -503,8 +458,8 @@ func (e *Engine) materialize(ctx context.Context, source Source, name string) (s
 	return e.materializeWithLimit(ctx, source, name, e.maxInputBytes)
 }
 
-// materializeWithLimit 将主要输入和伴随文件写入受总字节数限制的临时工作区
-// materializeWithLimit writes a primary source and companion files into a temporary workspace under an aggregate byte limit
+// materializeWithLimit 将主要输入写入受字节数限制的临时工作区
+// materializeWithLimit writes a primary source into a temporary workspace under a byte limit
 func (e *Engine) materializeWithLimit(ctx context.Context, source Source, name string, limit int64) (string, string, error) {
 	if ctx == nil {
 		ctx = context.Background()
@@ -512,17 +467,8 @@ func (e *Engine) materializeWithLimit(ctx context.Context, source Source, name s
 	if limit <= 0 {
 		return "", "", opError("read source", CodeResourceExhausted, fmt.Errorf("positive input limit is required"))
 	}
-	attachments := sourceAttachments(source)
-	totalSize := source.Size()
-	if totalSize < 0 || totalSize > limit {
+	if source.Size() < 0 || source.Size() > limit {
 		return "", "", opError("read source", CodeResourceExhausted, fmt.Errorf("source size %d exceeds limit %d", source.Size(), limit))
-	}
-	for _, attachment := range attachments {
-		size := attachment.Source.Size()
-		if size < 0 || size > limit-totalSize {
-			return "", "", opError("read source", CodeResourceExhausted, fmt.Errorf("artifact with %s attachment exceeds limit %d", attachment.Suffix, limit))
-		}
-		totalSize += size
 	}
 	dir, err := os.MkdirTemp("", "meido-serialization-")
 	if err != nil {
@@ -535,17 +481,8 @@ func (e *Engine) materializeWithLimit(ctx context.Context, source Source, name s
 		}
 	}()
 	path := filepath.Join(dir, cleanSourceName(name))
-	written, err := materializeSourceFile(ctx, source, path, limit)
-	if err != nil {
+	if _, err := materializeSourceFile(ctx, source, path, limit); err != nil {
 		return "", "", err
-	}
-	totalWritten := written
-	for _, attachment := range attachments {
-		attachmentWritten, attachmentErr := materializeSourceFile(ctx, attachment.Source, path+attachment.Suffix, limit-totalWritten)
-		if attachmentErr != nil {
-			return "", "", attachmentErr
-		}
-		totalWritten += attachmentWritten
 	}
 	cleanup = false
 	return dir, path, nil
@@ -580,22 +517,14 @@ func materializeSourceFile(ctx context.Context, source Source, path string, limi
 	return written, nil
 }
 
-// renameMaterializedArtifact 同步重命名已物化的主要文件及其伴随文件
-// renameMaterializedArtifact renames a materialized primary file and its companion files together
-func renameMaterializedArtifact(oldPath, newPath string, source Source) error {
-	if err := os.Rename(oldPath, newPath); err != nil {
-		return err
-	}
-	for _, attachment := range sourceAttachments(source) {
-		if err := os.Rename(oldPath+attachment.Suffix, newPath+attachment.Suffix); err != nil {
-			return fmt.Errorf("rename %s attachment: %w", attachment.Suffix, err)
-		}
-	}
-	return nil
+// renameMaterializedArtifact 重命名已物化的主要文件
+// renameMaterializedArtifact renames a materialized primary file
+func renameMaterializedArtifact(oldPath, newPath string) error {
+	return os.Rename(oldPath, newPath)
 }
 
-// copyFileArtifact 校验转换输出及伴随文件并将主要文件流式写入调用方
-// copyFileArtifact validates conversion output and companion files and streams the primary file to the caller
+// copyFileArtifact 校验并将转换输出流式写入调用方
+// copyFileArtifact validates a conversion output and streams it to the caller
 func (e *Engine) copyFileArtifact(ctx context.Context, path, name, formatID string, representation Representation, output io.Writer) (Artifact, error) {
 	info, err := os.Stat(path)
 	if err != nil {
@@ -603,10 +532,6 @@ func (e *Engine) copyFileArtifact(ctx context.Context, path, name, formatID stri
 	}
 	if !info.Mode().IsRegular() || info.Size() > e.maxOutputBytes {
 		return Artifact{}, opError("read conversion output", CodeResourceExhausted, fmt.Errorf("output size %d exceeds limit %d", info.Size(), e.maxOutputBytes))
-	}
-	attachments, err := readArtifactAttachments(ctx, path, name, e.maxOutputBytes-info.Size())
-	if err != nil {
-		return Artifact{}, err
 	}
 	f, err := os.Open(path)
 	if err != nil {
@@ -629,63 +554,12 @@ func (e *Engine) copyFileArtifact(ctx context.Context, path, name, formatID stri
 		Name: name, FormatID: formatID, Representation: representation,
 		Size: written, SHA256: hex.EncodeToString(hash.Sum(nil)),
 	}
-	if len(attachments) != 0 {
-		artifact.Attachments = &ArtifactAttachmentSet{Files: attachments}
-	}
 	return artifact, nil
 }
 
-// readArtifactAttachments 读取受管理的转换伴随文件并检查其合计大小
-// readArtifactAttachments reads managed conversion companion files and checks their aggregate size
-func readArtifactAttachments(ctx context.Context, path, name string, remaining int64) ([]ArtifactAttachment, error) {
-	var result []ArtifactAttachment
-	for _, suffix := range artifactAttachmentSuffixes {
-		attachmentPath := path + suffix
-		info, err := os.Stat(attachmentPath)
-		if os.IsNotExist(err) {
-			continue
-		}
-		if err != nil {
-			return nil, opError("read conversion attachment", CodeInternal, err)
-		}
-		if !info.Mode().IsRegular() || info.Size() > remaining {
-			return nil, opError("read conversion attachment", CodeResourceExhausted, fmt.Errorf("artifact output exceeds limit"))
-		}
-		file, err := os.Open(attachmentPath)
-		if err != nil {
-			return nil, opError("read conversion attachment", CodeInternal, err)
-		}
-		var data bytes.Buffer
-		hash := sha256.New()
-		writer := &conversionio.LimitWriter{
-			Context: ctx, Writer: io.MultiWriter(&data, hash), Remaining: info.Size(),
-		}
-		written, copyErr := io.Copy(writer, &contextReader{ctx: ctx, reader: file})
-		closeErr := file.Close()
-		if copyErr != nil {
-			if errors.Is(copyErr, conversionio.ErrOutputLimitExceeded) {
-				return nil, opError("read conversion attachment", CodeResourceExhausted, fmt.Errorf("attachment changed while reading and exceeded its declared size"))
-			}
-			return nil, opError("read conversion attachment", CodeInternal, copyErr)
-		}
-		if closeErr != nil {
-			return nil, opError("read conversion attachment", CodeInternal, closeErr)
-		}
-		if written != info.Size() {
-			return nil, opError("read conversion attachment", CodeInvalidArgument, fmt.Errorf("attachment size changed: expected %d, read %d", info.Size(), written))
-		}
-		remaining -= written
-		result = append(result, ArtifactAttachment{
-			Suffix: suffix, Name: name + suffix, Size: written,
-			SHA256: hex.EncodeToString(hash.Sum(nil)), Data: data.Bytes(),
-		})
-	}
-	return result, nil
-}
-
-// inspectArtifactFiles 检查主要输出和受管理伴随文件均为常规文件且未超过合计限制
-// inspectArtifactFiles checks that the primary output and managed companions are regular files within an aggregate limit
-func inspectArtifactFiles(ctx context.Context, path string, limit int64) (int64, error) {
+// inspectArtifactFile 检查输出为常规文件且未超过字节数限制
+// inspectArtifactFile checks that an output is a regular file within a byte limit
+func inspectArtifactFile(ctx context.Context, path string, limit int64) (int64, error) {
 	if ctx == nil {
 		ctx = context.Background()
 	}
@@ -699,24 +573,7 @@ func inspectArtifactFiles(ctx context.Context, path string, limit int64) (int64,
 	if !info.Mode().IsRegular() || info.Size() > limit {
 		return 0, opError("inspect conversion output", CodeResourceExhausted, fmt.Errorf("output size %d exceeds limit %d", info.Size(), limit))
 	}
-	total := info.Size()
-	for _, suffix := range artifactAttachmentSuffixes {
-		if err := ctx.Err(); err != nil {
-			return 0, opError("inspect conversion output", CodeCanceled, err)
-		}
-		attachment, attachmentErr := os.Stat(path + suffix)
-		if os.IsNotExist(attachmentErr) {
-			continue
-		}
-		if attachmentErr != nil {
-			return 0, opError("inspect conversion output", CodeInternal, attachmentErr)
-		}
-		if !attachment.Mode().IsRegular() || attachment.Size() > limit-total {
-			return 0, opError("inspect conversion output", CodeResourceExhausted, fmt.Errorf("artifact output exceeds limit %d", limit))
-		}
-		total += attachment.Size()
-	}
-	return total, nil
+	return info.Size(), nil
 }
 
 // contextReader 在每次读取前检查上下文取消状态 / contextReader checks context cancellation before every read

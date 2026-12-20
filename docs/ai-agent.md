@@ -181,7 +181,7 @@ never promotes an individual field.
 | `meido.detect_file`           | Detect format, version, representation, and metadata                  |
 | `meido.inspect_file`          | Convert a reasonably small native file to inline editing JSON         |
 | `meido.validate_editing_json` | Validate editing JSON with the published Schema and native serializer |
-| `meido.convert_file`          | Convert and install the primary artifact plus managed sidecars        |
+| `meido.convert_file`          | Convert and install the primary artifact                               |
 | `meido.list_archive`          | List one bounded page of exact archive entries                        |
 | `meido.extract_archive_entry` | Extract one exact listed archive entry                                |
 
@@ -199,8 +199,7 @@ Three argument contracts are worth reading before the first call:
 
 ## 8. Artifact and Write Rules
 
-- KCES raw Unity `.bytes` files may use adjacent `.meta.json` and `.typetree.json` sidecars. Treat them as one artifact
-  bundle.
+- KCES standalone Unity objects use the `MSKCESO1` container. The primary file contains the object schema and payload
 - Preserve unknown, opaque, and Schema-derived values unless the explicit objective requires changing them.
 - Do not add fields absent from the published Schema.
 - Do not reinterpret base64 fields as arbitrary unknown binary storage; use them only where the Schema models a real
@@ -277,7 +276,7 @@ Before reporting that an agent task is complete, confirm:
 - only requested fields changed;
 - Schema-derived and opaque values were preserved;
 - validation succeeded before native conversion;
-- the primary output and required sidecars were written to the intended destination;
+- the primary output was written to the intended destination;
 - no unrestricted filesystem access was enabled without explicit authorization.
 
 ## 12. Extra Note

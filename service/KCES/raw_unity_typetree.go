@@ -7,7 +7,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"math"
-	"os"
 	"strconv"
 
 	"github.com/MeidoPromotionAssociation/MeidoSerialization/v2/serialization/KCES/aba"
@@ -19,14 +18,12 @@ const (
 	typeTreeBytePreviewMax = 64
 )
 
-// RawUnityTypeTreeEnvelope 是仅在源 .aba 上下文可用时生成且不替代相邻 raw .bytes 重打包来源的 Unity TypeTree JSON 视图 / RawUnityTypeTreeEnvelope is a Unity TypeTree JSON view generated only while the source .aba context is available and does not replace the adjacent raw .bytes source used for repacking
+// RawUnityTypeTreeEnvelope 是 MSKCESO1 Unity 对象中 TypeTree 数据的 JSON 值视图 / RawUnityTypeTreeEnvelope is the JSON value view of the TypeTree data in an MSKCESO1 Unity object
 type RawUnityTypeTreeEnvelope struct {
 	Format   string             `json:"format"`             // 封套格式标识，固定为 kces-unity-typetree / Envelope format marker, fixed to kces-unity-typetree
 	ClassID  int32              `json:"classId"`            // Unity ClassID / Unity ClassID
 	TypeName string             `json:"typeName,omitempty"` // Unity 类型名 / Unity type name
 	Name     string             `json:"name,omitempty"`     // 对象名称 / Object name
-	PathID   int64              `json:"pathId,omitempty"`   // Unity PathID / Unity PathID
-	LoadName string             `json:"loadName,omitempty"` // AssetBundle 加载名 / AssetBundle load name
 	Value    *TypeTreeJSONValue `json:"value"`              // TypeTree 解码后的根值 / Root value decoded from TypeTree
 }
 
@@ -46,93 +43,6 @@ type TypeTreeJSONBytes struct {
 	DataBase64    string `json:"dataBase64,omitempty"`    // 小字节数组的完整 base64 / Full base64 for small byte arrays
 	PreviewBase64 string `json:"previewBase64,omitempty"` // 大字节数组的预览 base64 / Preview base64 for large byte arrays
 	Truncated     bool   `json:"truncated,omitempty"`     // 是否截断预览 / Whether the preview is truncated
-}
-
-// writeRawUnityTypeTreeSidecar 解码 Unity 对象并写入只读 TypeTree JSON sidecar
-// writeRawUnityTypeTreeSidecar decodes a Unity object and writes its read-only TypeTree JSON sidecar
-func writeRawUnityTypeTreeSidecar(assetPath string, af *aba.AssetsFile, info *aba.AssetInfo, entry aba.AssetEntry, loadName string) error {
-	data, err := marshalRawUnityTypeTreeSidecar(af, info, entry, loadName)
-	if err != nil {
-		return err
-	}
-	return os.WriteFile(typeTreeSidecarPath(assetPath), data, 0644)
-}
-
-// marshalRawUnityTypeTreeSidecar 将 Unity 对象编码为只读 TypeTree JSON sidecar
-// marshalRawUnityTypeTreeSidecar encodes a Unity object as a read-only TypeTree JSON sidecar
-func marshalRawUnityTypeTreeSidecar(af *aba.AssetsFile, info *aba.AssetInfo, entry aba.AssetEntry, loadName string) ([]byte, error) {
-	root, err := af.ReadAssetValue(info)
-	if err != nil {
-		return nil, err
-	}
-	envelope := &RawUnityTypeTreeEnvelope{
-		Format:   RawUnityTypeTreeFormat,
-		ClassID:  entry.TypeId,
-		TypeName: entry.TypeName,
-		Name:     entry.Name,
-		PathID:   entry.PathId,
-		LoadName: loadName,
-		Value:    typeTreeJSONValue(root),
-	}
-	data, err := json.MarshalIndent(envelope, "", "  ")
-	if err != nil {
-		return nil, fmt.Errorf("marshal TypeTree sidecar: %w", err)
-	}
-	data = append(data, '\n')
-	return data, nil
-}
-
-// typeTreeSidecarPath 返回原始 Unity 对象对应的 TypeTree sidecar 路径
-// typeTreeSidecarPath returns the TypeTree sidecar path corresponding to a raw Unity object
-func typeTreeSidecarPath(assetPath string) string {
-	return assetPath + ".typetree.json"
-}
-
-// readRawUnityTypeTreeSidecar 读取并校验原始 Unity 对象的 TypeTree sidecar
-// readRawUnityTypeTreeSidecar reads and validates the TypeTree sidecar for a raw Unity object
-func readRawUnityTypeTreeSidecar(assetPath string) (*RawUnityTypeTreeEnvelope, error) {
-	data, err := os.ReadFile(typeTreeSidecarPath(assetPath))
-	if err != nil {
-		return nil, err
-	}
-	var envelope RawUnityTypeTreeEnvelope
-	if err := json.Unmarshal(trimJSONUTF8BOM(data), &envelope); err != nil {
-		return nil, err
-	}
-	if envelope.Format != RawUnityTypeTreeFormat {
-		return nil, fmt.Errorf("unsupported TypeTree sidecar format %q", envelope.Format)
-	}
-	return &envelope, nil
-}
-
-// writeRawUnityTypeTreeEnvelope 编码并写入可空的 TypeTree 封套
-// writeRawUnityTypeTreeEnvelope encodes and writes an optional TypeTree envelope
-func writeRawUnityTypeTreeEnvelope(assetPath string, envelope *RawUnityTypeTreeEnvelope) error {
-	data, err := marshalRawUnityTypeTreeEnvelope(envelope)
-	if err != nil {
-		return err
-	}
-	if data == nil {
-		return nil
-	}
-	return os.WriteFile(typeTreeSidecarPath(assetPath), data, 0644)
-}
-
-// marshalRawUnityTypeTreeEnvelope 将可空的 TypeTree 封套编码为格式化 JSON
-// marshalRawUnityTypeTreeEnvelope encodes an optional TypeTree envelope as formatted JSON
-func marshalRawUnityTypeTreeEnvelope(envelope *RawUnityTypeTreeEnvelope) ([]byte, error) {
-	if envelope == nil {
-		return nil, nil
-	}
-	if envelope.Format == "" {
-		envelope.Format = RawUnityTypeTreeFormat
-	}
-	data, err := json.MarshalIndent(envelope, "", "  ")
-	if err != nil {
-		return nil, fmt.Errorf("marshal TypeTree sidecar: %w", err)
-	}
-	data = append(data, '\n')
-	return data, nil
 }
 
 // typeTreeJSONValue 将 Unity TypeTree 值转换为只读 JSON 树

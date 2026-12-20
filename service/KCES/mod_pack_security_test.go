@@ -99,7 +99,7 @@ func TestPackModManifestRejectsOversizedInMemorySourceBeforeReading(t *testing.T
 	assertPackPairAbsent(t, baseDir, manifest.Name)
 }
 
-func TestPackModManifestConfinesAssetReadsAndIgnoresLegacySidecars(t *testing.T) {
+func TestPackModManifestConfinesAssetReads(t *testing.T) {
 	t.Run("asset symlink", func(t *testing.T) {
 		baseDir := t.TempDir()
 		outside := filepath.Join(t.TempDir(), "outside.bin")
@@ -118,27 +118,6 @@ func TestPackModManifestConfinesAssetReadsAndIgnoresLegacySidecars(t *testing.T)
 		assertPackPairAbsent(t, baseDir, manifest.Name)
 	})
 
-	t.Run("metadata sidecar symlink is ignored", func(t *testing.T) {
-		baseDir := t.TempDir()
-		if err := os.WriteFile(filepath.Join(baseDir, "asset.bin"), []byte("asset"), 0644); err != nil {
-			t.Fatal(err)
-		}
-		outsideMeta := filepath.Join(t.TempDir(), "outside.meta.json")
-		if err := os.WriteFile(outsideMeta, []byte(`{"pathId":123}`), 0644); err != nil {
-			t.Fatal(err)
-		}
-		makeTestSymlinkOrSkip(t, outsideMeta, filepath.Join(baseDir, "asset.bin.meta.json"))
-
-		manifest := testTextManifest("sidecar_link", "asset.bin")
-		if err := packModManifest(manifest, baseDir, baseDir); err != nil {
-			t.Fatalf("packModManifest read an ignored sidecar: %v", err)
-		}
-		for _, extension := range []string{".ct", ".aba"} {
-			if _, err := os.Stat(filepath.Join(baseDir, manifest.Name+extension)); err != nil {
-				t.Fatalf("missing %s output: %v", extension, err)
-			}
-		}
-	})
 }
 
 func TestPackServiceRejectsSymlinkOrReparseInput(t *testing.T) {

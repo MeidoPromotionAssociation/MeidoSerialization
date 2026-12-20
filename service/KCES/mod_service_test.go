@@ -241,10 +241,10 @@ func TestPackModManifest_Texture2D(t *testing.T) {
 	}
 }
 
-func TestPackModManifest_RejectsBareSidecarPayloadInferredFromPath(t *testing.T) {
+func TestPackModManifestRejectsBareUnityPayloadWithoutTypeTree(t *testing.T) {
 	tmpDir := t.TempDir()
 
-	rawTexPath, _ := kcesfixtures.RawObjectPath(t, "cm3d2_megane002.aba", "cm3d2_megane002.tex", aba.ClassIDTexture2D, "raw.tex.bytes")
+	rawTexPath := kcesfixtures.RawObjectPath(t, "cm3d2_megane002.aba", "cm3d2_megane002.tex", aba.ClassIDTexture2D, "raw.tex.bytes")
 	rawTexData, err := os.ReadFile(rawTexPath)
 	if err != nil {
 		t.Fatal(err)
@@ -261,8 +261,7 @@ func TestPackModManifest_RejectsBareSidecarPayloadInferredFromPath(t *testing.T)
 			{Name: "raw.tex", Path: "raw.tex.bytes"},
 		},
 	}
-	// Bare sidecar payloads carry no TypeTree, and files without one per type can no
-	// longer be produced because the game cannot read them.
+	// Bare payloads carry no TypeTree, so the game cannot read a bundle built from them.
 	err = packModManifest(manifest, tmpDir, tmpDir)
 	if err == nil || !strings.Contains(err.Error(), "has no TypeTree") {
 		t.Fatalf("packModManifest error = %v, want missing-TypeTree rejection", err)
@@ -272,7 +271,7 @@ func TestPackModManifest_RejectsBareSidecarPayloadInferredFromPath(t *testing.T)
 func TestPackModManifest_RejectsBarePayloadForExplicitRawKinds(t *testing.T) {
 	tmpDir := t.TempDir()
 
-	rawSourcePath, _ := kcesfixtures.RawObjectPath(t, "system.aba", "DepthLUT", aba.ClassIDMonoScript, "material.bytes")
+	rawSourcePath := kcesfixtures.RawObjectPath(t, "system.aba", "DepthLUT", aba.ClassIDMonoScript, "material.bytes")
 	rawData, err := os.ReadFile(rawSourcePath)
 	if err != nil {
 		t.Fatal(err)

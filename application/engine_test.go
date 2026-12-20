@@ -235,33 +235,6 @@ func TestEngineRejectsConverterOutputWhenContextCanceledAfterCallback(t *testing
 	}
 }
 
-func TestEngineRejectsPrimaryAndSidecarAggregateOverLimit(t *testing.T) {
-	registry, err := NewRegistry([]Format{
-		format("TEST", "sidecar", "input.sidecar", []string{".sidecar"}, pathConverter{
-			toEditing: func(_ context.Context, _, output string, _ int64) error {
-				if err := os.WriteFile(output, bytes.Repeat([]byte{'p'}, 40), 0644); err != nil {
-					return err
-				}
-				return os.WriteFile(output+".meta.json", bytes.Repeat([]byte{'s'}, 25), 0644)
-			},
-			toNative: func(context.Context, string, string, int64) error { return nil },
-		}),
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	engine := NewEngine(EngineOptions{Registry: registry, MaxInputBytes: 128, MaxOutputBytes: 64})
-	artifact, output, err := engine.ConvertBytes(context.Background(), ConvertRequest{
-		Source: NewBytesSource("sample.sidecar", []byte("input")), FormatID: "test.sidecar", To: RepresentationEditingJSON,
-	})
-	if CodeOf(err) != CodeResourceExhausted {
-		t.Fatalf("aggregate output error = %v", err)
-	}
-	if artifact != (Artifact{}) || len(output) != 0 {
-		t.Fatalf("aggregate overflow leaked artifact=%+v output=%d", artifact, len(output))
-	}
-}
-
 func TestEngineRejectsEditingJSONOutsidePublishedSchema(t *testing.T) {
 	engine := NewEngine(EngineOptions{})
 	_, valid, err := engine.ConvertBytes(context.Background(), ConvertRequest{
@@ -358,50 +331,6 @@ func TestEngineAcceptsUTF8BOMEditingJSON(t *testing.T) {
 	}
 	if artifact.Name != "sample.menu" || len(native) == 0 {
 		t.Fatalf("native artifact = %+v, bytes=%d", artifact, len(native))
-	}
-}
-
-func TestEnginePreservesRawUnityInputAndOutputAttachments(t *testing.T) {
-	raw := []byte{4, 0, 0, 0, 'h', 'a', 'i', 'r', 1, 2, 3, 4}
-	meta := []byte(`{"pathId":42,"loadName":"assets/hair.mmesh"}`)
-	typeTree := []byte(`{"format":"kces-unity-typetree","classId":43,"typeName":"Mesh","pathId":42,"value":{"typeName":"Mesh","name":"Base"}}`)
-	source, err := NewBundleSource(NewBytesSource("hair.mmesh.bytes", raw), []SourceAttachment{
-		{Suffix: ".meta.json", Source: NewBytesSource("ignored", meta)},
-		{Suffix: ".typetree.json", Source: NewBytesSource("ignored", typeTree)},
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	engine := NewEngine(EngineOptions{})
-	jsonArtifact, editingJSON, err := engine.ConvertBytes(context.Background(), ConvertRequest{
-		Source: source, FormatID: "kces.bytes", To: RepresentationEditingJSON,
-	})
-	if err != nil {
-		t.Fatalf("raw to editing JSON: %v", err)
-	}
-	var envelope KCESService.RawUnityObjectEnvelope
-	if err := json.Unmarshal(editingJSON, &envelope); err != nil {
-		t.Fatal(err)
-	}
-	if envelope.PathID != 42 || envelope.LoadName != "assets/hair.mmesh" || envelope.TypeTree == nil {
-		t.Fatalf("editing envelope lost sidecars: %+v", envelope)
-	}
-
-	nativeArtifact, roundTrip, err := engine.ConvertBytes(context.Background(), ConvertRequest{
-		Source: NewBytesSource(jsonArtifact.Name, editingJSON), FormatID: "kces.bytes", To: RepresentationNative,
-	})
-	if err != nil {
-		t.Fatalf("editing JSON to raw: %v", err)
-	}
-	if !bytes.Equal(roundTrip, raw) {
-		t.Fatalf("raw payload changed: got %x want %x", roundTrip, raw)
-	}
-	attachments := nativeArtifact.AttachmentFiles()
-	if len(attachments) != 2 || attachments[0].Suffix != ".meta.json" || attachments[1].Suffix != ".typetree.json" {
-		t.Fatalf("native attachments = %+v", attachments)
-	}
-	if !json.Valid(attachments[0].Data) || !json.Valid(attachments[1].Data) {
-		t.Fatalf("native sidecars are not JSON: %+v", attachments)
 	}
 }
 

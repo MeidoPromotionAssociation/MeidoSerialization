@@ -13,18 +13,8 @@
         "format": {
           "type": "string"
         },
-        "loadName": {
-          "type": "string"
-        },
         "name": {
           "type": "string"
-        },
-        "pathId": {
-          "maximum": 9223372036854775807,
-          "minimum": -9223372036854775808,
-          "type": "integer",
-          "x-meido-integer-bits": 64,
-          "x-meido-integer-signed": true
         },
         "typeName": {
           "type": "string"
@@ -129,43 +119,13 @@
   "additionalProperties": false,
   "description": "Lossless editing JSON contract for kces.bytes.",
   "properties": {
-    "abaVersion": {
-      "description": "The container format version recorded by the ABA extractor.",
-      "maximum": 4294967295,
-      "minimum": 0,
-      "title": "ABA/UnityFS version",
-      "type": "integer",
-      "x-meido-edit-guidance": "Preserve it when round-tripping extracted data.",
-      "x-meido-edit-role": "version_context",
-      "x-meido-game-usage": "It identifies the source bundle context rather than changing the object payload itself.",
-      "x-meido-integer-bits": 32,
-      "x-meido-integer-signed": false,
-      "x-meido-risk": "medium",
-      "x-meido-source-evidence": [
-        {
-          "game_version": "KCES 1.34.4",
-          "kind": "implementation_source",
-          "line_end": 178,
-          "line_start": 17,
-          "observation": "The .bytes editing envelope preserves raw Unity serialized object bytes and sidecar metadata such as ClassID, PathID, load name, Unity versions, and optional TypeTree previews; the game-specific object schema is not inferred from arbitrary bytes.",
-          "path": "service/KCES/raw_unity_service.go",
-          "symbol": "RawUnityObjectService"
-        }
-      ],
-      "x-meido-verification": {
-        "serialization": {
-          "authority": "ai",
-          "status": "verified"
-        }
-      }
-    },
     "classId": {
       "description": "The signed Unity ClassID associated with the serialized object.",
       "maximum": 2147483647,
       "minimum": -2147483648,
       "title": "Unity class ID",
       "type": "integer",
-      "x-meido-edit-guidance": "Preserve the source value; changing it without rewriting dataBase64 makes the object undecodable.",
+      "x-meido-edit-guidance": "Preserve the source value and embedded schema together.",
       "x-meido-edit-role": "runtime_type_identity",
       "x-meido-game-usage": "Unity uses ClassID to choose the object reader and TypeTree interpretation.",
       "x-meido-integer-bits": 32,
@@ -177,8 +137,8 @@
           "kind": "implementation_source",
           "line_end": 178,
           "line_start": 17,
-          "observation": "The .bytes editing envelope preserves raw Unity serialized object bytes and sidecar metadata such as ClassID, PathID, load name, Unity versions, and optional TypeTree previews; the game-specific object schema is not inferred from arbitrary bytes.",
-          "path": "service/KCES/raw_unity_service.go",
+          "observation": "The .bytes editing envelope describes a self-contained MSKCESO1 object with its ClassID, complete TypeTree, and payload.",
+          "path": "service/KCES/unity_bytes.go",
           "symbol": "RawUnityObjectService"
         }
       ],
@@ -191,67 +151,18 @@
     },
     "dataBase64": {
       "contentEncoding": "base64",
-      "description": "The complete serialized Unity object payload encoded as base64.",
       "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
-      "title": "Raw object bytes",
       "type": [
         "string"
-      ],
-      "x-meido-edit-guidance": "Treat as opaque unless a class-specific editor has validated the complete object layout.",
-      "x-meido-edit-role": "opaque_payload",
-      "x-meido-game-usage": "The service writes these bytes back unchanged when converting the envelope to a native resource.",
-      "x-meido-risk": "critical",
-      "x-meido-source-evidence": [
-        {
-          "game_version": "KCES 1.34.4",
-          "kind": "implementation_source",
-          "line_end": 178,
-          "line_start": 17,
-          "observation": "The .bytes editing envelope preserves raw Unity serialized object bytes and sidecar metadata such as ClassID, PathID, load name, Unity versions, and optional TypeTree previews; the game-specific object schema is not inferred from arbitrary bytes.",
-          "path": "service/KCES/raw_unity_service.go",
-          "symbol": "RawUnityObjectService"
-        }
-      ],
-      "x-meido-verification": {
-        "serialization": {
-          "authority": "ai",
-          "status": "verified"
-        }
-      }
-    },
-    "engineVersion": {
-      "description": "The engine version recorded by the containing UnityFS file.",
-      "title": "UnityFS engine version",
-      "type": "string",
-      "x-meido-edit-guidance": "Preserve the source value.",
-      "x-meido-edit-role": "version_context",
-      "x-meido-game-usage": "It supplies context for deserialization and diagnostics.",
-      "x-meido-risk": "medium",
-      "x-meido-source-evidence": [
-        {
-          "game_version": "KCES 1.34.4",
-          "kind": "implementation_source",
-          "line_end": 178,
-          "line_start": 17,
-          "observation": "The .bytes editing envelope preserves raw Unity serialized object bytes and sidecar metadata such as ClassID, PathID, load name, Unity versions, and optional TypeTree previews; the game-specific object schema is not inferred from arbitrary bytes.",
-          "path": "service/KCES/raw_unity_service.go",
-          "symbol": "RawUnityObjectService"
-        }
-      ],
-      "x-meido-verification": {
-        "serialization": {
-          "authority": "ai",
-          "status": "verified"
-        }
-      }
+      ]
     },
     "format": {
-      "description": "The editing marker kces-unity-raw-object.",
-      "title": "Raw-object format marker",
+      "description": "The editing marker kces-unity-native-object.",
+      "title": "Native-object format marker",
       "type": "string",
-      "x-meido-edit-guidance": "Keep the exact value kces-unity-raw-object.",
+      "x-meido-edit-guidance": "Keep the exact value kces-unity-native-object.",
       "x-meido-edit-role": "format_marker",
-      "x-meido-game-usage": "The raw Unity service requires this marker when converting JSON back to bytes.",
+      "x-meido-game-usage": "The native Unity service requires this marker when converting JSON back to MSKCESO1.",
       "x-meido-risk": "critical",
       "x-meido-source-evidence": [
         {
@@ -259,34 +170,8 @@
           "kind": "implementation_source",
           "line_end": 178,
           "line_start": 17,
-          "observation": "The .bytes editing envelope preserves raw Unity serialized object bytes and sidecar metadata such as ClassID, PathID, load name, Unity versions, and optional TypeTree previews; the game-specific object schema is not inferred from arbitrary bytes.",
-          "path": "service/KCES/raw_unity_service.go",
-          "symbol": "RawUnityObjectService"
-        }
-      ],
-      "x-meido-verification": {
-        "serialization": {
-          "authority": "ai",
-          "status": "verified"
-        }
-      }
-    },
-    "generationVersion": {
-      "description": "The UnityFS generation string recorded by the source bundle.",
-      "title": "Generation version",
-      "type": "string",
-      "x-meido-edit-guidance": "Preserve the source value.",
-      "x-meido-edit-role": "version_context",
-      "x-meido-game-usage": "It helps select compatible serialized-file parsing behavior.",
-      "x-meido-risk": "medium",
-      "x-meido-source-evidence": [
-        {
-          "game_version": "KCES 1.34.4",
-          "kind": "implementation_source",
-          "line_end": 178,
-          "line_start": 17,
-          "observation": "The .bytes editing envelope preserves raw Unity serialized object bytes and sidecar metadata such as ClassID, PathID, load name, Unity versions, and optional TypeTree previews; the game-specific object schema is not inferred from arbitrary bytes.",
-          "path": "service/KCES/raw_unity_service.go",
+          "observation": "The .bytes editing envelope describes a self-contained MSKCESO1 object with its ClassID, complete TypeTree, and payload.",
+          "path": "service/KCES/unity_bytes.go",
           "symbol": "RawUnityObjectService"
         }
       ],
@@ -298,12 +183,12 @@
       }
     },
     "kind": {
-      "description": "The resource kind used by the ABA extractor.",
+      "description": "The resource kind associated with the Unity class.",
       "title": "Asset kind",
       "type": "string",
       "x-meido-edit-guidance": "Preserve the original kind.",
       "x-meido-edit-role": "diagnostic_metadata",
-      "x-meido-game-usage": "The service uses it to retain extraction context; Unity's object reader uses the serialized object metadata instead.",
+      "x-meido-game-usage": "The service uses it to select class-specific conversion behavior.",
       "x-meido-risk": "medium",
       "x-meido-source-evidence": [
         {
@@ -311,34 +196,8 @@
           "kind": "implementation_source",
           "line_end": 178,
           "line_start": 17,
-          "observation": "The .bytes editing envelope preserves raw Unity serialized object bytes and sidecar metadata such as ClassID, PathID, load name, Unity versions, and optional TypeTree previews; the game-specific object schema is not inferred from arbitrary bytes.",
-          "path": "service/KCES/raw_unity_service.go",
-          "symbol": "RawUnityObjectService"
-        }
-      ],
-      "x-meido-verification": {
-        "serialization": {
-          "authority": "ai",
-          "status": "verified"
-        }
-      }
-    },
-    "loadName": {
-      "description": "The catalog or AssetBundle load name associated with the object.",
-      "title": "Asset load name",
-      "type": "string",
-      "x-meido-edit-guidance": "Keep it aligned with the catalog entry and source bundle.",
-      "x-meido-edit-role": "resource_reference",
-      "x-meido-game-usage": "Resource management uses this name when resolving an extracted object.",
-      "x-meido-risk": "high",
-      "x-meido-source-evidence": [
-        {
-          "game_version": "KCES 1.34.4",
-          "kind": "implementation_source",
-          "line_end": 178,
-          "line_start": 17,
-          "observation": "The .bytes editing envelope preserves raw Unity serialized object bytes and sidecar metadata such as ClassID, PathID, load name, Unity versions, and optional TypeTree previews; the game-specific object schema is not inferred from arbitrary bytes.",
-          "path": "service/KCES/raw_unity_service.go",
+          "observation": "The .bytes editing envelope describes a self-contained MSKCESO1 object with its ClassID, complete TypeTree, and payload.",
+          "path": "service/KCES/unity_bytes.go",
           "symbol": "RawUnityObjectService"
         }
       ],
@@ -363,38 +222,8 @@
           "kind": "implementation_source",
           "line_end": 178,
           "line_start": 17,
-          "observation": "The .bytes editing envelope preserves raw Unity serialized object bytes and sidecar metadata such as ClassID, PathID, load name, Unity versions, and optional TypeTree previews; the game-specific object schema is not inferred from arbitrary bytes.",
-          "path": "service/KCES/raw_unity_service.go",
-          "symbol": "RawUnityObjectService"
-        }
-      ],
-      "x-meido-verification": {
-        "serialization": {
-          "authority": "ai",
-          "status": "verified"
-        }
-      }
-    },
-    "pathId": {
-      "description": "The serialized-file object identifier.",
-      "maximum": 9223372036854775807,
-      "minimum": -9223372036854775808,
-      "title": "Unity PathID",
-      "type": "integer",
-      "x-meido-edit-guidance": "Never change it without rewriting every serialized reference to the object.",
-      "x-meido-edit-role": "resource_identity",
-      "x-meido-game-usage": "AssetBundle lookup and references use PathID to identify the object within a serialized file.",
-      "x-meido-integer-bits": 64,
-      "x-meido-integer-signed": true,
-      "x-meido-risk": "critical",
-      "x-meido-source-evidence": [
-        {
-          "game_version": "KCES 1.34.4",
-          "kind": "implementation_source",
-          "line_end": 178,
-          "line_start": 17,
-          "observation": "The .bytes editing envelope preserves raw Unity serialized object bytes and sidecar metadata such as ClassID, PathID, load name, Unity versions, and optional TypeTree previews; the game-specific object schema is not inferred from arbitrary bytes.",
-          "path": "service/KCES/raw_unity_service.go",
+          "observation": "The .bytes editing envelope describes a self-contained MSKCESO1 object with its ClassID, complete TypeTree, and payload.",
+          "path": "service/KCES/unity_bytes.go",
           "symbol": "RawUnityObjectService"
         }
       ],
@@ -406,25 +235,12 @@
       }
     },
     "readOnly": {
-      "type": "boolean"
-    },
-    "resourceDataBase64": {
-      "type": "string"
-    },
-    "schemaBase64": {
-      "type": "string"
-    },
-    "serializedFileVersion": {
-      "description": "The version number of the serialized-file container.",
-      "maximum": 4294967295,
-      "minimum": 0,
-      "title": "Serialized-file version",
-      "type": "integer",
-      "x-meido-edit-guidance": "Preserve it unless rebuilding the full container.",
-      "x-meido-edit-role": "version_context",
-      "x-meido-game-usage": "Unity's serialized-file reader uses it with the type and platform metadata.",
-      "x-meido-integer-bits": 32,
-      "x-meido-integer-signed": false,
+      "description": "Whether this object's TypeTree values can be edited and re-encoded.",
+      "title": "Read-only state",
+      "type": "boolean",
+      "x-meido-edit-guidance": "Keep true for classes without a supported encoder.",
+      "x-meido-edit-role": "editability_state",
+      "x-meido-game-usage": "The service sets this when it has no class-specific encoder for the Unity class.",
       "x-meido-risk": "high",
       "x-meido-source-evidence": [
         {
@@ -432,8 +248,8 @@
           "kind": "implementation_source",
           "line_end": 178,
           "line_start": 17,
-          "observation": "The .bytes editing envelope preserves raw Unity serialized object bytes and sidecar metadata such as ClassID, PathID, load name, Unity versions, and optional TypeTree previews; the game-specific object schema is not inferred from arbitrary bytes.",
-          "path": "service/KCES/raw_unity_service.go",
+          "observation": "The .bytes editing envelope describes a self-contained MSKCESO1 object with its ClassID, complete TypeTree, and payload.",
+          "path": "service/KCES/unity_bytes.go",
           "symbol": "RawUnityObjectService"
         }
       ],
@@ -444,20 +260,13 @@
         }
       }
     },
-    "targetPlatform": {
-      "description": "The optional platform identifier from the containing serialized file.",
-      "maximum": 4294967295,
-      "minimum": 0,
-      "title": "Serialized target platform",
-      "type": [
-        "null",
-        "integer"
-      ],
-      "x-meido-edit-guidance": "Preserve the original value unless rebuilding the complete serialized file.",
-      "x-meido-edit-role": "runtime_metadata",
-      "x-meido-game-usage": "Unity may use platform metadata while loading the object.",
-      "x-meido-integer-bits": 32,
-      "x-meido-integer-signed": false,
+    "resourceDataBase64": {
+      "description": "Optional inline AudioClip payload encoded as base64.",
+      "title": "Audio resource data",
+      "type": "string",
+      "x-meido-edit-guidance": "Use only for AudioClip objects and preserve the matching resource size fields.",
+      "x-meido-edit-role": "opaque_payload",
+      "x-meido-game-usage": "The AudioClip encoder uses it as the object's trailing resource data.",
       "x-meido-risk": "high",
       "x-meido-source-evidence": [
         {
@@ -465,8 +274,34 @@
           "kind": "implementation_source",
           "line_end": 178,
           "line_start": 17,
-          "observation": "The .bytes editing envelope preserves raw Unity serialized object bytes and sidecar metadata such as ClassID, PathID, load name, Unity versions, and optional TypeTree previews; the game-specific object schema is not inferred from arbitrary bytes.",
-          "path": "service/KCES/raw_unity_service.go",
+          "observation": "The .bytes editing envelope describes a self-contained MSKCESO1 object with its ClassID, complete TypeTree, and payload.",
+          "path": "service/KCES/unity_bytes.go",
+          "symbol": "RawUnityObjectService"
+        }
+      ],
+      "x-meido-verification": {
+        "serialization": {
+          "authority": "ai",
+          "status": "verified"
+        }
+      }
+    },
+    "schemaBase64": {
+      "description": "The standalone object header and complete TypeTree encoded as base64.",
+      "title": "Embedded MSKCESO1 schema",
+      "type": "string",
+      "x-meido-edit-guidance": "Preserve it unless the complete TypeTree is rebuilt.",
+      "x-meido-edit-role": "wire_schema",
+      "x-meido-game-usage": "The service uses this schema to rebuild the edited MSKCESO1 object.",
+      "x-meido-risk": "critical",
+      "x-meido-source-evidence": [
+        {
+          "game_version": "KCES 1.34.4",
+          "kind": "implementation_source",
+          "line_end": 178,
+          "line_start": 17,
+          "observation": "The .bytes editing envelope describes a self-contained MSKCESO1 object with its ClassID, complete TypeTree, and payload.",
+          "path": "service/KCES/unity_bytes.go",
           "symbol": "RawUnityObjectService"
         }
       ],
@@ -478,12 +313,12 @@
       }
     },
     "typeName": {
-      "description": "Optional human-readable type name from the serialized asset context.",
+      "description": "The human-readable type name derived from ClassID.",
       "title": "Unity type name",
       "type": "string",
-      "x-meido-edit-guidance": "Keep synchronized with ClassID and TypeTree when known.",
+      "x-meido-edit-guidance": "Keep synchronized with ClassID.",
       "x-meido-edit-role": "diagnostic_metadata",
-      "x-meido-game-usage": "It helps choose a TypeTree and diagnose object identity but does not replace ClassID.",
+      "x-meido-game-usage": "It helps identify the object's Unity class but does not replace ClassID.",
       "x-meido-risk": "high",
       "x-meido-source-evidence": [
         {
@@ -491,8 +326,8 @@
           "kind": "implementation_source",
           "line_end": 178,
           "line_start": 17,
-          "observation": "The .bytes editing envelope preserves raw Unity serialized object bytes and sidecar metadata such as ClassID, PathID, load name, Unity versions, and optional TypeTree previews; the game-specific object schema is not inferred from arbitrary bytes.",
-          "path": "service/KCES/raw_unity_service.go",
+          "observation": "The .bytes editing envelope describes a self-contained MSKCESO1 object with its ClassID, complete TypeTree, and payload.",
+          "path": "service/KCES/unity_bytes.go",
           "symbol": "RawUnityObjectService"
         }
       ],
@@ -512,38 +347,12 @@
           "$ref": "#/$defs/KCES_RawUnityTypeTreeEnvelope"
         }
       ],
-      "description": "A parsed or partial TypeTree inspection of the raw object.",
-      "title": "Optional TypeTree view",
-      "x-meido-edit-guidance": "Do not edit the preview without a class-specific encoder; preserve raw bytes as the authority.",
-      "x-meido-edit-role": "diagnostic_metadata",
-      "x-meido-game-usage": "It is a diagnostic/editing aid; the game consumes dataBase64 and the original serialized-file metadata.",
+      "description": "The object's decoded field values.",
+      "title": "Decoded TypeTree values",
+      "x-meido-edit-guidance": "Edit only when the class-specific encoder supports the complete layout.",
+      "x-meido-edit-role": "serialized_object_data",
+      "x-meido-game-usage": "The embedded schema defines how the service re-encodes values into the MSKCESO1 payload.",
       "x-meido-risk": "critical",
-      "x-meido-verification": {
-        "serialization": {
-          "authority": "ai",
-          "status": "verified"
-        }
-      }
-    },
-    "unityVersion": {
-      "description": "The Unity version string associated with the serialized object.",
-      "title": "Serialized-file Unity version",
-      "type": "string",
-      "x-meido-edit-guidance": "Preserve the source version when editing raw bytes.",
-      "x-meido-edit-role": "version_context",
-      "x-meido-game-usage": "TypeTree and serialized field interpretation can depend on this version.",
-      "x-meido-risk": "high",
-      "x-meido-source-evidence": [
-        {
-          "game_version": "KCES 1.34.4",
-          "kind": "implementation_source",
-          "line_end": 178,
-          "line_start": 17,
-          "observation": "The .bytes editing envelope preserves raw Unity serialized object bytes and sidecar metadata such as ClassID, PathID, load name, Unity versions, and optional TypeTree previews; the game-specific object schema is not inferred from arbitrary bytes.",
-          "path": "service/KCES/raw_unity_service.go",
-          "symbol": "RawUnityObjectService"
-        }
-      ],
       "x-meido-verification": {
         "serialization": {
           "authority": "ai",
@@ -562,7 +371,7 @@
   "x-meido-format-verification": {
     "authority": "ai",
     "level": "serialization_verified",
-    "notes": "The service preserves object bytes and context metadata. ClassID and TypeTree can identify a known Unity object, but this profile does not claim a general editable schema for every class."
+    "notes": "The service preserves the MSKCESO1 object schema and payload. ClassID and the embedded TypeTree identify the Unity object, while unsupported classes remain read-only."
   },
   "x-meido-native-suffixes": [
     ".bytes"

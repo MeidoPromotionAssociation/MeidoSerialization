@@ -70,13 +70,9 @@ func TestUnpackAbaAcceptsUnityFS7KCESSample(t *testing.T) {
 	}
 }
 
-func TestPackModIgnoresLegacyVersionSidecarAndWritesFixedContract(t *testing.T) {
+func TestPackModWritesFixedContract(t *testing.T) {
 	dir := t.TempDir()
 	if err := os.WriteFile(filepath.Join(dir, "asset.bin"), []byte("payload"), 0644); err != nil {
-		t.Fatal(err)
-	}
-	legacy := `{"pathId":42,"loadName":"assets/old/path","unityVersion":"2020.2.6f1","engineVersion":"2020.2.6f1","targetPlatform":19,"abaVersion":7,"serializedFileVersion":21}`
-	if err := os.WriteFile(filepath.Join(dir, "asset.bin.meta.json"), []byte(legacy), 0644); err != nil {
 		t.Fatal(err)
 	}
 	manifest := ModManifest{

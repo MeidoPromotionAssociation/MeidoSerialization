@@ -22,12 +22,6 @@ func TestPackServicePackToAbaAndCtUsesPureDirectoryContract(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(input, assetRelPath), []byte("payload"), 0644); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(input, assetRelPath+".meta.json"), []byte(`{"pathId":42,"loadName":"assets/old/path"}`), 0644); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(filepath.Join(input, assetRelPath+".typetree.json"), []byte(`not used`), 0644); err != nil {
-		t.Fatal(err)
-	}
 
 	if err := (&PackService{}).PackToAbaAndCt(input, "pure_pack"); err != nil {
 		t.Fatal(err)

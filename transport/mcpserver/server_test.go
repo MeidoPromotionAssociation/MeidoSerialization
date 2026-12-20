@@ -797,9 +797,6 @@ func TestMCPUnrestrictedFilesystemMode(t *testing.T) {
 	if err := os.MkdirAll(filepath.Dir(editingPath), 0755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(editingPath+".meta.json", []byte(`{"stale":true}`), 0644); err != nil {
-		t.Fatal(err)
-	}
 	converted, err := clientSession.CallTool(ctx, &mcp.CallToolParams{
 		Name: "meido.convert_file", Arguments: map[string]any{
 			"path": menuPath, "target": "editing_json", "output_path": editingPath,
@@ -815,10 +812,6 @@ func TestMCPUnrestrictedFilesystemMode(t *testing.T) {
 	if data, readErr := os.ReadFile(editingPath); readErr != nil || !json.Valid(data) {
 		t.Fatalf("direct conversion output valid=%v err=%v", json.Valid(data), readErr)
 	}
-	if _, statErr := os.Stat(editingPath + ".meta.json"); !os.IsNotExist(statErr) {
-		t.Fatalf("direct conversion retained stale sidecar: %v", statErr)
-	}
-
 	validated, err := clientSession.CallTool(ctx, &mcp.CallToolParams{
 		Name: "meido.validate_editing_json", Arguments: map[string]any{"path": editingPath, "format_id": "com3d2.menu"},
 	})
@@ -992,135 +985,6 @@ func TestMCPFilesystemModeConfiguration(t *testing.T) {
 		FilesystemMode: FilesystemMode("invalid"), Logger: logger,
 	}); err == nil {
 		t.Fatal("invalid filesystem mode was accepted")
-	}
-}
-
-func TestMCPConvertFileInstallsRawUnityBundle(t *testing.T) {
-	inputDirectory := t.TempDir()
-	outputDirectory := t.TempDir()
-	primary := filepath.Join(inputDirectory, "hair.mmesh.bytes")
-	raw := []byte{4, 0, 0, 0, 'h', 'a', 'i', 'r', 1, 2, 3}
-	for path, data := range map[string][]byte{
-		primary:                    raw,
-		primary + ".meta.json":     []byte(`{"pathId":42,"loadName":"assets/hair"}`),
-		primary + ".typetree.json": []byte(`{"format":"kces-unity-typetree","classId":43,"pathId":42,"value":{"typeName":"Mesh"}}`),
-	} {
-		if err := os.WriteFile(path, data, 0644); err != nil {
-			t.Fatal(err)
-		}
-	}
-	roots := application.NewRootSet()
-	defer roots.Close()
-	if err := roots.Add("mods", inputDirectory); err != nil {
-		t.Fatal(err)
-	}
-	if err := roots.AddWritable("work", outputDirectory); err != nil {
-		t.Fatal(err)
-	}
-	server, err := New(Config{
-		Engine: application.NewEngine(application.EngineOptions{}), Roots: roots,
-		Logger: slog.New(slog.NewTextHandler(io.Discard, nil)), Version: "test",
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	ctx := context.Background()
-	_, editingArtifact, err := server.convertFile(ctx, nil, convertInput{
-		RootID: "mods", RelativePath: "hair.mmesh.bytes", FormatID: "kces.bytes", Target: "editing_json",
-		OutputRootID: "work", OutputRelativePath: "editing/hair.mmesh.bytes.json",
-	})
-	if err != nil {
-		t.Fatalf("raw to editing JSON: %v", err)
-	}
-	editingPath := filepath.Join(outputDirectory, "editing", "hair.mmesh.bytes.json")
-	editingJSON, err := os.ReadFile(editingPath)
-	if err != nil {
-		t.Fatal(err)
-	}
-	var envelope map[string]any
-	if err := json.Unmarshal(editingJSON, &envelope); err != nil {
-		t.Fatal(err)
-	}
-	if editingArtifact.RelativePath != "editing/hair.mmesh.bytes.json" || envelope["pathId"] != float64(42) || envelope["typeTree"] == nil {
-		t.Fatalf("editing output = %+v envelope=%#v", editingArtifact, envelope)
-	}
-
-	_, nativeArtifact, err := server.convertFile(ctx, nil, convertInput{
-		RootID: "work", RelativePath: "editing/hair.mmesh.bytes.json", FormatID: "kces.bytes", Target: "native",
-		OutputRootID: "work", OutputRelativePath: "native/hair.mmesh.bytes",
-	})
-	if err != nil {
-		t.Fatalf("editing JSON to raw: %v", err)
-	}
-	if len(nativeArtifact.Attachments) != 2 {
-		t.Fatalf("native artifact attachments = %+v", nativeArtifact.Attachments)
-	}
-	installed, err := os.ReadFile(filepath.Join(outputDirectory, "native", "hair.mmesh.bytes"))
-	if err != nil || !bytes.Equal(installed, raw) {
-		t.Fatalf("installed raw = %x, err=%v", installed, err)
-	}
-	for _, suffix := range application.ArtifactAttachmentSuffixes() {
-		data, err := os.ReadFile(filepath.Join(outputDirectory, "native", "hair.mmesh.bytes") + suffix)
-		if err != nil || !json.Valid(data) {
-			t.Fatalf("installed %s sidecar valid=%v err=%v", suffix, json.Valid(data), err)
-		}
-	}
-}
-
-func TestMCPUnrestrictedConvertFileInstallsRawUnityBundle(t *testing.T) {
-	directory := t.TempDir()
-	primary := filepath.Join(directory, "hair.mmesh.bytes")
-	raw := []byte{4, 0, 0, 0, 'h', 'a', 'i', 'r', 1, 2, 3}
-	for path, data := range map[string][]byte{
-		primary:                    raw,
-		primary + ".meta.json":     []byte(`{"pathId":42,"loadName":"assets/hair"}`),
-		primary + ".typetree.json": []byte(`{"format":"kces-unity-typetree","classId":43,"pathId":42,"value":{"typeName":"Mesh"}}`),
-	} {
-		if err := os.WriteFile(path, data, 0644); err != nil {
-			t.Fatal(err)
-		}
-	}
-	server, err := New(Config{
-		Engine: application.NewEngine(application.EngineOptions{}),
-		Logger: slog.New(slog.NewTextHandler(io.Discard, nil)), Version: "test",
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	ctx := context.Background()
-	editingPath := filepath.Join(directory, "editing", "hair.mmesh.bytes.json")
-	_, editingArtifact, err := server.convertDirectFile(ctx, nil, directConvertInput{
-		Path: primary, FormatID: "kces.bytes", Target: "editing_json", OutputPath: editingPath,
-	})
-	if err != nil {
-		t.Fatalf("raw to direct editing JSON: %v", err)
-	}
-	if editingArtifact.Path != editingPath || editingArtifact.RootID != "" {
-		t.Fatalf("direct editing artifact = %+v", editingArtifact)
-	}
-
-	nativePath := filepath.Join(directory, "native", "hair.mmesh.bytes")
-	_, nativeArtifact, err := server.convertDirectFile(ctx, nil, directConvertInput{
-		Path: editingPath, FormatID: "kces.bytes", Target: "native", OutputPath: nativePath,
-	})
-	if err != nil {
-		t.Fatalf("direct editing JSON to raw: %v", err)
-	}
-	if nativeArtifact.Path != nativePath || len(nativeArtifact.Attachments) != 2 {
-		t.Fatalf("direct native artifact = %+v", nativeArtifact)
-	}
-	installed, err := os.ReadFile(nativePath)
-	if err != nil || !bytes.Equal(installed, raw) {
-		t.Fatalf("direct installed raw = %x err=%v", installed, err)
-	}
-	for _, attachment := range nativeArtifact.Attachments {
-		if attachment.Path != nativePath+attachment.Suffix || attachment.RootID != "" || attachment.RelativePath != "" {
-			t.Fatalf("direct attachment location = %+v", attachment)
-		}
-		data, readErr := os.ReadFile(attachment.Path)
-		if readErr != nil || !json.Valid(data) {
-			t.Fatalf("direct attachment %s valid=%v err=%v", attachment.Path, json.Valid(data), readErr)
-		}
 	}
 }
 

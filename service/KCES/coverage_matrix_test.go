@@ -2,11 +2,9 @@ package KCES
 
 import (
 	"path/filepath"
-	"strings"
 	"testing"
 
 	"github.com/MeidoPromotionAssociation/MeidoSerialization/v2/internal/kcesfixtures"
-	"github.com/MeidoPromotionAssociation/MeidoSerialization/v2/serialization/KCES/aba"
 )
 
 func TestKCESKnownExtensionRoutingMatrix(t *testing.T) {
@@ -44,11 +42,6 @@ func TestKCESKnownExtensionRoutingMatrix(t *testing.T) {
 	pskPath := kcesfixtures.TextAssetPath(t, "partsmeta.aba", "default_skirt.psk")
 	assertRoutePaths(t, []string{pskPath}, ".psk", IsKCESDataFile)
 
-	rawTexturePath, _ := kcesfixtures.RawObjectPath(t, "cm3d2_megane002.aba", "cm3d2_megane002.tex", aba.ClassIDTexture2D, "cm3d2_megane002.tex.bytes")
-	rawMonoScriptPath, _ := kcesfixtures.RawObjectPath(t, "system.aba", "DepthLUT", aba.ClassIDMonoScript, "DepthLUT.monoscript.bytes")
-	rawPaths := []string{rawTexturePath, rawMonoScriptPath}
-	assertRoutePaths(t, rawPaths, ".bytes", IsKCESRawUnityBytesFile)
-	assertAssetDataUnsupportedSamples(t, rawPaths)
 }
 
 func assertGeneratedCtJSONRouteSamples(t *testing.T, paths []string) {
@@ -81,30 +74,9 @@ func assertRoutePaths(t *testing.T, paths []string, group string, ok func(string
 	t.Run(group, func(t *testing.T) {
 		for _, path := range paths {
 			path := path
-			if strings.HasSuffix(strings.ToLower(path), ".meta.json") || strings.HasSuffix(strings.ToLower(path), ".typetree.json") {
-				continue
-			}
 			t.Run(filepath.Base(path), func(t *testing.T) {
 				if !ok(path) {
 					t.Fatalf("%s was not routed as supported: %s", group, path)
-				}
-			})
-		}
-	})
-}
-
-func assertAssetDataUnsupportedSamples(t *testing.T, paths []string) {
-	t.Helper()
-	t.Run("assets-not-data", func(t *testing.T) {
-		for _, path := range paths {
-			path := path
-			lower := strings.ToLower(path)
-			if strings.HasSuffix(lower, ".meta.json") || strings.HasSuffix(lower, ".typetree.json") || strings.HasSuffix(lower, ".psk") {
-				continue
-			}
-			t.Run(filepath.Base(path), func(t *testing.T) {
-				if IsKCESDataFile(path) {
-					t.Fatalf("non-.psk KCES asset was routed as shared data: %s", path)
 				}
 			})
 		}

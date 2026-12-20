@@ -1,9 +1,7 @@
 package KCES
 
 import (
-	"encoding/json"
 	"fmt"
-	"os"
 	"strconv"
 	"strings"
 )
@@ -72,21 +70,4 @@ func parseUnityMajorMinor(version string) (int64, int64, error) {
 		return 0, 0, fmt.Errorf("invalid minor component %q", parts[1])
 	}
 	return major, minor, nil
-}
-
-// readAssetMetaStrict 读取单个原始对象编辑接口使用的 metadata 文件，缺失时返回零值
-// readAssetMetaStrict reads the metadata file used by the individual raw-object editing API and returns a zero value when it is absent
-func readAssetMetaStrict(assetPath string) (rawAssetMeta, error) {
-	data, err := os.ReadFile(assetMetaPath(assetPath))
-	if err != nil {
-		if os.IsNotExist(err) {
-			return rawAssetMeta{}, nil
-		}
-		return rawAssetMeta{}, fmt.Errorf("read asset metadata %q: %w", assetMetaPath(assetPath), err)
-	}
-	var meta rawAssetMeta
-	if err := json.Unmarshal(trimJSONUTF8BOM(data), &meta); err != nil {
-		return rawAssetMeta{}, fmt.Errorf("parse asset metadata %q: %w", assetMetaPath(assetPath), err)
-	}
-	return meta, nil
 }

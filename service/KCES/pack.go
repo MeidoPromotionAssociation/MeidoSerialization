@@ -558,11 +558,11 @@ func unityRawKindForPackPath(packPath string) (string, bool) {
 	}
 }
 
-// shouldSkipPackInput 排除控制文件、旧 sidecar、当前输出和可从原始对象派生的预览文件
-// shouldSkipPackInput excludes control files, old sidecars, current outputs, and previews derived from raw objects
+// shouldSkipPackInput 排除控制文件、当前输出和可从原始对象派生的预览文件
+// shouldSkipPackInput excludes control files, current outputs, and previews derived from raw objects
 func shouldSkipPackInput(filePath string, outputBaseName string) bool {
 	name := strings.ToLower(filepath.Base(filePath))
-	if name == "manifest.json" || strings.HasSuffix(name, ".meta.json") || strings.HasSuffix(name, ".typetree.json") {
+	if name == "manifest.json" {
 		return true
 	}
 	if outputBaseName == "" {

@@ -262,9 +262,8 @@ library cannot promise that an arbitrary edit still matches the class's real lay
 | 687078895 | SpriteAtlas   |
 
 
-The legacy `"format": "kces-unity-raw-object"` envelope is a different thing. It carries a bare payload in  
-`dataBase64` plus optional `.meta.json` and `.typetree.json` sidecars. Its `typeTree` field holds a decoded  
-*value* view, not a node table, so it cannot rebuild a container and cannot be packed.
+The JSON editing envelope uses `"format": "kces-unity-native-object"`. Its `schemaBase64` field carries the embedded
+MSKCESO1 schema, while `typeTree` holds the decoded value view used for editing.
 
 ## 9. Interoperability
 
@@ -558,9 +557,8 @@ UTF8(类型名) || UTF8(字段名) || LE-Int32(字节数)
 | 213       | Sprite        |
 | 687078895 | SpriteAtlas   |
 
-旧版的 `"format": "kces-unity-raw-object"` 封套是另一回事。它把裸载荷放在 `dataBase64` 里，并可选携带  
-`.meta.json` 与 `.typetree.json` 旁车。它的 `typeTree` 字段装的是解码后的**值**视图而不是节点表，  
-因此既重建不出容器，也无法回包。
+JSON 编辑封套使用 `"format": "kces-unity-native-object"`。`schemaBase64` 保存内嵌的 MSKCESO1 schema，
+`typeTree` 字段装的是用于编辑的解码值视图。
 
 ## 9. 互操作性
 
@@ -882,9 +880,8 @@ UTF8(型名) || UTF8(フィールド名) || LE-Int32(バイト数)
 | 213       | Sprite        |
 | 687078895 | SpriteAtlas   |
 
-旧来の `"format": "kces-unity-raw-object"` エンベロープは別物です。生のペイロードを `dataBase64` に持ち、  
-任意で `.meta.json` と `.typetree.json` のサイドカーを伴います。その `typeTree` フィールドに入っているのは  
-ノードテーブルではなくデコード済みの**値**ビューであるため、コンテナを再構築できず、再パッケージもできません。
+JSON 編集エンベロープでは `"format": "kces-unity-native-object"` を使用します。`schemaBase64` に埋め込み MSKCESO1 schema を持ち、
+`typeTree` は編集に使用するデコード済みの値ビューです。
 
 ## 9. 相互運用性
 

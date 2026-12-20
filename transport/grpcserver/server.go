@@ -1,7 +1,6 @@
 package grpcserver
 
 import (
-	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -61,7 +60,7 @@ type Config struct {
 	FilesystemMode FilesystemMode
 	// Blobs 保存上传内容和无法安全内联的结果 / Blobs stores uploads and results that cannot be safely inlined
 	Blobs *blobstore.Store
-	// MaxInlineBytes 限制一个制品集合在消息中内联的合计字节数 / MaxInlineBytes limits aggregate bytes inlined for one artifact bundle
+	// MaxInlineBytes 限制一个制品在消息中内联的字节数 / MaxInlineBytes limits bytes inlined for one artifact
 	MaxInlineBytes int64
 	// ChunkBytes 指定 blob 下载消息的分块字节数 / ChunkBytes specifies the chunk size in bytes for blob download messages
 	ChunkBytes int
@@ -79,7 +78,7 @@ type Server struct {
 	filesystemMode FilesystemMode
 	// blobs 管理上传和大型结果的临时对象 / blobs manages temporary objects for uploads and large results
 	blobs *blobstore.Store
-	// maxInlineBytes 限制主要制品与伴随文件的合计内联字节数 / maxInlineBytes limits aggregate inline bytes for a primary artifact and companions
+	// maxInlineBytes 限制制品内联字节数 / maxInlineBytes limits inline bytes for one artifact
 	maxInlineBytes int64
 	// chunkBytes 是 blob 下载使用的分块大小 / chunkBytes is the chunk size used for blob downloads
 	chunkBytes int
@@ -415,43 +414,13 @@ func (s *Server) ExtractArchiveEntry(ctx context.Context, request *serialization
 	return &serializationv1.ExtractArchiveEntryResponse{Result: result}, nil
 }
 
-// resolveInput 解析主要 RPC 输入及全部伴随文件并执行合计内联大小检查
-// resolveInput resolves a primary RPC input and all companions while enforcing the aggregate inline-size limit
+// resolveInput 解析 RPC 输入源
+// resolveInput resolves an RPC input source
 func (s *Server) resolveInput(ctx context.Context, input *serializationv1.ArtifactInput) (application.Source, error) {
 	if input == nil {
 		return nil, &application.OpError{Op: "resolve input", Code: application.CodeInvalidArgument, Err: fmt.Errorf("input is required")}
 	}
-	inlineBytes := int64(len(input.GetInlineData()))
-	for _, attachment := range input.GetAttachments() {
-		if attachment == nil {
-			continue
-		}
-		attachmentBytes := int64(len(attachment.GetInlineData()))
-		if attachmentBytes > s.maxInlineBytes-inlineBytes {
-			return nil, &application.OpError{Op: "resolve input", Code: application.CodeResourceExhausted, Err: fmt.Errorf("inline artifact bundle exceeds %d bytes; upload one or more files as blobs", s.maxInlineBytes)}
-		}
-		inlineBytes += attachmentBytes
-	}
-	primary, err := s.resolveInputLocation(input.GetName(), input.GetLocation())
-	if err != nil {
-		return nil, err
-	}
-	attachments := make([]application.SourceAttachment, 0, len(input.GetAttachments()))
-	for index, attachment := range input.GetAttachments() {
-		if attachment == nil || strings.TrimSpace(attachment.GetSuffix()) == "" {
-			return nil, &application.OpError{Op: "resolve input", Code: application.CodeInvalidArgument, Err: fmt.Errorf("attachment %d suffix is required", index)}
-		}
-		attachmentSource, attachmentErr := s.resolveInputLocation(input.GetName()+attachment.GetSuffix(), attachment.GetLocation())
-		if attachmentErr != nil {
-			return nil, attachmentErr
-		}
-		attachments = append(attachments, application.SourceAttachment{Suffix: attachment.GetSuffix(), Source: attachmentSource})
-	}
-	result, err := application.NewBundleSource(primary, attachments)
-	if err != nil {
-		return nil, err
-	}
-	return result, nil
+	return s.resolveInputLocation(input.GetName(), input.GetLocation())
 }
 
 // resolveInputLocation 将内联数据、直接路径、受限文件引用或 blob 引用转换为应用输入源
@@ -460,19 +429,11 @@ func (s *Server) resolveInputLocation(name string, location interface{}) (applic
 	switch location := location.(type) {
 	case *serializationv1.ArtifactInput_InlineData:
 		return s.resolveInlineInput(name, location.InlineData)
-	case *serializationv1.ArtifactAttachmentInput_InlineData:
-		return s.resolveInlineInput(name, location.InlineData)
 	case *serializationv1.ArtifactInput_File:
-		return s.resolveFileInput(location.File)
-	case *serializationv1.ArtifactAttachmentInput_File:
 		return s.resolveFileInput(location.File)
 	case *serializationv1.ArtifactInput_Path:
 		return s.resolvePathInput(location.Path)
-	case *serializationv1.ArtifactAttachmentInput_Path:
-		return s.resolvePathInput(location.Path)
 	case *serializationv1.ArtifactInput_Blob:
-		return s.resolveBlobInput(name, location.Blob)
-	case *serializationv1.ArtifactAttachmentInput_Blob:
 		return s.resolveBlobInput(name, location.Blob)
 	default:
 		return nil, &application.OpError{Op: "resolve input", Code: application.CodeInvalidArgument, Err: fmt.Errorf("input location is required")}
@@ -555,14 +516,7 @@ func (s *Server) captureResult(ctx context.Context, preferBlob bool, produce fun
 		return nil, err
 	}
 	metadata := artifactMetadataMessage(artifact)
-	createdBlobs := make([]string, 0, 1+len(artifact.AttachmentFiles()))
-	cleanup := func() {
-		for _, id := range createdBlobs {
-			_, _ = s.blobs.Delete(id)
-		}
-	}
-	inlineRemaining := s.maxInlineBytes
-	if preferBlob || artifact.Size > inlineRemaining {
+	if preferBlob || artifact.Size > s.maxInlineBytes {
 		file, err := os.Open(path)
 		if err != nil {
 			return nil, status.Errorf(codes.Internal, "open result buffer: %v", err)
@@ -572,50 +526,17 @@ func (s *Server) captureResult(ctx context.Context, preferBlob bool, produce fun
 		if putErr != nil {
 			return nil, blobError("store result blob", putErr)
 		}
-		createdBlobs = append(createdBlobs, blob.ID)
-		result := &serializationv1.ArtifactResult{Metadata: metadata, Location: &serializationv1.ArtifactResult_Blob{Blob: &serializationv1.BlobRef{Id: blob.ID}}}
-		if err := s.captureResultAttachments(ctx, preferBlob, artifact.AttachmentFiles(), result, &createdBlobs, &inlineRemaining); err != nil {
-			cleanup()
-			return nil, err
-		}
-		return result, nil
+		return &serializationv1.ArtifactResult{Metadata: metadata, Location: &serializationv1.ArtifactResult_Blob{Blob: &serializationv1.BlobRef{Id: blob.ID}}}, nil
 	}
 	data, err := os.ReadFile(path)
 	if err != nil {
 		return nil, status.Errorf(codes.Internal, "read result buffer: %v", err)
 	}
-	inlineRemaining -= int64(len(data))
-	result := &serializationv1.ArtifactResult{Metadata: metadata, Location: &serializationv1.ArtifactResult_InlineData{InlineData: data}}
-	if err := s.captureResultAttachments(ctx, preferBlob, artifact.AttachmentFiles(), result, &createdBlobs, &inlineRemaining); err != nil {
-		cleanup()
-		return nil, err
-	}
-	return result, nil
+	return &serializationv1.ArtifactResult{Metadata: metadata, Location: &serializationv1.ArtifactResult_InlineData{InlineData: data}}, nil
 }
 
-// captureResultAttachments 按剩余内联预算为每个伴随文件选择内联数据或 blob
-// captureResultAttachments selects inline data or a blob for each companion file according to the remaining inline budget
-func (s *Server) captureResultAttachments(ctx context.Context, preferBlob bool, attachments []application.ArtifactAttachment, result *serializationv1.ArtifactResult, createdBlobs *[]string, inlineRemaining *int64) error {
-	for _, attachment := range attachments {
-		part := &serializationv1.ArtifactAttachmentResult{Suffix: attachment.Suffix, Name: attachment.Name, Size: attachment.Size, Sha256: attachment.SHA256}
-		if preferBlob || attachment.Size > *inlineRemaining {
-			blob, err := s.blobs.Put(ctx, attachment.Name, bytes.NewReader(attachment.Data))
-			if err != nil {
-				return blobError("store result attachment blob", err)
-			}
-			*createdBlobs = append(*createdBlobs, blob.ID)
-			part.Location = &serializationv1.ArtifactAttachmentResult_Blob{Blob: &serializationv1.BlobRef{Id: blob.ID}}
-		} else {
-			part.Location = &serializationv1.ArtifactAttachmentResult_InlineData{InlineData: append([]byte(nil), attachment.Data...)}
-			*inlineRemaining -= attachment.Size
-		}
-		result.Attachments = append(result.Attachments, part)
-	}
-	return nil
-}
-
-// verifyArtifactOutput 重新计算暂存主要文件和伴随文件的大小与摘要以验证元数据
-// verifyArtifactOutput recomputes staged primary and companion sizes and digests to verify artifact metadata
+// verifyArtifactOutput 重新计算暂存文件的大小与摘要以验证制品元数据
+// verifyArtifactOutput recomputes the staged file size and digest to verify artifact metadata
 func verifyArtifactOutput(path string, artifact application.Artifact) error {
 	info, err := os.Stat(path)
 	if err != nil || !info.Mode().IsRegular() || info.Size() != artifact.Size {
@@ -633,15 +554,6 @@ func verifyArtifactOutput(path string, artifact application.Artifact) error {
 	}
 	if hex.EncodeToString(hash.Sum(nil)) != artifact.SHA256 {
 		return status.Error(codes.Internal, "conversion output digest mismatch")
-	}
-	for _, attachment := range artifact.AttachmentFiles() {
-		if int64(len(attachment.Data)) != attachment.Size {
-			return status.Error(codes.Internal, "conversion attachment metadata mismatch")
-		}
-		digest := sha256.Sum256(attachment.Data)
-		if hex.EncodeToString(digest[:]) != attachment.SHA256 {
-			return status.Error(codes.Internal, "conversion attachment digest mismatch")
-		}
 	}
 	return nil
 }

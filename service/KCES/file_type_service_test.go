@@ -60,7 +60,7 @@ func TestFileTypeServiceRecognizesRealKCESFilesByContent(t *testing.T) {
 	}
 }
 
-func TestFileTypeServiceDistinguishesNativeObjectFromBarePayload(t *testing.T) {
+func TestFileTypeServiceRecognizesNativeObject(t *testing.T) {
 	service := &FileTypeService{}
 	dir := t.TempDir()
 
@@ -81,29 +81,15 @@ func TestFileTypeServiceDistinguishesNativeObjectFromBarePayload(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	barePath, _ := kcesfixtures.RawObjectPath(t, "cm3d2_megane002.aba", "cm3d2_megane002.tex", aba.ClassIDTexture2D, "raw.texture.bytes")
-
-	for _, test := range []struct {
-		name      string
-		path      string
-		signature string
-		version   int32
-	}{
-		{name: "native_object", path: nativePath, signature: string(aba.NativeUnityObjectMagic), version: int32(aba.NativeUnityObjectFormatVersion)},
-		{name: "bare_payload", path: barePath, signature: "Texture2D", version: 0},
-	} {
-		t.Run(test.name, func(t *testing.T) {
-			info, matched, err := service.TryFileTypeDetermine(test.path)
-			if err != nil || !matched {
-				t.Fatalf("TryFileTypeDetermine(%q): matched=%v info=%+v err=%v", test.path, matched, info, err)
-			}
-			if info.FileType != "bytes" || info.StorageFormat != COM3D2Service.FormatBinary || info.Game != COM3D2Service.GameKCES {
-				t.Fatalf("info = %+v", info)
-			}
-			if info.Signature != test.signature || info.Version != test.version {
-				t.Fatalf("signature=%q version=%d, want signature=%q version=%d", info.Signature, info.Version, test.signature, test.version)
-			}
-		})
+	info, matched, err := service.TryFileTypeDetermine(nativePath)
+	if err != nil || !matched {
+		t.Fatalf("TryFileTypeDetermine(%q): matched=%v info=%+v err=%v", nativePath, matched, info, err)
+	}
+	if info.FileType != "bytes" || info.StorageFormat != COM3D2Service.FormatBinary || info.Game != COM3D2Service.GameKCES {
+		t.Fatalf("info = %+v", info)
+	}
+	if info.Signature != string(aba.NativeUnityObjectMagic) || info.Version != int32(aba.NativeUnityObjectFormatVersion) {
+		t.Fatalf("signature=%q version=%d", info.Signature, info.Version)
 	}
 }
 
@@ -233,19 +219,6 @@ func TestFileTypeServiceStrictlyValidatesJSONEnvelopeContents(t *testing.T) {
 		t.Fatalf("invalid CT JSON: matched=%v info=%+v err=%v", matched, info, err)
 	}
 
-	for name, body := range map[string]string{
-		"bad-base64.bytes.json": `{"format":"kces-unity-raw-object","dataBase64":"%%%"}`,
-		"empty.bytes.json":      `{"format":"kces-unity-raw-object","dataBase64":""}`,
-	} {
-		path := filepath.Join(dir, name)
-		if err := os.WriteFile(path, []byte(body), 0644); err != nil {
-			t.Fatal(err)
-		}
-		info, matched, err := service.TryFileTypeDetermine(path)
-		if !matched || err == nil || info.FileType != COM3D2Service.UnknownFileType {
-			t.Fatalf("invalid raw Unity JSON %q: matched=%v info=%+v err=%v", name, matched, info, err)
-		}
-	}
 }
 
 func TestFileTypeServiceAcceptsUTF8BOMAndLongJSONWhitespace(t *testing.T) {

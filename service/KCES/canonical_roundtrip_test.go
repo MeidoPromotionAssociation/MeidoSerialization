@@ -496,8 +496,7 @@ func assertPureDirectoryFileSet(t *testing.T, files []string) {
 	t.Helper()
 	for _, name := range files {
 		lower := strings.ToLower(name)
-		if strings.HasSuffix(lower, ".meta.json") || strings.HasSuffix(lower, ".typetree.json") ||
-			strings.HasSuffix(lower, ".ress") || strings.HasSuffix(lower, ".resource") ||
+		if strings.HasSuffix(lower, ".ress") || strings.HasSuffix(lower, ".resource") ||
 			strings.HasSuffix(lower, ".resources") || strings.HasSuffix(lower, ".png") {
 			t.Fatalf("pure directory contains derived or stream sidecar %q", name)
 		}

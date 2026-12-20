@@ -598,9 +598,8 @@ Registered RPCs:
 | `ListArchive`, `ExtractArchiveEntry` | Page through or extract ARC, CT/VirtualDirectory, ABA, `.asset_bg`, and `.asset_scene` containers |
 
 An input artifact uses exactly one source: inline bytes with a filename, a server-issued blob ID, unrestricted
-`path`, or restricted `file { root_id, relative_path }`. Direct and rooted inputs automatically discover adjacent
-`.meta.json` and `.typetree.json`; inline/blob callers submit those supported attachments explicitly. The inline limit
-is shared by the complete primary/sidecar bundle. Results that do not fit inline are returned as blob references.
+`path`, or restricted `file { root_id, relative_path }`. KCES standalone Unity objects use the self-describing
+`MSKCESO1` container. Results that do not fit inline are returned as blob references.
 
 Important security and storage behavior:
 
@@ -612,7 +611,7 @@ Important security and storage behavior:
 - Non-loopback listeners require `--allow-remote`, which still provides no TLS, authentication, or authorization;
   combining it with unrestricted mode lets remote clients read any regular file allowed by the server process account
 - gRPC never installs converted output into a local path or root; results remain inline or blob-based
-- Default limits are 4 GiB per blob, 16 GiB total, 4096 blobs, a 30-minute TTL, and 3 MiB inline per artifact bundle
+- Default limits are 4 GiB per blob, 16 GiB total, 4096 blobs, a 30-minute TTL, and 3 MiB inline per artifact
 - `--blob-dir` is exclusively locked for the server lifetime; a second process using it fails before cleanup
 - Archive pages default to 128 entries and accept at most 1000 entries per request
 
@@ -666,13 +665,13 @@ denies all file access. Only MCP protocol messages go to stdout; diagnostics go 
 | `meido.detect_file`           | Detect format ID, version, representation, and file metadata                             |
 | `meido.inspect_file`          | Convert a reasonably small native file to inline editing JSON for inspection             |
 | `meido.validate_editing_json` | Validate inline or file-based editing JSON with Schema plus the native serializer        |
-| `meido.convert_file`          | Convert native/editing JSON and atomically install the primary file and managed sidecars |
+| `meido.convert_file`          | Convert native/editing JSON and atomically install the primary file                     |
 | `meido.list_archive`          | Return one bounded page of exact archive entry names                                     |
 | `meido.extract_archive_entry` | Extract one exact listed entry to the authorized destination                             |
 
 `--max-result-mib` defaults to 2 MiB and limits inline inspect/list results. Use `meido.convert_file` for a larger JSON
-document. `--max-write-mib` defaults to 512 MiB for the combined primary/sidecar output bundle. Writes are staged,
-size/hash checked, and rolled back as a bundle if installation fails.
+document. `--max-write-mib` defaults to 512 MiB for the primary output. Writes are staged, size/hash checked, and rolled
+back if installation fails.
 
 `meido.validate_editing_json` accepts either a file location or inline `editing_json`, and its input schema requires
 `name` whenever inline JSON is supplied. `meido.convert_file` derives the required input representation from `target`:
@@ -1367,9 +1366,8 @@ grpcurl -plaintext `
 | `ListArchive`、`ExtractArchiveEntry` | 分页浏览或提取 ARC、CT/VirtualDirectory、ABA、`.asset_bg` 与 `.asset_scene` |
 
 每个输入 artifact 必须且只能使用一种来源：带文件名的 inline bytes、服务端签发的 blob ID、unrestricted `path`，或
-restricted `file { root_id, relative_path }`。direct/rooted 输入会自动发现旁边的 `.meta.json` 与
-`.typetree.json`；inline/blob 调用方必须把这些受支持的附件显式提交。主文件与 sidecar 共用同一个 inline 总预算。放不进
-inline 的结果会改用 blob 引用。
+restricted `file { root_id, relative_path }`。KCES 独立 Unity 对象使用自描述的 `MSKCESO1` 容器。
+放不进 inline 的结果会改用 blob 引用。
 
 安全与存储行为：
 
@@ -1381,7 +1379,7 @@ inline 的结果会改用 blob 引用。
 - 非 loopback 地址必须显式添加 `--allow-remote`，但这仍然没有 TLS、认证或授权；与 unrestricted
   模式组合时，远程客户端可读取服务进程账号有权限访问的任意普通文件
 - gRPC 不会把转换结果安装到本地路径或 root，结果仍以内联数据或 blob 返回
-- 默认限制为单 blob 4 GiB、总计 16 GiB、4096 个 blob、30 分钟 TTL，以及每个完整 artifact bundle 3 MiB inline
+- 默认限制为单 blob 4 GiB、总计 16 GiB、4096 个 blob、30 分钟 TTL，以及每个 artifact 3 MiB inline
 - `--blob-dir` 在服务生命周期内使用独占锁；第二个进程不能同时使用同一目录
 - 归档分页默认每页 128 条，每个请求最多 1000 条
 
@@ -1434,13 +1432,13 @@ MCP 通过 stdio 作为 Host 的子进程运行，不提供 SSE、HTTP 或 Strea
 | `meido.detect_file`           | 识别格式 ID、版本、表示形式和文件元数据                         |
 | `meido.inspect_file`          | 把大小合理的原生文件转换成 inline 编辑 JSON，便于查看           |
 | `meido.validate_editing_json` | 使用 Schema 与原生 serializer 验证 inline 或文件形式的编辑 JSON |
-| `meido.convert_file`          | 转换原生/编辑 JSON，并原子安装主文件与受管理 sidecar            |
+| `meido.convert_file`          | 转换原生/编辑 JSON，并原子安装主文件                            |
 | `meido.list_archive`          | 返回一页有上限的精确归档条目名                                  |
 | `meido.extract_archive_entry` | 把一个精确条目提取到已授权的目标位置                            |
 
 `--max-result-mib` 默认 2 MiB，限制 inspect/list 的 inline 结果；更大的 JSON 文档应使用
-`meido.convert_file`。`--max-write-mib` 默认 512 MiB，按主文件与 sidecar 的完整输出 bundle 计算。写入会先暂存，校验大小与
-SHA-256；安装失败时会按 bundle 回滚。
+`meido.convert_file`。`--max-write-mib` 默认 512 MiB，用于限制主文件输出。写入会先暂存并校验大小与 SHA-256；
+安装失败时会回滚。
 
 `meido.validate_editing_json` 接受文件位置或 inline `editing_json`，提供 inline JSON 时其 input schema 会要求同时提供
 `name`。`meido.convert_file` 由 `target` 决定输入必须持有的 representation：`target=editing_json` 读取原生游戏文件，
@@ -2155,9 +2153,8 @@ grpcurl -plaintext `
 | `ListArchive`、`ExtractArchiveEntry` | ARC、CT/VirtualDirectory、ABA、`.asset_bg`、`.asset_scene` をページングまたは抽出 |
 
 入力 artifact は、ファイル名付き inline bytes、server 発行 blob ID、unrestricted `path`、または restricted
-`file { root_id, relative_path }` のいずれか一つだけを使用します。direct/rooted input は隣接する `.meta.json` と
-`.typetree.json` を自動検出します。inline/blob caller は対応 attachment を明示的に送信します。primary file と sidecar は一つの
-inline 上限を共有し、収まらない結果は blob reference になります。
+`file { root_id, relative_path }` のいずれか一つだけを使用します。KCES の独立 Unity オブジェクトは完全な
+`MSKCESO1` コンテナです。収まらない結果は blob reference になります。
 
 主なセキュリティおよびストレージ動作：
 
@@ -2169,7 +2166,7 @@ inline 上限を共有し、収まらない結果は blob reference になりま
 - loopback 以外には `--allow-remote` が必要ですが、TLS、authentication、authorization は追加されません。unrestricted mode
   と組み合わせると、remote client は server process account が許可する任意の regular file を読み取れます
 - gRPC は local path や root に conversion output を install せず、result は inline または blob のままです
-- 既定値は blob ごとに 4 GiB、合計 16 GiB、4096 blobs、TTL 30 分、artifact bundle ごとに inline 3 MiB です
+- 既定値は blob ごとに 4 GiB、合計 16 GiB、4096 blobs、TTL 30 分、artifact ごとに inline 3 MiB です
 - `--blob-dir` はサーバー実行中に排他 lock され、二つ目の process は同じディレクトリを使用できません
 - archive page は既定 128 entries、1 request あたり最大 1000 entries です
 
@@ -2224,13 +2221,13 @@ log は stderr に出力します。
 | `meido.detect_file`           | format ID、version、representation、file metadata を判定                     |
 | `meido.inspect_file`          | 適度なサイズのネイティブファイルを inline 編集 JSON に変換して確認           |
 | `meido.validate_editing_json` | inline または file-based 編集 JSON を Schema と native serializer で検証     |
-| `meido.convert_file`          | ネイティブ/編集 JSON を変換し、primary file と管理 sidecar を atomic install |
+| `meido.convert_file`          | ネイティブ/編集 JSON を変換し、primary file を atomic install |
 | `meido.list_archive`          | 正確な archive entry name を制限付きの一ページとして返す                     |
 | `meido.extract_archive_entry` | 一つの正確な entry を許可済み destination へ抽出                             |
 
 `--max-result-mib` の既定値は 2 MiB で、inspect/list の inline result を制限します。より大きい JSON には
-`meido.convert_file` を使用します。`--max-write-mib` は primary と sidecar の全 output bundle に対して既定 512 MiB
-です。書き込みは staging 後に size と SHA-256 を確認し、install に失敗すれば bundle 単位で rollback します。
+`meido.convert_file` を使用します。`--max-write-mib` は primary output を制限し、既定値は 512 MiB です。書き込みは
+staging 後に size と SHA-256 を確認し、install に失敗すれば rollback します。
 
 `meido.validate_editing_json` は file location または inline `editing_json` を受け付け、inline JSON を渡す場合は input
 schema が `name` を必須にします。`meido.convert_file` は `target` から input が持つべき representation を決めます。

@@ -324,36 +324,6 @@ func TestWriteCtEnvelopeFileProducesReadableContentTable(t *testing.T) {
 	}
 }
 
-func TestWriteRawUnityObjectFileWritesNativeDataAndSidecars(t *testing.T) {
-	raw := []byte{3, 0, 0, 0, 'f', 'o', 'o', 0}
-	value := &RawUnityObjectEnvelope{
-		Format:                RawUnityObjectFormat,
-		ClassID:               21,
-		PathID:                42,
-		LoadName:              "assets/direct",
-		SerializedFileVersion: 22,
-		DataBase64:            base64.StdEncoding.EncodeToString(raw),
-		TypeTree: &RawUnityTypeTreeEnvelope{
-			Format:  RawUnityTypeTreeFormat,
-			ClassID: 21,
-			PathID:  42,
-		},
-	}
-	path := filepath.Join(t.TempDir(), "direct.material.bytes")
-	if err := (&RawUnityObjectService{}).WriteRawUnityObjectFile(path, value); err != nil {
-		t.Fatalf("WriteRawUnityObjectFile: %v", err)
-	}
-	if actual := mustReadFile(t, path); !bytes.Equal(actual, raw) {
-		t.Fatalf("raw output = %x, want %x", actual, raw)
-	}
-	if _, err := os.Stat(assetMetaPath(path)); err != nil {
-		t.Fatalf("metadata sidecar: %v", err)
-	}
-	if _, err := os.Stat(typeTreeSidecarPath(path)); err != nil {
-		t.Fatalf("TypeTree sidecar: %v", err)
-	}
-}
-
 func TestKCESDirectWritersValidateBeforeCreatingOutput(t *testing.T) {
 	dir := t.TempDir()
 	pathsOutput := filepath.Join(dir, "paths.dat")
