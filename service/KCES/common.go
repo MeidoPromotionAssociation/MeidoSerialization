@@ -302,24 +302,16 @@ func (s *FileTypeService) TryFileTypeDetermine(path string) (info COM3D2Service.
 		return info, true, nil
 	}
 
-	if IsKCESRawUnityBytesFile(path) {
-		_, rawErr := (&RawUnityObjectService{}).ReadRawUnityObjectFile(path)
-		if rawErr != nil {
-			return info, true, fmt.Errorf("validate KCES raw Unity object %q: %w", path, rawErr)
+	if ext != ".bytes" && ext != ".json" && (bytes.HasPrefix(header, aba.NativeUnityObjectMagic) || ext == NativeUnityObjectExtension) {
+		if _, err := (&RawUnityObjectService{}).ReadRawUnityObjectFile(path); err != nil {
+			return info, true, fmt.Errorf("validate KCES Unity object %q: %w", path, err)
 		}
 		info.FileType = "bytes"
 		info.StorageFormat = COM3D2Service.FormatBinary
 		info.Game = COM3D2Service.GameKCES
-		// 独立对象文件以 MSKCESO1 魔数开头，因此 Signature 按全库约定报告该 wire 签名、Version 报告容器格式版本
-		// 裸对象正文没有任何 wire 签名，只报告按 ClassID 得到的类型名，Version 保持 0，两者由此可以区分
-		// A standalone object file starts with the MSKCESO1 magic, so Signature reports that wire signature like every other format and Version reports the container format revision
-		// A bare object payload carries no wire signature, so it only reports the type name derived from its ClassID and keeps Version at 0, which is what tells the two apart
 		info.Signature = string(aba.NativeUnityObjectMagic)
 		info.Version = int32(aba.NativeUnityObjectFormatVersion)
 		return info, true, nil
-	}
-	if _, _, ok := inferRawUnityObjectKind(path); ok {
-		return info, true, fmt.Errorf("KCES Unity object %q is not an MSKCESO1 file", path)
 	}
 	if IsKCESBridgeSessionFile(path) {
 		return info, true, fmt.Errorf("%q does not contain a valid KCES VirtualDirectory signature", path)
@@ -471,6 +463,9 @@ func probeKCESJSON(path string, data []byte, info COM3D2Service.FileInfo) (COM3D
 	}
 
 	if !json.Valid(data) {
+		if strings.HasSuffix(lowerPath, NativeUnityObjectExtension+".json") {
+			return info, true, fmt.Errorf("invalid KCES Unity object JSON %q", path)
+		}
 		return info, false, nil
 	}
 
@@ -488,6 +483,15 @@ func probeKCESJSON(path string, data []byte, info COM3D2Service.FileInfo) (COM3D
 	info.Game = COM3D2Service.GameKCES
 	if header.Version != 0 {
 		assignKCESVersion(&info, header.Version)
+	}
+
+	if strings.HasSuffix(lowerPath, NativeUnityObjectExtension+".json") || (ext == ".json" && header.Format == NativeUnityObjectJSONFormat && !strings.HasSuffix(lowerPath, ".bytes.json")) {
+		if _, err := parseNativeUnityObjectJSON(data); err != nil {
+			return info, true, fmt.Errorf("validate KCES Unity object JSON %q: %w", path, err)
+		}
+		info.FileType = "bytes"
+		info.Signature = NativeUnityObjectJSONFormat
+		return info, true, nil
 	}
 
 	switch header.Format {
@@ -728,27 +732,6 @@ func probeKCESOnlyEditingJSONByPath(path string, data []byte, info COM3D2Service
 		info.Game = COM3D2Service.GameKCES
 		info.Signature = CtEnvelopeFormat
 		assignKCESVersion(&info, envelope.Version)
-		return info, true, nil
-	}
-
-	if _, _, ok := inferRawUnityObjectKind(basePath); ok {
-		var formatHeader struct {
-			Format string `json:"format"`
-		}
-		if err := json.Unmarshal(trimJSONUTF8BOM(data), &formatHeader); err != nil {
-			return info, true, fmt.Errorf("validate KCES Unity JSON %q: %w", path, err)
-		}
-		if formatHeader.Format != NativeUnityObjectJSONFormat {
-			return info, true, fmt.Errorf("unsupported KCES Unity object JSON format %q", formatHeader.Format)
-		}
-		_, _, err := decodeNativeUnityObjectEditingJSON(data)
-		if err != nil {
-			return info, true, fmt.Errorf("validate KCES native Unity JSON %q: %w", path, err)
-		}
-		info.FileType = "bytes"
-		info.StorageFormat = COM3D2Service.FormatJSON
-		info.Game = COM3D2Service.GameKCES
-		info.Signature = NativeUnityObjectJSONFormat
 		return info, true, nil
 	}
 

@@ -3,7 +3,6 @@ package KCES
 import (
 	"fmt"
 	"os"
-	"path/filepath"
 	"strings"
 
 	"github.com/MeidoPromotionAssociation/MeidoSerialization/v2/serialization/KCES/aba"
@@ -93,16 +92,6 @@ func claimExtractionPaths(claims map[string]string, owner string, paths ...strin
 		claims[item.key] = owner
 	}
 	return nil
-}
-
-// textureRawFileName 为原始 Texture2D 对象生成无歧义文件名
-// textureRawFileName creates an unambiguous file name for a raw Texture2D object
-func textureRawFileName(name string) string {
-	safeName := sanitizeName(name)
-	if filepath.Ext(safeName) == "" {
-		return safeName + ".texture2d.bytes"
-	}
-	return safeName + ".bytes"
 }
 
 // sanitizeName 将 Unity 对象名称转换为跨平台安全的单个文件名组件

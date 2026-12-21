@@ -24,7 +24,13 @@ func canonicalAssetPathForID(name string) (string, error) {
 	if clean == "." || clean == ".." || strings.HasPrefix(clean, "../") {
 		return "", fmt.Errorf("canonical asset path %q escapes the directory root", name)
 	}
-	return strings.ToLower(clean), nil
+	// 文件标识可省略，同一对象的两种文件名必须解析到同一个 PPtr 目标
+	// The optional file marker must leave both spellings of the same PPtr target equivalent
+	clean = strings.ToLower(clean)
+	if base, marked := strings.CutSuffix(clean, NativeUnityObjectExtension); marked && isUnityObjectTypeSuffix(path.Ext(base)) && !isTextAssetPath(clean) {
+		clean = base
+	}
+	return clean, nil
 }
 
 // canonicalAssetPathID 为规范相对路径计算稳定的非零 64 位 PathID

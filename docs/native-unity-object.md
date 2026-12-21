@@ -64,42 +64,43 @@ Consumed by:
 | `convert2image` | native Texture2D and Sprite                                       |
 | `convert2gltf`  | native Mesh and AnimationClip                                     |
 | `convert2audio` | native AudioClip                                                  |
-| `determine`     | reports the type name from the header                             |
+| `determine`     | reports the container signature and version                             |
 
-`unpackAba` names each file after the object's class:
+### File naming in 2.6.0
+
+Version 2.6.0 changed how `unpackAba` names standalone objects. Each object must contain an `MSKCESO1` header.
+The reader takes the `ClassID` from that header. `TextAsset` keeps the game's filename and contents, including
+`.model`, `.menuassets` and `.materialassets` files.
 
 | ClassID               | Output path                                       |
 |-----------------------|---------------------------------------------------|
-| 28 Texture2D          | `Texture2D/<name>.tex` or `.texture2d`            |
-| 43 Mesh               | `Mesh/<name>.mmesh`                               |
-| 213 Sprite            | `Sprite/<name>.sprite`                            |
+| 28 Texture2D | `Texture2D/<name>.tex` or `Texture2D/<name>.texture2d.mskces` |
+| 43 Mesh | `Mesh/<name>.mmesh` or an existing `.mesh` |
+| 213 Sprite | `Sprite/<name>.tex` or `Sprite/<name>.sprite.mskces` |
+| 89 Cubemap | `Cubemap/<name>.tex` or `Cubemap/<name>.cubemap.mskces` |
 | 687078895 SpriteAtlas | `SpriteAtlas/<name>.partsatlas` or `.partsassets` |
-| 74 AnimationClip      | `AnimationClip/<name>.anm`                        |
-| 21 Material           | `Material/<name>.material`                        |
-| 83 AudioClip          | `AudioClip/<name>.audioclip`                      |
-| 114 MonoBehaviour     | `MonoBehaviour/<name>.monobehaviour`              |
-| any other class       | `<TypeName>/<name>.bytes`                         |
-| 49 TextAsset          | `TextAsset/<name>`, plain text, not this format   |
+| 74 AnimationClip | `AnimationClip/<name>.anm` |
+| 21 Material | `Material/<name>.material.mskces` |
+| 48 Shader | `Shader/<name>.shader.mskces` |
+| 128 Font | `Font/<name>.font.mskces` |
+| 83 AudioClip | `AudioClip/<name>.audioclip.mskces` |
+| 114 MonoBehaviour | `MonoBehaviour/<name>.monobehaviour.mskces` |
+| 115 MonoScript | `MonoScript/<name>.monoscript.mskces` |
+| Other known class | `<TypeName>/<name>.<type>.mskces` |
+| Unknown class | `Type_<ClassID>/<name>.unknown.mskces` |
+| 49 TextAsset | `TextAsset/<name>` (Original name and contents) |
 
-91 `AnimatorController`, 95 `Animator`, and 221 `AnimatorOverrideController` are named classes and use the  
-generic form: `AnimatorController/<name>.bytes`, `Animator/<name>.bytes`, and  
-`AnimatorOverrideController/<name>.bytes`. The IDs run opposite to intuition: 91 is the controller asset,  
-95 is the component attached to a GameObject. A directory still named `Type_91` keeps packing correctly.
+Texture2D, Sprite and Cubemap can all use `.tex`. The directory and the embedded `ClassID` distinguish them.
+When the tool supplies a type hint, it appends the lowercase Unity type and `.mskces`.
+For example, `title.font.mskces` and `toon.shader.mskces` restore the load names `title` and `toon`.
+For unknown classes, the full name is preserved, including any dots, as in `Type_999999/file.v2.unknown.mskces`.
 
-### The `.bytes` extension is ambiguous
+You can read and repack `MSKCESO1` files named `body.material` or `toon.shader` without adding `.mskces`.
+Standalone objects no longer accept `.bytes`, including `.<type>.bytes`. Game files such as `maid_collider.bytes`,
+`*.ikcol.bytes` and dance `.bytes` files keep their original names and formats.
 
-`.bytes` appears in two unrelated roles:
-
-- **this format**, for an object whose class has no dedicated suffix, or for a file produced by  
-  `convert2texture2d` and friends
-- **a bare payload**, in the legacy `convert` raw-object path and in files exported by third-party tools
-
-The suffix cannot distinguish them. The magic can. Every consumer therefore checks the header first and treats  
-the extension only as a cheap prefilter. A bare payload has no header and cannot be packed back into a bundle.
-
-`determine` reports the distinction directly: a file in this format gives `Signature: MSKCESO1` and  
-`Version: 1`, while a bare payload gives `Signature: <TypeName>` and `Version: 0`. `Type` stays `bytes` for  
-both, because that token belongs to the CLI `--type` vocabulary and must not change.
+`determine` reports `Signature: MSKCESO1` and `Version: 1`. Use `--type mskces` to filter standalone objects
+and `--type mskces.json` for their editing JSON. The transport format ID is `kces.bytes`.
 
 ## 4. Binary Layout
 
@@ -238,14 +239,13 @@ in the rebuilt SerializedFile; the payload becomes the object body. The bundle's
 object and every TextAsset are built from node tables compiled into the library instead.
 
 A SerializedFile cannot mix types that have a TypeTree with types that do not, so the writer requires a complete  
-node table for every type it emits. This is why a bare payload fails to pack with `class <n> has no TypeTree`.
+node table for every type it emits.
 
 ## 8. JSON Envelope
 
-`convert2json` turns a file in this format into a JSON envelope with `"format": "kces-unity-native-object"`. The  
-envelope carries the decoded field tree, the payload as base64, and `schemaBase64`, which is this same container  
-with an empty payload. Editing the field tree and converting back re-encodes the payload with the embedded node  
-table and rebuilds the container.
+`convert2json` produces a `kces-unity-native-object` envelope with the decoded fields in `typeTree.value`.
+For editable classes, `schemaBase64` contains the MSKCESO1 header and complete TypeTree with an empty payload.
+`convert2mod` uses this schema to encode the edited values. AudioClip stores its inline audio in `resourceDataBase64`.
 
 Eight classes are editable. Every other class produces a read-only envelope with `"readOnly": true`, because the  
 library cannot promise that an arbitrary edit still matches the class's real layout:
@@ -260,10 +260,6 @@ library cannot promise that an arbitrary edit still matches the class's real lay
 | 114       | MonoBehaviour |
 | 213       | Sprite        |
 | 687078895 | SpriteAtlas   |
-
-
-The JSON editing envelope uses `"format": "kces-unity-native-object"`. Its `schemaBase64` field carries the embedded
-MSKCESO1 schema, while `typeTree` holds the decoded value view used for editing.
 
 ## 9. Interoperability
 
@@ -369,41 +365,40 @@ Unity 的元数据样板（Unity 版本字符串、目标平台、脚本表、�
 | `convert2image` | 原生 Texture2D 与 Sprite   |
 | `convert2gltf`  | 原生 Mesh 与 AnimationClip |
 | `convert2audio` | 原生 AudioClip             |
-| `determine`     | 从头部报出类型名           |
+| `determine`     | 显示容器签名和版本           |
 
-`unpackAba` 按对象的类型命名文件：
+### 2.6.0 的文件命名规则
+
+在 2.6.0 中更改了 `unpackAba` 解包独立 Unity 对象时的命名规则。独立对象必须包含 `MSKCESO1` 文件头，
+读取时以头部的 `ClassID` 判断类型。TextAsset 保留游戏原有的文件名和内容，包括 `.model`、`.menuassets` 和 `.materialassets`。
 
 | ClassID               | 输出路径                                        |
 |-----------------------|-------------------------------------------------|
-| 28 Texture2D          | `Texture2D/<名>.tex` 或 `.texture2d`            |
-| 43 Mesh               | `Mesh/<名>.mmesh`                               |
-| 213 Sprite            | `Sprite/<名>.sprite`                            |
+| 28 Texture2D | `Texture2D/<名>.tex` 或 `Texture2D/<名>.texture2d.mskces` |
+| 43 Mesh | `Mesh/<名>.mmesh` 或原有的 `.mesh` |
+| 213 Sprite | `Sprite/<名>.tex` 或 `Sprite/<名>.sprite.mskces` |
+| 89 Cubemap | `Cubemap/<名>.tex` 或 `Cubemap/<名>.cubemap.mskces` |
 | 687078895 SpriteAtlas | `SpriteAtlas/<名>.partsatlas` 或 `.partsassets` |
-| 74 AnimationClip      | `AnimationClip/<名>.anm`                        |
-| 21 Material           | `Material/<名>.material`                        |
-| 83 AudioClip          | `AudioClip/<名>.audioclip`                      |
-| 114 MonoBehaviour     | `MonoBehaviour/<名>.monobehaviour`              |
-| 其他类型              | `<类型名>/<名>.bytes`                           |
-| 49 TextAsset          | `TextAsset/<名>`，纯文本，不是本格式            |
+| 74 AnimationClip | `AnimationClip/<名>.anm` |
+| 21 Material | `Material/<名>.material.mskces` |
+| 48 Shader | `Shader/<名>.shader.mskces` |
+| 128 Font | `Font/<名>.font.mskces` |
+| 83 AudioClip | `AudioClip/<名>.audioclip.mskces` |
+| 114 MonoBehaviour | `MonoBehaviour/<名>.monobehaviour.mskces` |
+| 115 MonoScript | `MonoScript/<名>.monoscript.mskces` |
+| 其他已知类型 | `<TypeName>/<名>.<type>.mskces` |
+| 未知类型 | `Type_<ClassID>/<名>.unknown.mskces` |
+| 49 TextAsset | `TextAsset/<名>` (保留原名和原始内容) |
 
-91 `AnimatorController`、95 `Animator`、221 `AnimatorOverrideController` 都是有名字的类型，走通用形式：  
-`AnimatorController/<名>.bytes`、`Animator/<名>.bytes`、`AnimatorOverrideController/<名>.bytes`。  
-这三个 ID 与直觉相反：91 是控制器资源，95 才是挂在 GameObject 上的组件。仍叫 `Type_91` 的旧目录  
-依然能正确回包。
+Texture2D、Sprite 和 Cubemap 都可能使用 `.tex`，可通过类型目录和文件头中的 `ClassID` 区分。
+工具补充类型提示时使用小写 Unity 类型名和 `.mskces`，例如 `title.font.mskces` 和 `toon.shader.mskces`。
+回包时还原为 `title` 和 `toon`。未知类型保留完整资源名，包括名称中的点号，例如 `Type_999999/file.v2.unknown.mskces`。
 
-### `.bytes` 后缀是有歧义的
+已有的 `body.material`、`toon.shader` 等 `MSKCESO1` 文件可以直接读取和回包，无需补上 `.mskces`。
+独立对象不再接受 `.bytes` 或 `.<类型>.bytes` 后缀。游戏原生的 `maid_collider.bytes`、`*.ikcol.bytes` 和舞蹈 `.bytes` 文件保留原名和格式。
 
-`.bytes` 出现在两种互不相干的位置：
-
-- **本格式**，用于类型没有专属后缀的对象，或 `convert2texture2d` 之类的命令产出的文件
-- **裸载荷**，出现在旧版 `convert` 的 raw 对象通道，以及第三方工具导出的文件里
-
-后缀无法区分二者，魔数可以。所以每个消费方都先检查文件头，只把后缀当作廉价预筛。裸载荷没有文件头，  
-也无法回包。
-
-`determine` 会直接报出这个区别：本格式的文件给出 `Signature: MSKCESO1` 与 `Version: 1`，裸载荷给出  
-`Signature: <类型名>` 与 `Version: 0`。两者的 `Type` 都仍是 `bytes`，因为该令牌属于 CLI 的 `--type`  
-词汇表，不能改动。
+`determine` 显示 `Signature: MSKCESO1` 和 `Version: 1`。用 `--type mskces` 筛选独立对象，
+用 `--type mskces.json` 筛选对应的编辑 JSON。传输格式 ID 为 `kces.bytes`。
 
 ## 4. 二进制布局
 
@@ -535,13 +530,13 @@ UTF8(类型名) || UTF8(字段名) || LE-Int32(字节数)
 变成对象正文。包自身的 `AssetBundle` 容器对象以及全部 TextAsset 则用编译进库里的节点表构建。
 
 一个 SerializedFile 不能把有 TypeTree 的类型和没有的类型混在一起，因此写入器要求它产出的每个类型都有  
-完整节点表。这就是裸载荷回包会报 `class <n> has no TypeTree` 的原因。
+完整节点表。
 
 ## 8. JSON 封套
 
-`convert2json` 把本格式的文件转成 `"format": "kces-unity-native-object"` 的 JSON 封套。封套携带解码后的  
-字段树、base64 的载荷，以及 `schemaBase64` —— 后者是同一个容器去掉载荷后的形态。编辑字段树再转回去时，  
-会用内嵌的节点表重编码载荷并重建容器。
+`convert2json` 生成 `kces-unity-native-object` 封套，解码后的字段值保存在 `typeTree.value` 中。
+可编辑类型的 `schemaBase64` 包含正文为空的 MSKCESO1 文件头和完整 TypeTree。
+`convert2mod` 按这份结构重新编码修改后的字段。AudioClip 的内联音频保存在 `resourceDataBase64` 中。
 
 可编辑的类型有八种。其余类型产出 `"readOnly": true` 的只读封套，因为本库无法承诺任意编辑仍然符合该类型  
 的真实布局：
@@ -556,9 +551,6 @@ UTF8(类型名) || UTF8(字段名) || LE-Int32(字节数)
 | 114       | MonoBehaviour |
 | 213       | Sprite        |
 | 687078895 | SpriteAtlas   |
-
-JSON 编辑封套使用 `"format": "kces-unity-native-object"`。`schemaBase64` 保存内嵌的 MSKCESO1 schema，
-`typeTree` 字段装的是用于编辑的解码值视图。
 
 ## 9. 互操作性
 
@@ -675,41 +667,43 @@ v22 のノードレイアウトを固定し、それ以外をすべて削ぎ落�
 | `convert2image` | ネイティブ Texture2D と Sprite                       |
 | `convert2gltf`  | ネイティブ Mesh と AnimationClip                     |
 | `convert2audio` | ネイティブ AudioClip                                 |
-| `determine`     | ヘッダから型名を報告する                             |
+| `determine`     | コンテナの署名とバージョンを表示する                             |
 
-`unpackAba` はオブジェクトの型に応じてファイル名を決めます。
+### 2.6.0 のファイル命名規則
+
+バージョン 2.6.0 では、`unpackAba` で展開する単体 Unity オブジェクトの命名規則を変更しました。
+単体オブジェクトには `MSKCESO1` ヘッダーが必須で、型はヘッダー内の `ClassID` で判定します。
+`.model`、`.menuassets`、`.materialassets` などの TextAsset はゲーム内のファイル名と内容を保持します。
 
 | ClassID               | 出力パス                                              |
 |-----------------------|-------------------------------------------------------|
-| 28 Texture2D          | `Texture2D/<名前>.tex` または `.texture2d`            |
-| 43 Mesh               | `Mesh/<名前>.mmesh`                                   |
-| 213 Sprite            | `Sprite/<名前>.sprite`                                |
+| 28 Texture2D | `Texture2D/<名前>.tex` または `Texture2D/<名前>.texture2d.mskces` |
+| 43 Mesh | `Mesh/<名前>.mmesh` または元の `.mesh` |
+| 213 Sprite | `Sprite/<名前>.tex` または `Sprite/<名前>.sprite.mskces` |
+| 89 Cubemap | `Cubemap/<名前>.tex` または `Cubemap/<名前>.cubemap.mskces` |
 | 687078895 SpriteAtlas | `SpriteAtlas/<名前>.partsatlas` または `.partsassets` |
-| 74 AnimationClip      | `AnimationClip/<名前>.anm`                            |
-| 21 Material           | `Material/<名前>.material`                            |
-| 83 AudioClip          | `AudioClip/<名前>.audioclip`                          |
-| 114 MonoBehaviour     | `MonoBehaviour/<名前>.monobehaviour`                  |
-| その他の型            | `<型名>/<名前>.bytes`                                 |
-| 49 TextAsset          | `TextAsset/<名前>`、プレーンテキスト、本形式ではない  |
+| 74 AnimationClip | `AnimationClip/<名前>.anm` |
+| 21 Material | `Material/<名前>.material.mskces` |
+| 48 Shader | `Shader/<名前>.shader.mskces` |
+| 128 Font | `Font/<名前>.font.mskces` |
+| 83 AudioClip | `AudioClip/<名前>.audioclip.mskces` |
+| 114 MonoBehaviour | `MonoBehaviour/<名前>.monobehaviour.mskces` |
+| 115 MonoScript | `MonoScript/<名前>.monoscript.mskces` |
+| その他の既知の型 | `<TypeName>/<名前>.<type>.mskces` |
+| 未知の型 | `Type_<ClassID>/<名前>.unknown.mskces` |
+| 49 TextAsset | `TextAsset/<名前>` (元の名前と内容を保持) |
 
-91 `AnimatorController`、95 `Animator`、221 `AnimatorOverrideController` は名前を持つ型で、汎用形式を  
-使います：`AnimatorController/<名前>.bytes`、`Animator/<名前>.bytes`、  
-`AnimatorOverrideController/<名前>.bytes`。この 3 つの ID は直感と逆で、91 がコントローラアセット、  
-95 が GameObject に付くコンポーネントです。`Type_91` のままの旧ディレクトリも正しくパックできます。
+Texture2D、Sprite、Cubemap はいずれも `.tex` を使うことがあり、型別のディレクトリとヘッダー内の `ClassID` で識別できます。
+ツールが型名を補う場合は、小文字の Unity 型名と `.mskces` を付けます。
+例えば `title.font.mskces` と `toon.shader.mskces` のロード名は再パック時に `title` と `toon` に戻ります。
+未知の型では `Type_999999/file.v2.unknown.mskces` のように、途中のドットも含めて元の名前を保持します。
 
-### `.bytes` 拡張子は曖昧である
+`body.material` や `toon.shader` などの `MSKCESO1` ファイルは、`.mskces` を付けずに読み込み、再パックできます。
+単体オブジェクトには `.bytes` や `.<型名>.bytes` を使用できません。ゲーム固有の `maid_collider.bytes`、`*.ikcol.bytes`、
+ダンス用 `.bytes` ファイルは元の名前と形式を維持します。
 
-`.bytes` は無関係な 2 つの役割で現れます。
-
-- **本形式**。専用の拡張子を持たない型のオブジェクト、または `convert2texture2d` などが生成したファイル
-- **生のペイロード**。旧来の `convert` の raw オブジェクト経路、および第三者のツールが出力したファイル
-
-拡張子では両者を区別できません。マジックなら区別できます。そのため各消費側はまずヘッダを確認し、拡張子は  
-安価な事前フィルタとしてのみ扱います。生のペイロードにはヘッダがなく、再パッケージもできません。
-
-`determine` はこの違いをそのまま報告します。本形式のファイルは `Signature: MSKCESO1` と `Version: 1` を、  
-生のペイロードは `Signature: <型名>` と `Version: 0` を返します。`Type` はどちらも `bytes` のままです。  
-このトークンは CLI の `--type` 語彙に属するため変更できません。
+`determine` は `Signature: MSKCESO1` と `Version: 1` を表示します。単体オブジェクトには `--type mskces`、
+編集用 JSON には `--type mskces.json` を使います。転送用の形式 ID は `kces.bytes` です。
 
 ## 4. バイナリレイアウト
 
@@ -856,15 +850,13 @@ UTF8(型名) || UTF8(フィールド名) || LE-Int32(バイト数)
 構築されます。
 
 1 つの SerializedFile は TypeTree を持つ型と持たない型を混在させられないため、ライターは書き出すすべての型に  
-完全なノードテーブルを要求します。これが、生のペイロードの再パッケージが `class <n> has no TypeTree` で  
-失敗する理由です。
+完全なノードテーブルを要求します。
 
 ## 8. JSON エンベロープ
 
-`convert2json` は本形式のファイルを `"format": "kces-unity-native-object"` の JSON エンベロープに変換します。  
-エンベロープはデコード済みのフィールドツリー、base64 のペイロード、そして `schemaBase64` を運びます。  
-`schemaBase64` は同じコンテナからペイロードを除いた形です。フィールドツリーを編集して戻すと、埋め込まれた  
-ノードテーブルでペイロードを再エンコードし、コンテナを再構築します。
+`convert2json` は `kces-unity-native-object` エンベロープを生成し、デコードしたフィールド値を `typeTree.value` に格納します。
+編集可能な型では `schemaBase64` にペイロードが空の MSKCESO1 ヘッダーと完全な TypeTree が含まれます。
+`convert2mod` はこの構造に従って編集値を再エンコードします。AudioClip の音声データは `resourceDataBase64` に格納されます。
 
 編集可能な型は 8 つです。それ以外の型は `"readOnly": true` の読み取り専用エンベロープになります。任意の編集が  
 その型の実際のレイアウトに依然として適合することを本ライブラリは保証できないためです。
@@ -879,9 +871,6 @@ UTF8(型名) || UTF8(フィールド名) || LE-Int32(バイト数)
 | 114       | MonoBehaviour |
 | 213       | Sprite        |
 | 687078895 | SpriteAtlas   |
-
-JSON 編集エンベロープでは `"format": "kces-unity-native-object"` を使用します。`schemaBase64` に埋め込み MSKCESO1 schema を持ち、
-`typeTree` は編集に使用するデコード済みの値ビューです。
 
 ## 9. 相互運用性
 

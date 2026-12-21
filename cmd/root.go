@@ -66,7 +66,7 @@ func Execute() error {
 func init() {
 	// Add global flags
 	RootCmd.PersistentFlags().BoolVarP(&strictMode, "strict", "s", false, "Use strict mode for file type determination")
-	RootCmd.PersistentFlags().StringVarP(&fileType, "type", "t", "", "Filter by file type (menu, mate, pmat, col, phy, psk, anm, model, tex, nei, csv, image) or '<type>.json' (e.g., 'menu.json')")
+	RootCmd.PersistentFlags().StringVarP(&fileType, "type", "t", "", "Filter by file type (menu, mate, pmat, col, phy, psk, anm, model, tex, mskces, nei, csv, image) or '<type>.json' (e.g., 'menu.json')")
 
 	RootCmd.AddCommand(convertCmd)
 	RootCmd.AddCommand(convert2jsonCmd)

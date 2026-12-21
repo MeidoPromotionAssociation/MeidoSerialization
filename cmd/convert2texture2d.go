@@ -21,9 +21,9 @@ var convert2texture2dCmd = &cobra.Command{
 	Short: "Convert image files to native KCES Texture2D",
 	Long: `Convert PNG or JPEG images back to native KCES Texture2D primary files.
 The texture is rebuilt from scratch as inline RGBA32 data.
-Every native Texture2D file with the same base name (.tex or .texture2d) is
-overwritten so packAba picks up the change, and a .tex is created when there is
-none yet.
+Every native Texture2D file with the same base name (.tex, .texture2d, or
+.texture2d.mskces) is updated so packAba picks up the change.
+If there is no matching texture, the command creates a .tex file.
 This command can process a single file or all matching images in a directory.
 
 Use --mipmap to control the mip chain:
@@ -89,15 +89,19 @@ func parseTexture2DMipMode(value string) (KCESService.Texture2DMipMode, error) {
 }
 
 // convertImageToNativeTexture2D 将 PNG 或 JPEG 图像重建为 KCES 原生 Texture2D 独立对象文件
-// 同基名可能同时存在 .tex 与 .texture2d 两个原生 Texture2D，此时把图像写进每一个，否则只更新其中一个会让另一个留着旧内容
+// 同基名可能同时存在多个原生 Texture2D，此时把图像写进每一个，否则只更新其中一个会让另一个留着旧内容
 // 一个都不存在时按同基名 .tex 新建
 // convertImageToNativeTexture2D rebuilds a PNG or JPEG image into a native KCES Texture2D standalone object file
-// One base name may hold both a .tex and a .texture2d native Texture2D, so the image is written into each of them, otherwise updating only one would leave the other with stale content
-// When neither exists, a .tex with the same base name is created
+// One base name may have multiple native Texture2D files, so the image is written into each of them, otherwise updating only one would leave the other with stale content
+// When none exists, a .tex with the same base name is created
 func convertImageToNativeTexture2D(path string, options KCESService.Texture2DRebuildOptions) error {
 	targets := existingNativeTexture2DPaths(path)
 	if len(targets) == 0 {
-		targets = []string{trimLastExtension(path) + ".tex"}
+		target := trimLastExtension(path) + ".tex"
+		if KCESService.IsKCESRawUnityBytesFile(target) {
+			return fmt.Errorf("%q contains a different Unity class, select a Texture2D to edit", target)
+		}
+		targets = []string{target}
 	}
 	for _, target := range targets {
 		if err := convertImageToNativeTexture2DAt(path, target, options); err != nil {

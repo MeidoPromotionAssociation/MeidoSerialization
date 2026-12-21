@@ -65,9 +65,6 @@ func kcesExportedAssetSamplePaths(t *testing.T, suffix string) []string {
 	var matches []string
 	for _, path := range paths {
 		name := strings.ToLower(filepath.Base(path))
-		if strings.HasSuffix(name, ".meta.json") || strings.HasSuffix(name, ".typetree.json") {
-			continue
-		}
 		if strings.ToLower(filepath.Ext(name)) == suffix {
 			matches = append(matches, path)
 		}

@@ -34,19 +34,7 @@ type ModManifest struct {
 	Assets      []ModAsset // 资源列表 / Asset list
 }
 
-// Kind 决定资源在 .aba 中的 Unity 对象类型 / Kind controls the Unity object type written into .aba:
-//   - "textasset"（默认）: TextAsset，适用于 .menuassets/.materialassets/.pmatassets/.model
-//   - "texture2d": Texture2D，适用于 .tex（源文件为 PNG/JPEG，自动解码为 RGBA32）
-//   - "rawtexture2d": Texture2D，适用于 .tex.bytes 原始对象数据透传
-//   - "mesh": Mesh，适用于 .mmesh（源文件为 raw mesh 数据透传）
-//   - "sprite": Sprite，适用于 .sprite.bytes 原始对象数据透传
-//   - "spriteatlas": SpriteAtlas，适用于 .partsatlas/.partsassets 原始对象数据透传
-//   - "animationclip": AnimationClip，适用于 .anm 原始对象数据透传
-//   - "cubemap": Cubemap 原始对象数据透传
-//   - 其他 Unity 原生类型可用小写 Class 名透传，如 "gameobject"、"transform"、"material"、
-//     "meshrenderer"、"meshfilter"、"shader"、"audioclip"、"monobehaviour"、"monoscript"、"font"
-//
-// ModAsset 描述 MOD 中的单个资源文件 / ModAsset describes one asset file in a MOD
+// ModAsset 描述打包到 ABA 的 TextAsset、待编码图片或独立 Unity 对象 / ModAsset describes a TextAsset, an image to encode, or a standalone Unity object for ABA packing
 type ModAsset struct {
 	Name             string // 资源短名称，同时作为 m_Name、m_Container 键和 CT 名称 / Short resource name used as m_Name, the m_Container key, and the CT name
 	Path             string // 源文件路径，相对于扫描根目录 / Source file path relative to the scan root directory
@@ -223,6 +211,9 @@ func packModManifestWithOptions(manifest ModManifest, baseDir string, outputDir 
 				}
 				sfWriter.AddTexture2DWithLoadNameAndPathID(name, loadName, width, height, rgba, pathID)
 			case "textasset":
+				if strings.EqualFold(filepath.Ext(relPath), ".bytes") && bytes.HasPrefix(data, aba.NativeUnityObjectMagic) {
+					return fmt.Errorf("invalid MSKCESO1 object path %q", relPath)
+				}
 				sfWriter.AddTextAssetWithLoadNameAndPathID(name, loadName, data, pathID)
 			default:
 				return fmt.Errorf("asset %q: unsupported kind %q", a.Path, a.Kind)

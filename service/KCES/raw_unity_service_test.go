@@ -85,11 +85,11 @@ func TestRawUnityObjectService_AllPromisedNativeClassesRoundTripEditableJSON(t *
 	}{
 		{path: "Mesh/sample.mmesh", classID: aba.ClassIDMesh},
 		{path: "Texture2D/sample.texture2d", classID: aba.ClassIDTexture2D},
-		{path: "Sprite/sample.sprite", classID: aba.ClassIDSprite},
+		{path: "Sprite/sample.sprite.mskces", classID: aba.ClassIDSprite},
 		{path: "SpriteAtlas/sample.partsatlas", classID: aba.ClassIDSpriteAtlas},
 		{path: "AnimationClip/sample.anm", classID: aba.ClassIDAnimationClip},
-		{path: "Material/sample.material", classID: aba.ClassIDMaterial},
-		{path: "MonoBehaviour/sample.monobehaviour", classID: aba.ClassIDMonoBehaviour},
+		{path: "Material/sample.material.mskces", classID: aba.ClassIDMaterial},
+		{path: "MonoBehaviour/sample.monobehaviour.mskces", classID: aba.ClassIDMonoBehaviour},
 	}
 	service := &RawUnityObjectService{}
 	for _, test := range tests {
@@ -199,12 +199,12 @@ func TestRawUnityObjectService_AudioClipJSONReplacesInlinePayload(t *testing.T) 
 
 func TestRawUnityObjectService_UnknownClassTypeTreeViewIsReadOnly(t *testing.T) {
 	tmpDir := t.TempDir()
-	directory := filepath.Join(tmpDir, "Type_95")
+	directory := filepath.Join(tmpDir, "Type_999999")
 	if err := os.Mkdir(directory, 0755); err != nil {
 		t.Fatal(err)
 	}
-	inputPath := filepath.Join(directory, "sample.bytes")
-	object := nativeUnityServiceTestObject(t, 95, "unknown", 7)
+	inputPath := filepath.Join(directory, "sample.unknown.mskces")
+	object := nativeUnityServiceTestObject(t, 999999, "unknown", 7)
 	encoded, err := aba.EncodeNativeUnityObject(object)
 	if err != nil {
 		t.Fatal(err)

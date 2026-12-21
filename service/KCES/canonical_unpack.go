@@ -379,42 +379,29 @@ func classIDCanBeReidentifiedWithoutTypeTree(classID int32) bool {
 // canonicalUnpackRelativePath creates a stable pure-directory filename from a ClassID
 func canonicalUnpackRelativePath(classID int32, typeName string, name string) (string, error) {
 	safe := sanitizeName(name)
-	var rel string
+	if typeName == "" {
+		typeName = unityClassName(classID)
+	}
+	fileName := safe
 	switch classID {
 	case aba.ClassIDTextAsset:
-		rel = filepath.Join("TextAsset", safe)
-	case aba.ClassIDTexture2D:
-		rel = filepath.Join("Texture2D", canonicalTexture2DFileName(safe))
-	case aba.ClassIDSprite:
-		rel = filepath.Join("Sprite", canonicalSuffixedFileName(safe, ".sprite"))
-	case aba.ClassIDSpriteAtlas:
-		rel = filepath.Join("SpriteAtlas", canonicalIntrinsicFileName(safe, ".partsatlas", ".partsassets"))
+		// TextAsset 的名称和内容由游戏定义
+		// The game defines both the name and the contents of a TextAsset
 	case aba.ClassIDMesh:
-		rel = filepath.Join("Mesh", canonicalIntrinsicFileName(safe, ".mmesh"))
+		fileName = canonicalIntrinsicFileName(safe, ".mmesh", ".mesh")
 	case aba.ClassIDAnimationClip:
-		rel = filepath.Join("AnimationClip", canonicalIntrinsicFileName(safe, ".anm"))
-	case aba.ClassIDMaterial:
-		rel = filepath.Join("Material", canonicalSuffixedFileName(safe, ".material"))
-	case aba.ClassIDAudioClip:
-		rel = filepath.Join("AudioClip", canonicalSuffixedFileName(safe, ".audioclip"))
-	case aba.ClassIDMonoBehaviour:
-		rel = filepath.Join("MonoBehaviour", canonicalSuffixedFileName(safe, ".monobehaviour"))
+		fileName = canonicalIntrinsicFileName(safe, ".anm")
+	case aba.ClassIDSpriteAtlas:
+		fileName = canonicalIntrinsicFileName(safe, ".partsatlas", ".partsassets")
 	default:
-		if typeName == "" {
-			typeName = fmt.Sprintf("Type_%d", classID)
+		suffix := unityObjectTypeSuffix(classID)
+		if suffix == ".unknown" {
+			fileName = safe + suffix + NativeUnityObjectExtension
+		} else if !isUnityGameResourceSuffix(filepath.Ext(safe)) {
+			fileName = canonicalIntrinsicFileName(safe, suffix) + NativeUnityObjectExtension
 		}
-		rel = filepath.Join(sanitizeName(typeName), safe+".bytes")
 	}
-	return normalizeExtractionPath(rel)
-}
-
-// canonicalTexture2DFileName 为 Texture2D 选择原有 .tex 名称或追加无歧义的 .texture2d 后缀
-// canonicalTexture2DFileName keeps an existing .tex name or appends an unambiguous .texture2d suffix for a Texture2D
-func canonicalTexture2DFileName(name string) string {
-	if strings.HasSuffix(strings.ToLower(name), ".tex") {
-		return name
-	}
-	return canonicalSuffixedFileName(name, ".texture2d")
+	return normalizeExtractionPath(filepath.Join(sanitizeName(typeName), fileName))
 }
 
 // canonicalIntrinsicFileName 保留游戏资源本身已有的扩展名，否则追加首选扩展名
@@ -430,12 +417,6 @@ func canonicalIntrinsicFileName(name string, extensions ...string) string {
 		return name
 	}
 	return name + extensions[0]
-}
-
-// canonicalSuffixedFileName 为工具原生对象追加一个用于打包时恢复资源名的类型后缀
-// canonicalSuffixedFileName appends a type suffix that packing removes to restore the resource name
-func canonicalSuffixedFileName(name string, suffix string) string {
-	return name + suffix
 }
 
 // isStreamDirectoryName 判断 ABA 条目是否为必须内联的流式资源

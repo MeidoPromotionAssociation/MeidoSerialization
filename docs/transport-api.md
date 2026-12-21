@@ -47,7 +47,9 @@ Input artifacts use exactly one of:
 - `path`, for a direct server-local path in unrestricted filesystem mode;
 - `file { root_id, relative_path }`.
 
-KCES standalone Unity objects are complete `MSKCESO1` files. The inline byte budget applies to the primary input.
+**Version 2.6.0 changed how gRPC and MCP transfer standalone KCES Unity objects.** Send each object as a single
+`MSKCESO1` file, preserving its name, for example `body.mmesh` or `body.material.mskces`. The format ID remains
+`kces.bytes`. The inline byte limit applies to the file.
 
 An empty `format_id` means content detection. A conversion target is either
 `REPRESENTATION_NATIVE` or `REPRESENTATION_EDITING_JSON`. Results are returned inline while the primary file fits the
@@ -269,7 +271,7 @@ type absent from it is not detected, converted, validated, or listed through MCP
 not recognized. `cli_only_operations` lists the conversions that only the command line performs, each with its game,
 file type, native suffixes, CLI commands, and the reason for the boundary. It currently covers COM3D2 `.nei` (CSV
 conversion), COM3D2 `.tex` (image conversion), the native Unity Texture2D, Sprite, Mesh, AnimationClip, and AudioClip
-primary files that are recognized by class ID rather than by suffix, and whole-container packing/unpacking.
+media exports, and whole-container packing/unpacking.
 
 The portable editing skill is a `text/markdown` MCP resource. It is not an automatically installed Codex skill or
 MCP-host plugin. Reading the resource alone also does not replace its linked Schema and Guide: the resource defines the
@@ -325,7 +327,7 @@ crc3d3.neimp
 
 The registry currently covers the existing JSON conversion services for COM3D2
 menu/mate/pmat/col/phy/psk/anm/model/preset and KCES parts, payload, misc, preset, bridge, saved-attach, paths, system
-data, raw Unity objects, CT editing envelopes, and the CRC3D3 MessagePack table. Archive adapters cover ARC, CT/VirtualDirectory, ABA,
+data, MSKCESO1 objects (`kces.bytes`), CT editing envelopes, and the CRC3D3 MessagePack table. Archive adapters cover ARC, CT/VirtualDirectory, ABA,
 `.asset_bg`, and `.asset_scene`. Dance files are split into `com3d2.timeline` (`timeline_data.bytes`) and
 `com3d2.object_data` (`maid_data.bytes`, `item_data.bytes`, or
 `event_data.bytes`). KCES presets accept both `.preset` and the native
@@ -402,7 +404,8 @@ protobuf 只是控制与传输协议，不会取代游戏原生 wire 格式，�
 - unrestricted 文件系统模式下的服务端本地直接 `path`
 - `file { root_id, relative_path }`
 
-KCES 独立 Unity 对象是完整的 `MSKCESO1` 文件。inline 字节预算作用于主要输入。
+**在 2.6.0 中更改了 gRPC 和 MCP 传输 KCES 独立 Unity 对象的方式。** 每个对象只传输一个完整的 `MSKCESO1` 文件，
+保留 `body.mmesh` 或 `body.material.mskces` 等文件名。格式 ID 仍为 `kces.bytes`。内联字节上限按单个文件计算。
 
 空 `format_id` 表示按内容检测。转换目标只能是 `REPRESENTATION_NATIVE` 或
 `REPRESENTATION_EDITING_JSON`。主要文件未超过 inline 上限时会直接返回；更大的文件会存为 blob。默认 inline 上限是 3 MiB，
@@ -592,7 +595,7 @@ engine。
 列表就是 MCP 的完整支持集：不在其中的文件类型在 MCP 上不会被检测、转换、校验或列出，`meido.detect_file` 会报告
 not recognized。`cli_only_operations` 列出只有命令行才提供的转换，每条包含游戏、文件类型、原生后缀、CLI 命令，以及该边界的原因。
 当前覆盖 COM3D2 `.nei`（CSV 转换）、COM3D2 `.tex`（图片转换）、按 class ID 而非后缀识别的原生 Unity Texture2D、Sprite、Mesh、
-AnimationClip 与 AudioClip 主文件，以及整包封装/解包。
+AnimationClip 与 AudioClip 的媒体导出，以及整包封装/解包。
 
 portable editing skill 是 MCP `text/markdown` 资源，不会自动安装成 Codex skill 或 MCP Host 插件。单独读取该资源也不能替代它链接的
 Schema 与 Guide：skill 定义保留、验证以及当前文件系统的写入流程，另外两份协议提供精确结构和经审阅语义。渲染后的 skill
@@ -643,7 +646,7 @@ crc3d3.neimp
 ```
 
 registry 当前覆盖 COM3D2 menu/mate/pmat/col/phy/psk/anm/model/preset，以及 KCES parts、payload、
-misc、preset、bridge、saved-attach、paths、system data、raw Unity object、CT editing envelope 以及 CRC3D3 MessagePack 表格的现有 JSON 转换 service。归档
+misc、preset、bridge、saved-attach、paths、system data、MSKCESO1 (`kces.bytes`)、CT editing envelope 以及 CRC3D3 MessagePack 表格的现有 JSON 转换 service。归档
 adapter 覆盖 ARC、CT/VirtualDirectory、ABA、`.asset_bg` 与
 `.asset_scene`。
 
@@ -722,7 +725,9 @@ input artifact は次の source のうち一つだけを使用します。
 - unrestricted filesystem mode で使用する server-local direct `path`
 - `file { root_id, relative_path }`
 
-KCES の独立 Unity オブジェクトは完全な `MSKCESO1` ファイルです。inline byte budget は primary input に適用されます。
+**バージョン 2.6.0 では、gRPC と MCP で KCES の単体 Unity オブジェクトを転送する方法を変更しました。**
+`body.mmesh` や `body.material.mskces` などのファイル名を維持し、オブジェクトごとに 1 つの `MSKCESO1` ファイルを送信します。
+形式 ID は引き続き `kces.bytes` です。インライン転送のバイト数上限はファイル単位で適用されます。
 
 空の `format_id` は content detection を意味します。conversion target は
 `REPRESENTATION_NATIVE` または `REPRESENTATION_EDITING_JSON` のどちらかです。primary file が inline 上限内なら inline で返し、
@@ -935,7 +940,7 @@ hash、whole-file Guide verification、および次の MCP entry point を記述
 は MCP 経由で detect、convert、validate、list されず、`meido.detect_file` は not recognized と報告します。
 `cli_only_operations` は command line だけが行う変換を、game、file type、native suffix、CLI command、境界の理由とともに列挙します。
 現在は COM3D2 `.nei`（CSV 変換）、COM3D2 `.tex`（image 変換）、suffix ではなく class ID で識別される native Unity Texture2D、
-Sprite、Mesh、AnimationClip、AudioClip の primary file、および container 全体の pack/unpack を対象にしています。
+Sprite、Mesh、AnimationClip、AudioClip のメディア出力、および container 全体の pack/unpack を対象にしています。
 
 portable editing skill は MCP `text/markdown` resource です。Codex skill や MCP Host plugin として
 自動インストールされるものではありません。resource だけを読んでも、link された Schema と Guide の代わりにはなりません。skill
@@ -988,7 +993,7 @@ crc3d3.neimp
 ```
 
 registry は現在、COM3D2 menu/mate/pmat/col/phy/psk/anm/model/preset、および KCES parts、payload、
-misc、preset、bridge、saved-attach、paths、system data、raw Unity object、CT editing envelope、CRC3D3 MessagePack table の既存 JSON conversion service
+misc、preset、bridge、saved-attach、paths、system data、MSKCESO1 (`kces.bytes`)、CT editing envelope、CRC3D3 MessagePack table の既存 JSON conversion service
 を含みます。archive adapter は ARC、CT/VirtualDirectory、ABA、`.asset_bg`、
 `.asset_scene` を扱います。
 

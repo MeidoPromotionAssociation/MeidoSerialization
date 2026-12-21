@@ -240,7 +240,7 @@ func nativeSuffixes(id string) []string {
 		"kces.system": {"system.dat"}, "kces.paths": {"paths.dat"}, "kces.maid_collider": {".bytes"},
 		"kces.menuassets": {".menuassets"}, "kces.materialassets": {".materialassets"}, "kces.pmatassets": {".pmatassets"}, "kces.model": {".model"},
 		"kces.hitcheck": {".hitcheck"}, "kces.undressdat": {".undressdat"}, "kces.undresspdat": {".undresspdat"}, "kces.nson": {".nson"},
-		"kces.bytes": {".bytes"}, "kces.preset": {".preset", ".perset"}, "kces.ct": {".ct"}, "kces.virtualdirectory": {".vd"},
+		"kces.bytes": KCESService.NativeUnityObjectSuffixes(), "kces.preset": {".preset", ".perset"}, "kces.ct": {".ct"}, "kces.virtualdirectory": {".vd"},
 		"kces.dbconf": {".dbconf"}, "kces.dbcol": {".dbcol"}, "kces.db2conf": {".db2conf"}, "kces.dsbconf": {".dsbconf"},
 		"kces.dsb2conf": {".dsb2conf"}, "kces.dslconf": {".dslconf"}, "kces.dsl2conf": {".dsl2conf"}, "kces.dslcol": {".dslcol"},
 		"kces.ikcol": {".ikcol"}, "kces.ikcol.bytes": {".ikcol.bytes"}, "kces.limbcol": {".limbcol"},

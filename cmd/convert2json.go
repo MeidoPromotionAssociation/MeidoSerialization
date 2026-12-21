@@ -16,8 +16,8 @@ Supported file types include: .menu, .mate/.mat, .pmat, .col, .phy, .psk, .anm, 
 KCES parts payloads are also supported: .menuassets, .materialassets, .pmatassets,
 .model, .kcmenu, .kcmat, and .kcmodel files.
 
-Not supported: .tex
-  please use convert2image instead
+KCES standalone Unity objects include .mskces, .tex and .mmesh files.
+Use convert2image to export the pixels of a COM3D2 TEX or KCES Texture2D.
 
 Examples:
   MeidoSerialization convert2json example.menu

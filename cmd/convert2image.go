@@ -41,7 +41,7 @@ Examples:
 		if isDirectory(path) {
 			fmt.Printf("Processing directory: %s\n", path)
 			return processDirectoryConcurrent(path, processor, func(p string) bool {
-				return fileTypeFilter(p) && (isTexFile(p) || isNativeUnityImageFile(p))
+				return fileTypeFilter(p) && isImageExportSource(p)
 			})
 		}
 

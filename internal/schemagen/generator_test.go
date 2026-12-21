@@ -290,6 +290,14 @@ func TestGeneratedSchemasAcceptRootEditingJSON(t *testing.T) {
 		if root.Elem().Type() == typeOf[KCESService.CtEnvelope]() {
 			envelope := root.Interface().(*KCESService.CtEnvelope)
 			envelope.Catalog.Kind = serializationKCESCT.CatalogKindAssetBundle
+		} else if envelope, ok := root.Interface().(*KCESService.RawUnityObjectEnvelope); ok {
+			envelope.Format = KCESService.NativeUnityObjectJSONFormat
+			envelope.ClassID = 48
+			envelope.ReadOnly = true
+			envelope.TypeTree = &KCESService.RawUnityTypeTreeEnvelope{
+				Format: KCESService.RawUnityTypeTreeFormat, ClassID: envelope.ClassID,
+				Value: &KCESService.TypeTreeJSONValue{TypeName: "Shader", Name: "Base"},
+			}
 		} else if root.Elem().Type() == typeOf[serializationKCES.KCESExportNameMap]() {
 			nameMap := root.Interface().(*serializationKCES.KCESExportNameMap)
 			nameMap.Entries = []serializationKCES.KCESExportNameMapEntry{}
@@ -568,8 +576,8 @@ func TestGeneratedIntegerWidthsMatchWireTypes(t *testing.T) {
 			bits: "32", signed: true, minimum: "-2147483648", maximum: "2147483647",
 		},
 		{
-			name: "unity path id", formatID: "kces.bytes",
-			path: []string{"properties", "pathId"},
+			name: "Unity byte array length", formatID: "kces.bytes",
+			path: []string{"$defs", definitionName(typeOf[KCESService.TypeTreeJSONBytes]()), "properties", "length"},
 			bits: "64", signed: true, minimum: "-9223372036854775808", maximum: "9223372036854775807",
 		},
 		{

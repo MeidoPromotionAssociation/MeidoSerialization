@@ -76,23 +76,6 @@ func TextAssetPathsBySuffix(t TB, abaName string, suffix string) []string {
 	return out
 }
 
-// RawObjectPath 从 abaName 中提取原始 Unity 对象并写入 .bytes 文件
-// RawObjectPath extracts a raw Unity object from abaName and writes it as a .bytes file
-func RawObjectPath(t TB, abaName string, assetName string, classID int32, outputName string) string {
-	t.Helper()
-	raw, err := readRawObject(AbaFilePath(abaName), assetName, classID)
-	if err != nil {
-		t.Skipf("KCES raw object sample %s in %s is not available: %v", assetName, abaName, err)
-	}
-
-	dir := t.TempDir()
-	rawPath := filepath.Join(dir, outputName)
-	if err := os.WriteFile(rawPath, raw, 0644); err != nil {
-		t.Fatalf("write KCES raw object sample %s: %v", outputName, err)
-	}
-	return rawPath
-}
-
 // textAssetSpec 表示一个 TextAsset 样本来源 / textAssetSpec represents one TextAsset sample source
 type textAssetSpec struct {
 	abaName   string
@@ -306,48 +289,6 @@ func visitTextAssets(path string, visit func(string, []byte) error) error {
 		}
 	}
 	return nil
-}
-
-// readRawObject 从单个 ABA 中提取指定名称和 ClassID 的原始 Unity 对象
-// readRawObject extracts the raw Unity object with the selected name and ClassID from a single ABA
-func readRawObject(path string, assetName string, classID int32) ([]byte, error) {
-	file, err := os.Open(path)
-	if err != nil {
-		return nil, err
-	}
-	defer file.Close()
-
-	bundle, err := aba.ReadAba(file)
-	if err != nil {
-		return nil, err
-	}
-	for directoryIndex := range bundle.BlockInfo.DirectoryInfos {
-		entry := &bundle.BlockInfo.DirectoryInfos[directoryIndex]
-		if !entry.IsSerialized() {
-			continue
-		}
-		assetsFile, err := aba.ReadAssetsFileRange(entry.DecompressedSize, func(offset int64, size int64) ([]byte, error) {
-			return bundle.GetFileDataRange(int64(directoryIndex), offset, size)
-		})
-		if err != nil {
-			return nil, err
-		}
-		for _, candidate := range assetsFile.GetAssetEntries() {
-			if candidate.Name != assetName || candidate.TypeId != classID {
-				continue
-			}
-			info := assetsFile.GetAssetInfoByPathID(candidate.PathId)
-			if info == nil {
-				return nil, fmt.Errorf("raw object %q PathID %d has no AssetInfo", assetName, candidate.PathId)
-			}
-			data, err := assetsFile.GetAssetData(info)
-			if err != nil {
-				return nil, fmt.Errorf("read raw object %q: %w", assetName, err)
-			}
-			return append([]byte(nil), data...), nil
-		}
-	}
-	return nil, fmt.Errorf("raw object %q class %d not found", assetName, classID)
 }
 
 // readTexture2D 从单个 ABA 中提取指定名称的 Texture2D 数据

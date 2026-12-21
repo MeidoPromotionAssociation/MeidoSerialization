@@ -597,6 +597,11 @@ func (r *contextReader) Read(p []byte) (int, error) {
 // formatInputName selects a safe converter input filename while preserving a valid suffix
 func formatInputName(format Format, original string, target Representation) string {
 	original = cleanSourceName(original)
+	// MSKCESO1 的类型由文件头决定，保留调用方的原生文件名供转换器校验
+	// MSKCESO1 identifies the type in the header, so preserve the native name for converter validation
+	if format.ID == "kces.bytes" && target == RepresentationEditingJSON {
+		return original
+	}
 	if target == RepresentationNative {
 		if strings.HasSuffix(strings.ToLower(original), ".json") {
 			return original

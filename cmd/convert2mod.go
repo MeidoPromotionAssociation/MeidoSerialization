@@ -16,8 +16,8 @@ It will convert files like .menu.json back to .menu, .mate.json/.mat.json back t
 KCES parts JSON files are also supported: .menuassets.json, .materialassets.json,
 .pmatassets.json, and KCES .model.json.
 
-Not supported: .tex.json
-  please use convert2tex instead
+KCES standalone Unity object JSON includes .mskces.json, .tex.json and .mmesh.json.
+Use convert2tex for images that need COM3D2 TEX output.
 
 Examples:
   MeidoSerialization convert2mod example.menu.json

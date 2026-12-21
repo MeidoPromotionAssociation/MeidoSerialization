@@ -43,6 +43,14 @@ Version 2.4.0 renames the option that selects the output format of `convert2nei`
 
 Version 2.4.0 also makes a batch directory conversion exit with a non-zero status when any file fails, where earlier versions always exited 0. Review any script that relied on a zero exit code.
 
+**Version 2.6.0 changed how MeidoSerialization stores and names standalone KCES and KCES2 Unity objects.**
+
+- Each object must be a single `MSKCESO1` file with an embedded `ClassID` and TypeTree. If you have bare payloads with `.meta.json` or `.typetree.json` files, run `unpackAba` again on the original bundle. Use `convert2json` to regenerate editing JSON in the `kces-unity-native-object` format.
+- `unpackAba` now writes names such as `body.material.mskces`, `title.font.mskces` and `toon.shader.mskces`. Unknown classes use `<name>.unknown.mskces`. You can still read and repack `MSKCESO1` files named `body.material` or `toon.shader`.
+- Standalone Unity objects no longer use `.bytes`. Use `--type mskces` in CLI scripts. Game extensions such as `.tex`, `.mmesh`, `.menuassets` and `.model` stay unchanged, as do `maid_collider.bytes`, `*.ikcol.bytes` and dance `.bytes` files.
+- gRPC removed `ArtifactInput.attachments` and `ArtifactResult.attachments`. gRPC and MCP now exchange a single file per object. The format ID remains `kces.bytes`.
+- [What is the MSKCESO1 format?](https://github.com/MeidoPromotionAssociation/MeidoSerialization/blob/main/docs/native-unity-object.md#english)
+
 <br>
 <br>
 <br>
@@ -93,6 +101,14 @@ v2.4.0 更改了 `convert2nei` 选择输出格式的参数：`--encoding` 改名
 
 v2.4.0 还使目录批处理在任意文件失败时以非零状态退出，而以前的版本始终返回 0。请检查依赖零退出码的脚本。
 
+**在 2.6.0 中更改了 KCES 和 KCES2 独立 Unity 对象的存储格式和命名规则。**
+
+- 每个对象统一使用一个内嵌 `ClassID` 和 TypeTree 的 `MSKCESO1` 文件。若手头是裸载荷和配套的 `.meta.json` 或 `.typetree.json`，请用 `unpackAba` 重新解包原始资源包，再用 `convert2json` 生成 `kces-unity-native-object` 格式的编辑 JSON。
+- `unpackAba` 生成的文件名形如 `body.material.mskces`、`title.font.mskces`、`toon.shader.mskces`，未知类型使用 `<name>.unknown.mskces`。已有的 `body.material`、`toon.shader` 等 `MSKCESO1` 文件仍可直接读取和回包。
+- 独立 Unity 对象不再使用 `.bytes` 后缀。请在 CLI 脚本中用 `--type mskces` 筛选。游戏原有的 `.tex`、`.mmesh`、`.menuassets`、`.model` 等扩展名保持不变，`maid_collider.bytes`、`*.ikcol.bytes` 和舞蹈 `.bytes` 文件也保持原名。
+- gRPC 移除了 `ArtifactInput.attachments` 和 `ArtifactResult.attachments`。gRPC 和 MCP 对每个对象只传输一个文件，格式 ID 仍为 `kces.bytes`。
+- [MSKCESO1 格式是什么](https://github.com/MeidoPromotionAssociation/MeidoSerialization/blob/main/docs/native-unity-object.md#简体中文)
+
 
 <br>
 <br>
@@ -142,6 +158,14 @@ https://github.com/MeidoPromotionAssociation/MeidoSerialization/blob/main/docs/a
 バージョン2.4.0では、`convert2nei` で出力形式を選択するオプションが変更されました。`--encoding` は `--format` になり、値はその表を読み込むゲーム、つまり `auto`、`com3d2`、`kces` になりました。従来の `--encoding shift-jis` と `--encoding utf-8` の書き方はエラーになるため、これらを使用しているスクリプトを更新してください。汎用 `convert` コマンドも同じ `--format` オプションを受け付けます。
 
 バージョン2.4.0では、ディレクトリの一括変換でいずれかのファイルが失敗した場合に非ゼロのステータスで終了するようになりました。以前のバージョンは常に 0 で終了していました。終了コード 0 に依存しているスクリプトを確認してください。
+
+**バージョン 2.6.0 では、KCES と KCES2 の単体 Unity オブジェクトの保存形式と命名規則を変更しました。**
+
+- 各オブジェクトは `ClassID` と TypeTree を含む 1 つの `MSKCESO1` ファイルに保存します。生のペイロードと `.meta.json` または `.typetree.json` をお使いの場合は、元のバンドルを `unpackAba` で再展開し、`convert2json` で `kces-unity-native-object` 形式の編集用 JSON を再生成してください。
+- `unpackAba` は `body.material.mskces`、`title.font.mskces`、`toon.shader.mskces` などの名前で出力します。未知の型には `<name>.unknown.mskces` を使います。既存の `body.material` や `toon.shader` などの `MSKCESO1` ファイルもそのまま読み込み、再パックできます。
+- 単体 Unity オブジェクトには `.bytes` を使用しなくなりました。CLI スクリプトでは `--type mskces` で絞り込んでください。ゲーム固有の `.tex`、`.mmesh`、`.menuassets`、`.model` などの拡張子や、`maid_collider.bytes`、`*.ikcol.bytes`、ダンス用 `.bytes` のファイル名は変わりません。
+- gRPC から `ArtifactInput.attachments` と `ArtifactResult.attachments` を削除しました。gRPC と MCP ではオブジェクトごとに 1 ファイルを送受信します。形式 ID は引き続き `kces.bytes` です。
+- [MSKCESO1 形式とは](https://github.com/MeidoPromotionAssociation/MeidoSerialization/blob/main/docs/native-unity-object.md#日本語)
 
 
 <br>

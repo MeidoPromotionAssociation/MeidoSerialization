@@ -268,7 +268,7 @@ func DefaultRegistry() *Registry {
 		format("KCES", "undressdat", "input.undressdat", []string{".undressdat"}, pathConverter{(&KCESService.UndressDataService{}).ConvertUndressDataToJson, (&KCESService.UndressDataService{}).ConvertJsonToUndressData}),
 		format("KCES", "undresspdat", "input.undresspdat", []string{".undresspdat"}, pathConverter{(&KCESService.UndressPartsDataService{}).ConvertUndressPartsDataToJson, (&KCESService.UndressPartsDataService{}).ConvertJsonToUndressPartsData}),
 		format("KCES", "nson", "input.nson", []string{".nson"}, pathConverter{(&KCESService.NSONService{}).ConvertNSONToJson, (&KCESService.NSONService{}).ConvertJsonToNSON}),
-		format("KCES", "bytes", "input.material.bytes", []string{".bytes"}, pathConverter{(&KCESService.RawUnityObjectService{}).ConvertRawUnityObjectToJson, (&KCESService.RawUnityObjectService{}).ConvertJsonToRawUnityObject}),
+		format("KCES", "bytes", "input.mskces", KCESService.NativeUnityObjectSuffixes(), pathConverter{(&KCESService.RawUnityObjectService{}).ConvertRawUnityObjectToJson, (&KCESService.RawUnityObjectService{}).ConvertJsonToRawUnityObject}),
 		format("KCES", "preset", "input.preset", []string{".preset", ".perset"}, pathConverter{(&KCESService.PresetService{}).ConvertPresetToJson, (&KCESService.PresetService{}).ConvertJsonToPreset}),
 		archiveConvertibleFormat("KCES", "ct", "input.ct", []string{".ct"}, pathConverter{(&KCESService.CtService{}).ConvertCtToJson, (&KCESService.CtService{}).ConvertJsonToCt}),
 		archiveConvertibleFormat("KCES", "virtualdirectory", "input.vd", []string{".vd"}, pathConverter{(&KCESService.CtService{}).ConvertCtToJson, (&KCESService.CtService{}).ConvertJsonToCt}),

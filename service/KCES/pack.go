@@ -3,7 +3,6 @@ package KCES
 import (
 	"fmt"
 	"os"
-	pathpkg "path"
 	"path/filepath"
 	"reflect"
 	"strings"
@@ -64,12 +63,17 @@ func (s *PackService) packToAbaAndCt(dirPath string, outputBaseName string, comp
 		nativeObjectFile := isNativeUnityObjectPackPath(relPath, kind)
 		// 独立 Unity 对象文件按文件头识别，因此 convert2texture2d 等工具的产物放在类型目录之外也不会被当作图像重新编码
 		// Standalone Unity object files are recognized by their header, so output from tools such as convert2texture2d is not re-encoded as an image when stored outside a type directory
-		if !nativeObjectFile && kind != "abaraw" {
-			if header, headerErr := readNativeUnityObjectFileHeader(filePath); headerErr == nil {
-				if detectedKind, ok := unityRawKindForClassID(header.ClassID); ok {
-					kind = detectedKind
-					nativeObjectFile = true
+		if !nativeObjectFile && kind != "abaraw" && !isTextAssetPath(relPath) {
+			header, headerErr := readNativeUnityObjectFileHeader(filePath)
+			if headerErr == nil {
+				detectedKind, ok := unityRawKindForClassID(header.ClassID)
+				if !ok {
+					return fmt.Errorf("unsupported Unity ClassID %d in %q", header.ClassID, relPath)
 				}
+				kind = detectedKind
+				nativeObjectFile = true
+			} else if strings.EqualFold(filepath.Ext(relPath), NativeUnityObjectExtension) || isUnityObjectTypeSuffix(strings.ToLower(filepath.Ext(relPath))) {
+				return fmt.Errorf("read MSKCESO1 object %q: %w", relPath, headerErr)
 			}
 		}
 		manifest.Assets = append(manifest.Assets, ModAsset{
@@ -276,45 +280,16 @@ func formatMaterialWarningSamples(names []string) string {
 // unityRawKindForClassID 将 Unity ClassID 映射回原始对象 kind，供按文件头识别独立 Unity 对象文件使用
 // unityRawKindForClassID maps a Unity ClassID back to its raw object kind for header-based recognition of standalone Unity object files
 func unityRawKindForClassID(classID int32) (string, bool) {
-	switch classID {
-	case aba.ClassIDTexture2D:
-		return "rawtexture2d", true
-	case aba.ClassIDMesh:
-		return "mesh", true
-	case aba.ClassIDSprite:
-		return "sprite", true
-	case aba.ClassIDSpriteAtlas:
-		return "spriteatlas", true
-	case aba.ClassIDAnimationClip:
-		return "animationclip", true
-	case aba.ClassIDGameObject:
-		return "gameobject", true
-	case aba.ClassIDTransform:
-		return "transform", true
-	case aba.ClassIDMaterial:
-		return "material", true
-	case aba.ClassIDMeshRenderer:
-		return "meshrenderer", true
-	case aba.ClassIDMeshFilter:
-		return "meshfilter", true
-	case aba.ClassIDShader:
-		return "shader", true
-	case aba.ClassIDAudioClip:
-		return "audioclip", true
-	case aba.ClassIDCubemap:
-		return "cubemap", true
-	case aba.ClassIDMonoBehaviour:
-		return "monobehaviour", true
-	case aba.ClassIDMonoScript:
-		return "monoscript", true
-	case aba.ClassIDFont:
-		return "font", true
-	default:
-		if classID > 0 {
-			return fmt.Sprintf("type_%d", classID), true
-		}
+	if classID <= 0 {
 		return "", false
 	}
+	if classID == aba.ClassIDTextAsset || classID == aba.ClassIDAssetBundle {
+		return fmt.Sprintf("type_%d", classID), true
+	}
+	if classID == aba.ClassIDTexture2D {
+		return "rawtexture2d", true
+	}
+	return strings.ToLower(unityClassName(classID)), true
 }
 
 // isLinkOrReparse 判断文件信息是否表示符号链接或 Windows reparse point
@@ -344,47 +319,38 @@ func isLinkOrReparse(info os.FileInfo) bool {
 	return field.Uint()&fileAttributeReparsePoint != 0
 }
 
+// isTextAssetPath 判断路径是否直接位于保留游戏文件名的 TextAsset 目录中
+// isTextAssetPath reports whether a path is directly inside the TextAsset directory that preserves game filenames
+func isTextAssetPath(name string) bool {
+	return strings.EqualFold(filepath.Base(filepath.Dir(name)), "TextAsset")
+}
+
 // inferAssetNameForPack 从纯目录文件名恢复 Unity 资源短名称
 // inferAssetNameForPack restores the short Unity resource name from a pure-directory file name
 func inferAssetNameForPack(packPath string) string {
 	name := filepath.Base(packPath)
-	lower := strings.ToLower(name)
-	if suffix, _, ok := rawUnityRootByteSuffixForPackName(lower); ok {
-		return name[:len(name)-len(suffix)]
+	if isTextAssetPath(packPath) {
+		return name
 	}
+	marked := strings.EqualFold(filepath.Ext(name), NativeUnityObjectExtension)
+	if marked {
+		name = strings.TrimSuffix(name, filepath.Ext(name))
+	}
+	ext := filepath.Ext(name)
+	if isUnityObjectTypeSuffix(strings.ToLower(ext)) {
+		return strings.TrimSuffix(name, ext)
+	}
+	if marked {
+		return name
+	}
+	lower := strings.ToLower(name)
 	switch {
-	case strings.HasSuffix(lower, ".texture2d"):
-		return name[:len(name)-len(".texture2d")]
-	case strings.HasSuffix(lower, ".sprite"):
-		return name[:len(name)-len(".sprite")]
-	case strings.HasSuffix(lower, ".material"):
-		return name[:len(name)-len(".material")]
-	case strings.HasSuffix(lower, ".audioclip"):
-		return name[:len(name)-len(".audioclip")]
-	case strings.HasSuffix(lower, ".monobehaviour"):
-		return name[:len(name)-len(".monobehaviour")]
 	case strings.HasSuffix(lower, ".tex.png"):
 		return name[:len(name)-len(".png")]
 	case strings.HasSuffix(lower, ".tex.jpg"):
 		return name[:len(name)-len(".jpg")]
 	case strings.HasSuffix(lower, ".tex.jpeg"):
 		return name[:len(name)-len(".jpeg")]
-	case strings.HasSuffix(lower, ".tex.bytes"):
-		return name[:len(name)-len(".bytes")]
-	case strings.HasSuffix(lower, ".texture2d.bytes"):
-		return name[:len(name)-len(".texture2d.bytes")]
-	case strings.HasSuffix(lower, ".sprite.bytes"):
-		return name[:len(name)-len(".sprite.bytes")]
-	case strings.HasSuffix(lower, ".mmesh.bytes"):
-		return name[:len(name)-len(".bytes")]
-	case strings.HasSuffix(lower, ".partsatlas.bytes"):
-		return name[:len(name)-len(".bytes")]
-	case strings.HasSuffix(lower, ".partsassets.bytes"):
-		return name[:len(name)-len(".bytes")]
-	case strings.HasSuffix(lower, ".anm.bytes"):
-		return name[:len(name)-len(".bytes")]
-	case strings.HasSuffix(lower, ".bytes") && isUnityRawObjectPackPath(packPath):
-		return name[:len(name)-len(".bytes")]
 	case strings.HasSuffix(lower, ".png"):
 		return name[:len(name)-len(".png")] + ".tex"
 	case strings.HasSuffix(lower, ".jpg"):
@@ -407,43 +373,15 @@ func inferKindForPack(name string, packPath string) string {
 	if kind, ok := unityRawKindForPackPath(packPath); ok && isNativeUnityObjectPackPath(packPath, kind) {
 		return kind
 	}
-	if _, kind, ok := rawUnityRootByteSuffixForPackName(strings.ToLower(filepath.Base(packPath))); ok {
-		return kind
+	if isTextAssetPath(packPath) {
+		return "textasset"
 	}
-	switch {
-	case strings.HasSuffix(lowerPath, ".texture2d.bytes"):
-		return "rawtexture2d"
-	case strings.HasSuffix(lowerPath, ".texture.bytes"):
-		return "rawtexture2d"
-	case strings.HasSuffix(lowerPath, ".tex.bytes"):
-		return "rawtexture2d"
-	case strings.HasSuffix(lowerPath, ".sprite.bytes"):
-		return "sprite"
-	case strings.HasSuffix(lowerPath, ".mmesh.bytes"):
-		return "mesh"
-	case strings.HasSuffix(lowerPath, ".partsatlas.bytes"):
-		return "spriteatlas"
-	case strings.HasSuffix(lowerPath, ".partsassets.bytes"):
-		return "spriteatlas"
-	case strings.HasSuffix(lowerPath, ".anm.bytes"):
-		return "animationclip"
-	case strings.HasSuffix(lowerPath, ".monoscript.bytes"):
-		return "monoscript"
-	case strings.HasSuffix(lowerPath, ".monobehaviour.bytes"):
-		return "monobehaviour"
-	case strings.HasSuffix(lowerPath, ".material.bytes"):
-		return "material"
-	case strings.HasSuffix(lowerPath, ".shader.bytes"):
-		return "shader"
-	case strings.HasSuffix(lowerPath, ".audioclip.bytes"):
-		return "audioclip"
-	case strings.HasSuffix(lowerPath, ".font.bytes"):
-		return "font"
-	}
-	if strings.HasSuffix(lowerPath, ".bytes") {
-		if kind, ok := unityRawKindForPackPath(packPath); ok {
-			return kind
+	base := strings.TrimSuffix(lowerPath, NativeUnityObjectExtension)
+	if ext := filepath.Ext(base); isUnityObjectTypeSuffix(ext) && ext != ".unknown" {
+		if ext == ".texture2d" {
+			return "rawtexture2d"
 		}
+		return strings.TrimPrefix(ext, ".")
 	}
 	switch strings.ToLower(filepath.Ext(name)) {
 	case ".tex":
@@ -472,90 +410,32 @@ func inferKindForPack(name string, packPath string) string {
 // isNativeUnityObjectPackPath 判断纯目录路径是否使用带内嵌 TypeTree 的独立 Unity 对象扩展名
 // isNativeUnityObjectPackPath reports whether a pure-directory path uses a standalone Unity object extension with an embedded TypeTree
 func isNativeUnityObjectPackPath(packPath string, kind string) bool {
-	if _, ok := unityRawClassIDForKind(kind); !ok {
+	classID, ok := unityRawClassIDForKind(kind)
+	if !ok {
 		return false
 	}
 	directoryKind, ok := unityRawKindForPackPath(packPath)
 	if !ok || directoryKind != strings.ToLower(kind) {
 		return false
 	}
-	lower := strings.ToLower(filepath.Base(packPath))
-	switch directoryKind {
-	case "rawtexture2d":
-		return strings.HasSuffix(lower, ".tex") || strings.HasSuffix(lower, ".texture2d") || strings.HasSuffix(lower, ".bytes")
-	case "mesh":
-		return strings.HasSuffix(lower, ".mmesh") || strings.HasSuffix(lower, ".mesh") || strings.HasSuffix(lower, ".bytes")
-	case "sprite":
-		return strings.HasSuffix(lower, ".sprite") || strings.HasSuffix(lower, ".bytes")
-	case "spriteatlas":
-		return strings.HasSuffix(lower, ".partsatlas") || strings.HasSuffix(lower, ".partsassets") || strings.HasSuffix(lower, ".bytes")
-	case "animationclip":
-		return strings.HasSuffix(lower, ".anm") || strings.HasSuffix(lower, ".bytes")
-	case "material":
-		return strings.HasSuffix(lower, ".material") || strings.HasSuffix(lower, ".bytes")
-	case "audioclip":
-		return strings.HasSuffix(lower, ".audioclip") || strings.HasSuffix(lower, ".bytes")
-	case "monobehaviour":
-		return strings.HasSuffix(lower, ".monobehaviour") || strings.HasSuffix(lower, ".bytes")
-	default:
-		return strings.HasSuffix(lower, ".bytes")
+	ext := strings.ToLower(filepath.Ext(packPath))
+	if ext == NativeUnityObjectExtension || ext == unityObjectTypeSuffix(classID) {
+		return true
 	}
-}
-
-// rawUnityRootByteSuffixForPackName 识别可放在纯目录根部的原始 Unity 对象后缀
-// rawUnityRootByteSuffixForPackName recognizes raw Unity object suffixes allowed at the pure-directory root
-func rawUnityRootByteSuffixForPackName(lowerName string) (string, string, bool) {
-	for _, candidate := range []struct {
-		suffix string
-		kind   string
-	}{
-		{suffix: ".texture.bytes", kind: "rawtexture2d"},
-		{suffix: ".monoscript.bytes", kind: "monoscript"},
-		{suffix: ".monobehaviour.bytes", kind: "monobehaviour"},
-		{suffix: ".material.bytes", kind: "material"},
-		{suffix: ".shader.bytes", kind: "shader"},
-		{suffix: ".audioclip.bytes", kind: "audioclip"},
-		{suffix: ".font.bytes", kind: "font"},
-	} {
-		if strings.HasSuffix(lowerName, candidate.suffix) {
-			return candidate.suffix, candidate.kind, true
-		}
-	}
-	return "", "", false
-}
-
-// isUnityRawObjectPackPath 判断路径是否位于可识别的原始 Unity 对象类型目录
-// isUnityRawObjectPackPath reports whether a path belongs to a recognized raw Unity object type directory
-func isUnityRawObjectPackPath(packPath string) bool {
-	_, ok := unityRawKindForPackPath(packPath)
-	return ok
+	return isUnityGameResourceSuffix(ext)
 }
 
 // unityRawKindForPackPath 根据纯目录的一级类型目录返回原始 Unity 对象 kind
 // unityRawKindForPackPath returns a raw Unity object kind from the pure directory's top-level type directory
 func unityRawKindForPackPath(packPath string) (string, bool) {
-	clean := filepath.ToSlash(packPath)
-	directory := strings.ToLower(pathpkg.Base(pathpkg.Dir(clean)))
-	switch directory {
-	case "texture2d":
+	directory := strings.ToLower(filepath.Base(filepath.Dir(packPath)))
+	if directory == "texture2d" {
 		return "rawtexture2d", true
-	case "mesh":
-		return "mesh", true
-	case "sprite":
-		return "sprite", true
-	case "spriteatlas":
-		return "spriteatlas", true
-	case "animationclip":
-		return "animationclip", true
-	case "gameobject", "transform", "material", "meshrenderer", "meshfilter", "shader", "audioclip", "cubemap",
-		"animatorcontroller", "animator", "animatoroverridecontroller", "monobehaviour", "monoscript", "font":
-		return directory, true
-	default:
-		if _, ok := unityRawClassIDForKind(directory); ok {
-			return directory, true
-		}
-		return "", false
 	}
+	if _, ok := unityRawClassIDForKind(directory); ok {
+		return directory, true
+	}
+	return "", false
 }
 
 // shouldSkipPackInput 排除控制文件、当前输出和可从原始对象派生的预览文件
@@ -590,26 +470,28 @@ func derivedPackArtifactRawPaths(filePath string) []string {
 	name := filepath.Base(filePath)
 	lower := strings.ToLower(name)
 	parent := strings.ToLower(filepath.Base(directory))
+	base := strings.TrimSuffix(filePath, filepath.Ext(filePath))
 
-	if _, typedDirectory := unityRawKindForPackPath(filePath); typedDirectory && strings.HasSuffix(lower, ".json") {
-		return []string{filepath.Join(directory, name[:len(name)-len(".json")])}
+	if parent == "textasset" {
+		return nil
+	}
+	if strings.HasSuffix(lower, ".json") {
+		_, typedDirectory := unityRawKindForPackPath(base)
+		if typedDirectory || strings.EqualFold(filepath.Ext(base), NativeUnityObjectExtension) || IsKCESRawUnityBytesFile(base) {
+			return []string{base}
+		}
 	}
 	switch {
 	case parent == "texture2d" && hasAnySuffix(lower, ".png", ".dds"):
-		base := strings.TrimSuffix(name, filepath.Ext(name))
-		return []string{
-			filepath.Join(directory, base+".tex"),
-			filepath.Join(directory, base+".texture2d"),
-		}
+		return []string{base + ".tex", base + ".texture2d", base + ".texture2d" + NativeUnityObjectExtension, base + NativeUnityObjectExtension}
 	case parent == "sprite" && strings.HasSuffix(lower, ".png"):
-		return []string{filepath.Join(directory, strings.TrimSuffix(name, filepath.Ext(name))+".sprite")}
+		return []string{base + ".tex", base + ".sprite", base + ".sprite" + NativeUnityObjectExtension, base + NativeUnityObjectExtension}
 	case parent == "mesh" && hasAnySuffix(lower, ".glb", ".gltf"):
-		base := strings.TrimSuffix(name, filepath.Ext(name))
-		return []string{filepath.Join(directory, base+".mmesh"), filepath.Join(directory, base+".mesh")}
+		return []string{base + ".mmesh", base + ".mesh", base + NativeUnityObjectExtension}
 	case parent == "animationclip" && hasAnySuffix(lower, ".glb", ".gltf"):
-		return []string{filepath.Join(directory, strings.TrimSuffix(name, filepath.Ext(name))+".anm")}
+		return []string{base + ".anm", base + ".animationclip", base + ".animationclip" + NativeUnityObjectExtension, base + NativeUnityObjectExtension}
 	case parent == "audioclip" && hasAnySuffix(lower, ".ogg", ".wav", ".fsb", ".audio"):
-		return []string{filepath.Join(directory, strings.TrimSuffix(name, filepath.Ext(name))+".audioclip")}
+		return []string{base + ".audioclip", base + ".audioclip" + NativeUnityObjectExtension, base + NativeUnityObjectExtension}
 	default:
 		return nil
 	}

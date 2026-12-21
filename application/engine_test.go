@@ -11,6 +11,7 @@ import (
 
 	serializationCOM3D2 "github.com/MeidoPromotionAssociation/MeidoSerialization/v2/serialization/COM3D2"
 	serializationKCES "github.com/MeidoPromotionAssociation/MeidoSerialization/v2/serialization/KCES"
+	"github.com/MeidoPromotionAssociation/MeidoSerialization/v2/serialization/KCES/aba"
 	KCESService "github.com/MeidoPromotionAssociation/MeidoSerialization/v2/service/KCES"
 )
 
@@ -57,6 +58,37 @@ func TestEngineDetectConvertValidateMenu(t *testing.T) {
 	}
 	if decoded.Signature != serializationCOM3D2.MenuSignature || decoded.ItemName != "Synthetic Item" || len(decoded.Commands) != 1 {
 		t.Fatalf("converted menu = %+v", decoded)
+	}
+}
+
+func TestNativeUnityObjectEditingRoundTrip(t *testing.T) {
+	ctx := context.Background()
+	engine := NewEngine(EngineOptions{})
+	texture, err := aba.NewNativeTexture2DObject("body", 1, 1, []byte{1, 2, 3, 255})
+	if err != nil {
+		t.Fatal(err)
+	}
+	data, err := aba.WriteTexture2D(texture)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"body.tex", "body.texture2d", "body.texture2d.mskces", "body.MSKCES"} {
+		t.Run(name, func(t *testing.T) {
+			artifact, editing, err := engine.ConvertBytes(ctx, ConvertRequest{
+				Source: NewBytesSource(name, data), To: RepresentationEditingJSON,
+			})
+			if err != nil || artifact.Name != name+".json" || artifact.FormatID != "kces.bytes" {
+				t.Fatalf("editing artifact = %+v, error = %v", artifact, err)
+			}
+			input := NewBytesSource(artifact.Name, editing)
+			if _, err := engine.Validate(ctx, input, ""); err != nil {
+				t.Fatal(err)
+			}
+			native, restored, err := engine.ConvertBytes(ctx, ConvertRequest{Source: input, To: RepresentationNative})
+			if err != nil || native.Name != name || !bytes.Equal(restored, data) {
+				t.Fatalf("native artifact = %+v, error = %v", native, err)
+			}
+		})
 	}
 }
 

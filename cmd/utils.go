@@ -2,6 +2,7 @@ package cmd
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -339,7 +340,7 @@ func isModJsonFile(path string) bool {
 		return true
 	}
 	rawUnityBase := trimLastExtension(path)
-	if KCESService.IsKCESRawUnityBytesJSONFile(path) || KCESService.IsKCESRawUnityBytesFile(rawUnityBase) {
+	if strings.EqualFold(filepath.Ext(rawUnityBase), KCESService.NativeUnityObjectExtension) || KCESService.IsKCESRawUnityBytesJSONFile(path) || KCESService.IsKCESRawUnityBytesFile(rawUnityBase) {
 		return true
 	}
 	if KCESService.IsKCESCtJSONFile(path) || strings.HasSuffix(strings.ToLower(path), ".ct.json") {
@@ -410,6 +411,12 @@ func isImageCandidateFile(path string) bool {
 // isImageTypeFilter reports whether the global type flag explicitly asks for images only
 func isImageTypeFilter() bool {
 	return strings.EqualFold(strings.TrimPrefix(strings.TrimSpace(fileType), "."), "image")
+}
+
+// isImageExportSource 判断文件是否可以作为原生图片导出，避免将其他使用 .tex 名称的 Unity 类型交给 TEX 解码器
+// isImageExportSource checks image export support and keeps other Unity classes named .tex out of the TEX decoder
+func isImageExportSource(path string) bool {
+	return isNativeUnityImageFile(path) || (isTexFile(path) && !KCESService.IsKCESRawUnityBytesFile(path))
 }
 
 // isNativeUnityImageFile 判断路径是否为带内嵌 TypeTree 的 KCES 原生 Texture2D 或 Sprite 主文件
@@ -738,7 +745,7 @@ func convertToMod(path string) error {
 		return nil
 	}
 	rawUnityBase := trimLastExtension(path)
-	if KCESService.IsKCESRawUnityBytesJSONFile(path) || KCESService.IsKCESRawUnityBytesFile(rawUnityBase) {
+	if strings.EqualFold(filepath.Ext(rawUnityBase), KCESService.NativeUnityObjectExtension) || KCESService.IsKCESRawUnityBytesJSONFile(path) || KCESService.IsKCESRawUnityBytesFile(rawUnityBase) {
 		service := &KCESService.RawUnityObjectService{}
 		err = service.ConvertJsonToRawUnityObject(ctx, path, outputPath, application.DefaultMaxOutputBytes)
 		if err != nil {
@@ -795,7 +802,7 @@ func convertToMod(path string) error {
 func convertToImage(path string, format string) error {
 	isNativeTexture := KCESService.IsKCESNativeTexture2DFile(path)
 	isNativeSprite := KCESService.IsKCESNativeSpriteFile(path)
-	if !isTexFile(path) && !isNativeTexture && !isNativeSprite {
+	if !isNativeTexture && !isNativeSprite && (!isTexFile(path) || KCESService.IsKCESRawUnityBytesFile(path)) {
 		return fmt.Errorf("not a TEX, Texture2D, or Sprite file: %s", path)
 	}
 
@@ -803,7 +810,7 @@ func convertToImage(path string, format string) error {
 		format = "png"
 	}
 
-	outputPath := strings.TrimSuffix(path, filepath.Ext(path)) + "." + format
+	outputPath := KCESService.NativeUnityMediaBasePath(path) + "." + format
 	if isNativeSprite {
 		if !strings.EqualFold(format, "png") {
 			return fmt.Errorf("native Sprite output format %q is unsupported; use png", format)
@@ -864,7 +871,7 @@ func convertToTex(path string, compress bool, forcePng bool) error {
 func existingNativeTexture2DPaths(imagePath string) []string {
 	base := trimLastExtension(imagePath)
 	var found []string
-	for _, extension := range []string{".tex", ".texture2d"} {
+	for _, extension := range []string{".tex", ".texture2d", ".texture2d" + KCESService.NativeUnityObjectExtension, KCESService.NativeUnityObjectExtension} {
 		candidate := base + extension
 		if KCESService.IsKCESNativeTexture2DFile(candidate) {
 			found = append(found, candidate)
@@ -876,11 +883,11 @@ func existingNativeTexture2DPaths(imagePath string) []string {
 // convertImageToMatchingTex 按同目录同基名的现有文件决定重建 KCES 原生 Texture2D 还是写出 COM3D2 TEX
 // .tex 这一个后缀同时对应 COM3D2 的 TEX 和 KCES 的原生 Texture2D，从图像回写时无法只靠后缀判断，因此沿用即将被覆盖的那个文件的格式
 // 只有 PNG 和 JPEG 能重建为原生 Texture2D，其余图像格式一律按 COM3D2 格式写出，重建原生 Texture2D 不需要 ImageMagick
-// 同一基名可能同时存在 .tex 与 .texture2d 两个原生 Texture2D，此时把图像写进每一个，否则后遍历到的那个会把另一个的内容回退掉
+// 同一基名可能同时存在多个原生 Texture2D，此时把图像写进每一个，否则后遍历到的那个会把另一个的内容回退掉
 // convertImageToMatchingTex picks between rebuilding a native KCES Texture2D and writing a COM3D2 TEX from the existing same-named sibling
 // The single .tex suffix covers both the COM3D2 TEX and the native KCES Texture2D, so a write from an image cannot be decided by suffix alone and reuses the format of the file it is about to overwrite
 // Only PNG and JPEG can be rebuilt as a native Texture2D and every other image format is written as COM3D2 TEX, while rebuilding a native Texture2D needs no ImageMagick
-// One base name may hold both a .tex and a .texture2d native Texture2D, so the image is written into each of them, otherwise whichever is walked later rolls the other back
+// One base name may have multiple native Texture2D files, so the image is written into each of them, otherwise whichever is walked later rolls the other back
 func convertImageToMatchingTex(path string) error {
 	if isRGBA32DecodableImageFile(path) {
 		targets := existingNativeTexture2DPaths(path)
@@ -894,6 +901,14 @@ func convertImageToMatchingTex(path string) error {
 			}
 			return nil
 		}
+	}
+	// 精灵预览图不能覆盖原对象或生成同名 TEX
+	// Sprite previews must not overwrite the object or create a same-named TEX
+	base := trimLastExtension(path)
+	if KCESService.IsKCESRawUnityBytesFile(base+".tex") ||
+		KCESService.IsKCESNativeSpriteFile(base+".sprite"+KCESService.NativeUnityObjectExtension) ||
+		KCESService.IsKCESNativeSpriteFile(base+".sprite") {
+		return nil
 	}
 	return convertToTex(path, false, true)
 }
@@ -1232,26 +1247,32 @@ func convertBytesToJson(path string, outputPath string) error {
 	}
 }
 
-// convertJsonToBytes 根据时间轴标记字段将舞蹈编辑 JSON 转换回对应 bytes 文件
-// convertJsonToBytes converts dance editing JSON back to the corresponding bytes file using timeline marker fields
+// convertJsonToBytes 根据顶层字段区分舞蹈时间轴与对象数据
+// convertJsonToBytes distinguishes dance timelines from object data by their top-level fields
 func convertJsonToBytes(path string, outputPath string) error {
 	f, err := os.Open(path)
 	if err != nil {
-		return fmt.Errorf("cannot open json file: %w", err)
+		return fmt.Errorf("open dance JSON: %w", err)
 	}
-	defer f.Close()
-
-	headerBytes := make([]byte, 4096)
-	n, _ := f.Read(headerBytes)
-	headerBytes = headerBytes[:n]
+	var header struct {
+		TotalFrame *int32          `json:"TotalFrame"`
+		FrameRate  *int32          `json:"FrameRate"`
+		Entries    json.RawMessage `json:"Entries"`
+	}
+	err = json.NewDecoder(f).Decode(&header)
 	f.Close()
-
-	service := &COM3D2Service.DanceService{}
-	header := string(headerBytes)
-	if strings.Contains(header, "\"TotalFrame\"") && strings.Contains(header, "\"FrameRate\"") {
-		return service.ConvertJsonToTimelineData(context.Background(), path, outputPath, application.DefaultMaxOutputBytes)
+	if err != nil {
+		return fmt.Errorf("read dance JSON: %w", err)
 	}
-	return service.ConvertJsonToDanceObjectData(context.Background(), path, outputPath, application.DefaultMaxOutputBytes)
+	service := &COM3D2Service.DanceService{}
+	switch {
+	case header.TotalFrame != nil && header.FrameRate != nil:
+		return service.ConvertJsonToTimelineData(context.Background(), path, outputPath, application.DefaultMaxOutputBytes)
+	case header.Entries != nil:
+		return service.ConvertJsonToDanceObjectData(context.Background(), path, outputPath, application.DefaultMaxOutputBytes)
+	default:
+		return fmt.Errorf("unrecognized dance JSON in %q", path)
+	}
 }
 
 // convertFile 根据文件类型自动选择原生与通用格式之间的转换方向
@@ -1273,6 +1294,12 @@ func convertFile(path string, encoding COM3D2.NeiTextEncoding) error {
 		return convertToMod(path)
 	}
 
+	// 自动转换将贴图和精灵导出为图片，显式的 convert2json 仍可查看其对象字段
+	// Automatic conversion exports textures and sprites as images while convert2json exposes their object fields
+	if isImageExportSource(path) {
+		return convertToImage(path, "png")
+	}
+
 	// If it's a MOD file, convert to JSON
 	if isModFile(path) || KCESService.IsKCESPartsFile(path) || KCESService.IsKCESPayloadFile(path) || KCESService.IsKCESMiscFile(path) || KCESService.IsKCESDataFile(path) || KCESService.IsKCESCtFile(path) || KCESService.IsKCESSystemDataFile(path) || CRC3D3Service.IsCRC3D3NeimpFile(path) {
 		return convertToJson(path)
@@ -1281,12 +1308,6 @@ func convertFile(path string, encoding COM3D2.NeiTextEncoding) error {
 	// If it's a .bytes file, convert to JSON
 	if isBytesFile(path) {
 		return convertToJson(path)
-	}
-
-	// TEX、原生 Texture2D 与 Sprite 转图片
-	// TEX, native Texture2D, and Sprite go to an image
-	if isTexFile(path) || isNativeUnityImageFile(path) {
-		return convertToImage(path, "png")
 	}
 
 	// 图片按同名的原生文件决定回写格式
@@ -1349,6 +1370,12 @@ func fileTypeFilter(path string) bool {
 		if err != nil {
 			return false
 		}
+		if ft == "mskces" {
+			return info.Game == COM3D2Service.GameKCES && info.FileType == "bytes" && wantJson == isJsonFile(path)
+		}
+		if ft == "bytes" && info.Game == COM3D2Service.GameKCES && info.FileType == "bytes" {
+			return false
+		}
 		requestedType := ft
 		if requestedType == "perset" {
 			requestedType = "preset"
@@ -1364,6 +1391,13 @@ func fileTypeFilter(path string) bool {
 			return isJsonFile(path) && strings.EqualFold(info.StorageFormat, "json")
 		}
 		return !isJsonFile(path)
+	}
+
+	if ft == "mskces" {
+		if wantJson {
+			return KCESService.IsKCESRawUnityBytesJSONFile(path)
+		}
+		return KCESService.IsKCESRawUnityBytesFile(path)
 	}
 
 	// Non-strict mode: retain the original extension/detection-based logic

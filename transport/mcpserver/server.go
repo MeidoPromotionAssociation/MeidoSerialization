@@ -759,29 +759,29 @@ func cliOnlyOperations() []map[string]any {
 			"detail":       "The registered com3d2.tex format is detect only because a texture converts to an image rather than to editing JSON. The command line converts .tex to PNG or DDS and an image back to .tex.",
 		},
 		{
-			"game": "KCES", "file_type": "texture2d", "native_suffixes": []string{".tex", ".texture2d"},
+			"game": "KCES", "file_type": "texture2d", "native_suffixes": []string{".tex", ".texture2d.mskces", ".texture2d"},
 			"cli_commands": []string{"convert2image", "convert2texture2d"},
-			"detail":       "A native Unity Texture2D primary file is recognized by its class ID rather than by a suffix and has no MCP format. The command line converts it to PNG or DDS and an image back to a native Texture2D. PNG output is upright while DDS passes the Unity block payload through in bottom-up order. convert2texture2d has to keep the original file name and pixel dimensions, because PathIDs are hashed from the canonical file path and atlas textureRect values are absolute pixels, and it keeps the original mip level count by default, so a block-compressed texture either grows roughly fourfold as uncompressed RGBA32 or gets recompressed to DXT1 or DXT5 with --compress. BC7 cannot be written back because this toolchain has no usable BC7 encoder, so an edited BC7 atlas always lands on RGBA32 or DXT.",
+			"detail":       "MCP exposes MSKCESO1 Texture2D fields as editing JSON through kces.bytes. The command line converts it to PNG or DDS and an image back to a native Texture2D. PNG output is upright while DDS passes the Unity block payload through in bottom-up order. convert2texture2d has to keep the original file name and pixel dimensions, because PathIDs are hashed from the canonical file path and atlas textureRect values are absolute pixels, and it keeps the original mip level count by default, so a block-compressed texture either grows roughly fourfold as uncompressed RGBA32 or gets recompressed to DXT1 or DXT5 with --compress. BC7 cannot be written back because this toolchain has no usable BC7 encoder, so an edited BC7 atlas always lands on RGBA32 or DXT.",
 		},
 		{
-			"game": "KCES", "file_type": "sprite", "native_suffixes": []string{".sprite"},
+			"game": "KCES", "file_type": "sprite", "native_suffixes": []string{".tex", ".sprite.mskces", ".sprite"},
 			"cli_commands": []string{"convert2image"},
-			"detail":       "A native Unity Sprite primary file is recognized by its class ID rather than by a suffix and has no MCP format. The command line exports it to PNG. A Sprite stores no pixels, so no image-to-Sprite conversion exists; change how a Sprite looks by editing the Texture2D it resolves to, which leaves the .sprite and .partsatlas metadata byte identical through a repack. One atlas texture commonly backs hundreds of sprites, so edit only the region belonging to the target sprite.",
+			"detail":       "MCP exposes MSKCESO1 Sprite fields as editing JSON through kces.bytes. The command line exports it to PNG. A Sprite stores no pixels, so no image-to-Sprite conversion exists; edit the referenced Texture2D to change its appearance. One atlas texture commonly backs hundreds of sprites, so edit only the region belonging to the target sprite.",
 		},
 		{
 			"game": "KCES", "file_type": "mesh", "native_suffixes": []string{".mmesh"},
 			"cli_commands": []string{"convert2gltf", "gltf2model"},
-			"detail":       "MCP converts kces.model to editing JSON, while the geometry lives in the .mmesh companion that has no MCP format. Exporting a Model with its Mesh to glTF and importing glTF back to .model and .mmesh are command line only. Run convert2gltf on the .model rather than on the .mmesh it references: the .model input locates the .mmesh through meshFileName and exports the skeleton, bone weights, morph targets, and material names, while a .mmesh on its own exports geometry alone and gltf2model can only reimport that file with a synthesized single-bone skin.",
+			"detail":       "MCP exposes .model as kces.model and MSKCESO1 .mmesh as kces.bytes for JSON editing. Exporting a Model with its Mesh to glTF and importing glTF back to .model and .mmesh are command line only. Run convert2gltf on the .model rather than on the .mmesh it references: the .model input locates the .mmesh through meshFileName and exports the skeleton, bone weights, morph targets, and material names, while a .mmesh on its own exports geometry alone and gltf2model can only reimport that file with a synthesized single-bone skin.",
 		},
 		{
 			"game": "KCES", "file_type": "animation_clip", "native_suffixes": []string{".anm"},
 			"cli_commands": []string{"convert2gltf"},
-			"detail":       "A native Unity AnimationClip primary file is recognized by its class ID rather than by a suffix and has no MCP format. The command line exports it to glTF. The registered com3d2.anm format is the unrelated CM3D2_ANIM binary.",
+			"detail":       "MCP exposes MSKCESO1 AnimationClip fields as editing JSON through kces.bytes. The command line exports it to glTF. The registered com3d2.anm format is the unrelated CM3D2_ANIM binary.",
 		},
 		{
-			"game": "KCES", "file_type": "audio_clip", "native_suffixes": []string{".audioclip"},
+			"game": "KCES", "file_type": "audio_clip", "native_suffixes": []string{".audioclip.mskces", ".audioclip"},
 			"cli_commands": []string{"convert2audio"},
-			"detail":       "A native Unity AudioClip primary file is recognized by its class ID rather than by a suffix and has no MCP format. The command line extracts its inline OGG, WAV, or FSB5 payload without transcoding.",
+			"detail":       "MCP exposes MSKCESO1 AudioClip fields as editing JSON through kces.bytes. The command line extracts its inline OGG, WAV, or FSB5 payload without transcoding.",
 		},
 		{
 			"game": "COM3D2 and KCES", "file_type": "archive", "native_suffixes": []string{".arc", ".aba", ".ct"},

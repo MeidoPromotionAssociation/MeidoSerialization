@@ -427,7 +427,7 @@ func (tally *unpackedRoundTripTally) report(t *testing.T) {
 	// 覆盖门槛，避免某种格式在路由变化后被静默跳过
 	// Coverage gate that keeps a format from being silently skipped after a routing change
 	for _, suffix := range []string{
-		".mmesh", ".tex", ".texture2d", ".sprite", ".partsatlas", ".monobehaviour",
+		".mmesh", ".tex", ".texture2d.mskces", ".sprite.mskces", ".partsatlas", ".monobehaviour.mskces",
 		".model", ".menuassets", ".materialassets", ".pmatassets",
 		".dbcol", ".dbconf", ".db2conf", ".dsbconf", ".dslcol", ".ikcol", ".limbcol", ".hitcheck", ".psk",
 	} {
@@ -437,11 +437,12 @@ func (tally *unpackedRoundTripTally) report(t *testing.T) {
 	}
 }
 
-// unpackedArtifactSuffix returns the lowercase tally suffix, keeping the compound .bytes suffix of raw Unity objects
+// unpackedArtifactSuffix 统计小写后缀并保留独立对象的类型提示
+// unpackedArtifactSuffix returns the lowercase tally suffix, keeping the type hint for standalone Unity objects
 func unpackedArtifactSuffix(relativePath string) string {
 	name := strings.ToLower(filepath.Base(relativePath))
 	suffix := filepath.Ext(name)
-	if suffix == ".bytes" {
+	if suffix == ".mskces" || suffix == ".bytes" {
 		if inner := filepath.Ext(strings.TrimSuffix(name, suffix)); inner != "" {
 			return inner + suffix
 		}

@@ -7,10 +7,67 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/MeidoPromotionAssociation/MeidoSerialization/v2/serialization/KCES/aba"
 )
+
+// NativeUnityObjectExtension 是本库为独立 Unity 对象追加的文件扩展名
+// NativeUnityObjectExtension is the file extension appended by the library for standalone Unity objects
+const NativeUnityObjectExtension = ".mskces"
+
+// unityObjectTypeSuffix 返回独立对象文件名中使用的类型提示
+// unityObjectTypeSuffix returns the type hint used in standalone object filenames
+func unityObjectTypeSuffix(classID int32) string {
+	name := unityClassName(classID)
+	if strings.HasPrefix(name, "Type_") {
+		return ".unknown"
+	}
+	return "." + strings.ToLower(name)
+}
+
+// unityGameResourceSuffixes 是独立 Unity 对象使用的游戏资源扩展名
+// unityGameResourceSuffixes lists game resource extensions used by standalone Unity objects
+var unityGameResourceSuffixes = []string{".tex", ".mmesh", ".mesh", ".anm", ".partsatlas", ".partsassets"}
+
+// isUnityGameResourceSuffix 判断扩展名是否需要保留在游戏加载名中
+// isUnityGameResourceSuffix reports whether an extension belongs to the game load name
+func isUnityGameResourceSuffix(ext string) bool {
+	return slices.Contains(unityGameResourceSuffixes, strings.ToLower(ext))
+}
+
+// unityObjectTypeSuffixes 列出不属于游戏资源名的类型提示
+// unityObjectTypeSuffixes lists type hints that are separate from the game resource name
+var unityObjectTypeSuffixes = []string{
+	".texture2d", ".sprite", ".spriteatlas", ".animationclip", ".gameobject", ".transform",
+	".material", ".meshrenderer", ".meshfilter", ".shader", ".audioclip", ".cubemap",
+	".animatorcontroller", ".animatoroverridecontroller", ".animator", ".monobehaviour",
+	".monoscript", ".font", ".unknown",
+}
+
+// isUnityObjectTypeSuffix 判断小写扩展名是否为工具添加的类型提示
+// isUnityObjectTypeSuffix reports whether a lowercase extension is a tool-generated type hint
+func isUnityObjectTypeSuffix(ext string) bool {
+	return slices.Contains(unityObjectTypeSuffixes, ext)
+}
+
+// NativeUnityObjectSuffixes 返回独立对象转换器接受的文件后缀
+// NativeUnityObjectSuffixes returns the filename suffixes accepted by the standalone object converter
+func NativeUnityObjectSuffixes() []string {
+	return slices.Concat([]string{NativeUnityObjectExtension}, unityGameResourceSuffixes, unityObjectTypeSuffixes)
+}
+
+// NativeUnityMediaBasePath 移除媒体对象的文件后缀，保留名称中的其他点号
+// NativeUnityMediaBasePath removes the media object suffix and preserves other dots in the name
+func NativeUnityMediaBasePath(path string) string {
+	ext := filepath.Ext(path)
+	base := strings.TrimSuffix(path, ext)
+	if strings.EqualFold(ext, NativeUnityObjectExtension) && isUnityObjectTypeSuffix(strings.ToLower(filepath.Ext(base))) {
+		return strings.TrimSuffix(base, filepath.Ext(base))
+	}
+	return base
+}
 
 // NativeUnityObjectJSONFormat 是可编辑自描述 Unity 对象 JSON 的格式标识
 // NativeUnityObjectJSONFormat is the format marker for editable self-describing Unity object JSON
@@ -26,7 +83,7 @@ type RawUnityObjectEnvelope struct {
 	ReadOnly           bool                      `json:"readOnly,omitempty"`           // TypeTree 值是否仅供查看 / Whether the TypeTree value is read-only
 	SchemaBase64       string                    `json:"schemaBase64,omitempty"`       // 不含正文的独立对象头与完整 TypeTree / Standalone object header and complete TypeTree without payload data
 	ResourceDataBase64 string                    `json:"resourceDataBase64,omitempty"` // AudioClip 内联音频载荷 / Inline AudioClip payload data
-	TypeTree           *RawUnityTypeTreeEnvelope `json:"typeTree,omitempty"`           // TypeTree 解码值视图 / Decoded TypeTree value view
+	TypeTree           *RawUnityTypeTreeEnvelope `json:"typeTree"`                     // TypeTree 解码值视图 / Decoded TypeTree value view
 }
 
 // RawUnityObjectService 提供 MSKCESO1 Unity 对象与 JSON 封套之间的转换服务 / RawUnityObjectService converts MSKCESO1 Unity objects and JSON envelopes
@@ -35,24 +92,15 @@ type RawUnityObjectService struct{}
 // IsKCESRawUnityBytesFile 判断路径是否为带 MSKCESO1 头的 KCES Unity 对象文件
 // IsKCESRawUnityBytesFile reports whether a path is a KCES Unity object file with an MSKCESO1 header
 func IsKCESRawUnityBytesFile(path string) bool {
-	if strings.HasSuffix(strings.ToLower(path), ".json") {
-		return false
-	}
-	if _, _, ok := inferRawUnityObjectKind(path); !ok {
-		return false
-	}
-	data, err := os.ReadFile(path)
-	if err != nil {
-		return false
-	}
-	_, err = aba.ReadNativeUnityObject(data)
+	_, err := readNativeUnityObjectFileHeader(path)
 	return err == nil
 }
 
-// IsKCESRawUnityBytesJSONFile 判断路径是否为受支持的 KCES 原始 Unity 对象 JSON 文件
-// IsKCESRawUnityBytesJSONFile reports whether a path is a supported KCES raw Unity object JSON file
+// IsKCESRawUnityBytesJSONFile 判断路径是否为 MSKCESO1 对象的 JSON 封套
+// IsKCESRawUnityBytesJSONFile reports whether a path names a JSON envelope for an MSKCESO1 object
 func IsKCESRawUnityBytesJSONFile(path string) bool {
-	if !strings.HasSuffix(strings.ToLower(path), ".json") {
+	lower := strings.ToLower(path)
+	if !strings.HasSuffix(lower, ".json") || strings.HasSuffix(lower, ".bytes.json") {
 		return false
 	}
 	data, err := os.ReadFile(path)
@@ -68,8 +116,8 @@ func IsKCESRawUnityBytesJSONFile(path string) bool {
 	return header.Format == NativeUnityObjectJSONFormat
 }
 
-// ConvertRawUnityObjectToJson 将 KCES 原始 Unity 对象字节转换为可编辑 JSON 封套
-// ConvertRawUnityObjectToJson converts KCES raw Unity object bytes into an editable JSON envelope
+// ConvertRawUnityObjectToJson 将 MSKCESO1 对象转换为 JSON 封套
+// ConvertRawUnityObjectToJson converts an MSKCESO1 object into a JSON envelope
 func (s *RawUnityObjectService) ConvertRawUnityObjectToJson(ctx context.Context, inputPath string, outputPath string, maxOutputBytes int64) error {
 	if ctx != nil {
 		if err := ctx.Err(); err != nil {
@@ -92,8 +140,8 @@ func (s *RawUnityObjectService) ConvertRawUnityObjectToJson(ctx context.Context,
 	return budget.WriteFile(outputPath, data)
 }
 
-// ConvertJsonToRawUnityObject 将可编辑 JSON 封套转换回 KCES 原始 Unity 对象字节
-// ConvertJsonToRawUnityObject converts an editable JSON envelope back into KCES raw Unity object bytes
+// ConvertJsonToRawUnityObject 将编辑 JSON 封套转换回 MSKCESO1 对象
+// ConvertJsonToRawUnityObject converts an editing JSON envelope back into an MSKCESO1 object
 func (s *RawUnityObjectService) ConvertJsonToRawUnityObject(ctx context.Context, inputPath string, outputPath string, maxOutputBytes int64) error {
 	if ctx != nil {
 		if err := ctx.Err(); err != nil {
@@ -104,14 +152,8 @@ func (s *RawUnityObjectService) ConvertJsonToRawUnityObject(ctx context.Context,
 	if err != nil {
 		return fmt.Errorf("read %q: %w", inputPath, err)
 	}
-	var formatHeader struct {
-		Format string `json:"format"`
-	}
-	if err := json.Unmarshal(trimJSONUTF8BOM(data), &formatHeader); err != nil {
-		return fmt.Errorf("parse KCES raw Unity object json header: %w", err)
-	}
-	if formatHeader.Format != NativeUnityObjectJSONFormat {
-		return fmt.Errorf("unsupported KCES Unity object JSON format %q; use %q", formatHeader.Format, NativeUnityObjectJSONFormat)
+	if strings.HasSuffix(strings.ToLower(inputPath), ".bytes.json") || strings.EqualFold(filepath.Ext(outputPath), ".bytes") {
+		return fmt.Errorf("invalid standalone Unity object path %q or %q", inputPath, outputPath)
 	}
 	_, nativeData, err := decodeNativeUnityObjectEditingJSON(data)
 	if err != nil {
@@ -172,21 +214,37 @@ func (b *rawUnityConversionBudget) WriteFile(path string, data []byte) error {
 	return nil
 }
 
-// decodeNativeUnityObjectEditingJSON 解码自描述 Unity 对象 JSON，并按内嵌 TypeTree 重编码修改后的值
-// decodeNativeUnityObjectEditingJSON decodes self-describing Unity object JSON and re-encodes its modified value using the embedded TypeTree
-func decodeNativeUnityObjectEditingJSON(data []byte) (*RawUnityObjectEnvelope, []byte, error) {
+// parseNativeUnityObjectJSON 校验独立对象和内嵌 TypeTree 的格式标识与类型
+// parseNativeUnityObjectJSON validates the format markers and class of the object and its embedded TypeTree
+func parseNativeUnityObjectJSON(data []byte) (*RawUnityObjectEnvelope, error) {
 	var envelope RawUnityObjectEnvelope
 	if err := decodeStrictJSON(data, &envelope, "KCES native Unity object JSON"); err != nil {
-		return nil, nil, err
+		return nil, err
 	}
 	if envelope.Format != NativeUnityObjectJSONFormat {
-		return nil, nil, fmt.Errorf("unsupported native Unity object JSON format %q", envelope.Format)
+		return nil, fmt.Errorf("unsupported native Unity object JSON format %q", envelope.Format)
+	}
+	if envelope.TypeTree == nil || envelope.TypeTree.Value == nil {
+		return nil, fmt.Errorf("native Unity object JSON has no TypeTree value")
+	}
+	if envelope.ClassID <= 0 || envelope.TypeTree.Format != RawUnityTypeTreeFormat || envelope.TypeTree.ClassID != envelope.ClassID {
+		return nil, fmt.Errorf("native Unity object TypeTree header does not match ClassID %d", envelope.ClassID)
+	}
+	if !envelope.ReadOnly && envelope.SchemaBase64 == "" {
+		return nil, fmt.Errorf("native Unity object JSON has no schemaBase64")
+	}
+	return &envelope, nil
+}
+
+// decodeNativeUnityObjectEditingJSON 解码独立 Unity 对象 JSON 并按内嵌 TypeTree 重编码修改后的值
+// decodeNativeUnityObjectEditingJSON decodes standalone Unity object JSON and re-encodes modified values using the embedded TypeTree
+func decodeNativeUnityObjectEditingJSON(data []byte) (*RawUnityObjectEnvelope, []byte, error) {
+	envelope, err := parseNativeUnityObjectJSON(data)
+	if err != nil {
+		return nil, nil, err
 	}
 	if envelope.ReadOnly || !isEditableNativeUnityClassID(envelope.ClassID) {
 		return nil, nil, fmt.Errorf("ClassID %d TypeTree JSON is read-only", envelope.ClassID)
-	}
-	if envelope.SchemaBase64 == "" {
-		return nil, nil, fmt.Errorf("native Unity object JSON has no schemaBase64")
 	}
 	schemaData, err := base64.StdEncoding.DecodeString(envelope.SchemaBase64)
 	if err != nil {
@@ -198,12 +256,6 @@ func decodeNativeUnityObjectEditingJSON(data []byte) (*RawUnityObjectEnvelope, [
 	}
 	if object.ClassID != envelope.ClassID {
 		return nil, nil, fmt.Errorf("JSON ClassID %d does not match embedded schema ClassID %d", envelope.ClassID, object.ClassID)
-	}
-	if envelope.TypeTree == nil || envelope.TypeTree.Value == nil {
-		return nil, nil, fmt.Errorf("native Unity object JSON has no TypeTree value")
-	}
-	if envelope.TypeTree.Format != RawUnityTypeTreeFormat || envelope.TypeTree.ClassID != envelope.ClassID {
-		return nil, nil, fmt.Errorf("native Unity object TypeTree header does not match ClassID %d", envelope.ClassID)
 	}
 	root, err := editableTypeTreeValueFromJSON(envelope.TypeTree.Value)
 	if err != nil {
@@ -229,7 +281,7 @@ func decodeNativeUnityObjectEditingJSON(data []byte) (*RawUnityObjectEnvelope, [
 	if err != nil {
 		return nil, nil, err
 	}
-	return &envelope, nativeData, nil
+	return envelope, nativeData, nil
 }
 
 // isEditableNativeUnityClassID 判断指定 ClassID 是否属于已承诺可修改并重编码的原生对象类型
@@ -250,73 +302,75 @@ func isEditableNativeUnityClassID(classID int32) bool {
 	}
 }
 
-// ReadRawUnityObjectFile 读取原始 Unity 对象字节文件并构建 JSON 封套
-// ReadRawUnityObjectFile reads a raw Unity object byte file and builds its JSON envelope
+// ReadRawUnityObjectFile 从 MSKCESO1 文件头读取类型并根据内嵌 TypeTree 构建 JSON 封套
+// ReadRawUnityObjectFile reads the class from the MSKCESO1 header and builds a JSON envelope from the embedded TypeTree
 func (s *RawUnityObjectService) ReadRawUnityObjectFile(path string) (*RawUnityObjectEnvelope, error) {
-	kind, classID, ok := inferRawUnityObjectKind(path)
-	if !ok {
-		return nil, fmt.Errorf("not a supported KCES raw Unity .bytes path: %s", path)
-	}
-	data, err := os.ReadFile(path)
+	data, err := readNativeUnityObjectData(path)
 	if err != nil {
 		return nil, fmt.Errorf("read %q: %w", path, err)
 	}
-	if len(data) == 0 {
-		return nil, fmt.Errorf("raw Unity object %q is empty", path)
+	object, err := aba.ReadNativeUnityObject(data)
+	if err != nil {
+		return nil, fmt.Errorf("read MSKCESO1 Unity object %q: %w", path, err)
 	}
-	if object, nativeErr := aba.ReadNativeUnityObject(data); nativeErr == nil {
-		if object.ClassID != classID {
-			return nil, fmt.Errorf("native Unity object %q contains ClassID %d but its path requires ClassID %d", path, object.ClassID, classID)
+	kind, ok := unityRawKindForClassID(object.ClassID)
+	if !ok {
+		return nil, fmt.Errorf("unsupported Unity ClassID %d in %q", object.ClassID, path)
+	}
+	classID := object.ClassID
+	if dirKind, ok := unityRawKindForPackPath(path); ok && isNativeUnityObjectPackPath(path, dirKind) {
+		if expected, ok := unityRawClassIDForKind(dirKind); ok && expected != classID {
+			return nil, fmt.Errorf("native Unity object %q contains ClassID %d but its path requires ClassID %d", path, classID, expected)
 		}
-		root, _, err := object.DecodeValueAndTrailingData()
-		if err != nil {
-			return nil, fmt.Errorf("decode native Unity object %q: %w", path, err)
-		}
-		name := inferRawUnityObjectName(path)
-		if fieldName, ok := root.Field("m_Name").String(); ok && fieldName != "" {
-			name = fieldName
-		}
-		readOnly := !isEditableNativeUnityClassID(classID)
-		typeTreeValue := typeTreeJSONValue(root)
-		var schemaBase64 string
-		var resourceDataBase64 string
-		if !readOnly {
-			typeTreeValue = editableTypeTreeJSONValue(root)
-			schemaObject := *object
-			schemaObject.Data = nil
-			schema, err := aba.EncodeNativeUnityObject(&schemaObject)
-			if err != nil {
-				return nil, fmt.Errorf("encode native Unity object schema: %w", err)
-			}
-			schemaBase64 = base64.StdEncoding.EncodeToString(schema)
-			if classID == aba.ClassIDAudioClip {
-				resourceData, err := object.AudioData()
-				if err != nil {
-					return nil, fmt.Errorf("read native AudioClip payload: %w", err)
-				}
-				resourceDataBase64 = base64.StdEncoding.EncodeToString(resourceData)
-			}
-		}
-		return &RawUnityObjectEnvelope{
-			Format:             NativeUnityObjectJSONFormat,
-			ClassID:            classID,
-			TypeName:           unityClassName(classID),
-			Kind:               kind,
-			Name:               name,
-			ReadOnly:           readOnly,
-			SchemaBase64:       schemaBase64,
-			ResourceDataBase64: resourceDataBase64,
-			TypeTree: &RawUnityTypeTreeEnvelope{
-				Format:   RawUnityTypeTreeFormat,
-				ClassID:  classID,
-				TypeName: unityClassName(classID),
-				Name:     name,
-				Value:    typeTreeValue,
-			},
-		}, nil
+	}
+	root, _, err := object.DecodeValueAndTrailingData()
+	if err != nil {
+		return nil, fmt.Errorf("decode native Unity object %q: %w", path, err)
+	}
+	name := inferAssetNameForPack(path)
+	if fieldName, ok := root.Field("m_Name").String(); ok && fieldName != "" {
+		name = fieldName
+	}
+	readOnly := !isEditableNativeUnityClassID(classID)
+	var typeTreeValue *TypeTreeJSONValue
+	var schemaBase64 string
+	var resourceDataBase64 string
+	if readOnly {
+		typeTreeValue = typeTreeJSONValue(root)
 	} else {
-		return nil, fmt.Errorf("read MSKCESO1 Unity object %q: %w", path, nativeErr)
+		typeTreeValue = editableTypeTreeJSONValue(root)
+		schemaObject := *object
+		schemaObject.Data = nil
+		schema, err := aba.EncodeNativeUnityObject(&schemaObject)
+		if err != nil {
+			return nil, fmt.Errorf("encode native Unity object schema: %w", err)
+		}
+		schemaBase64 = base64.StdEncoding.EncodeToString(schema)
+		if classID == aba.ClassIDAudioClip {
+			resourceData, err := object.AudioData()
+			if err != nil {
+				return nil, fmt.Errorf("read native AudioClip payload: %w", err)
+			}
+			resourceDataBase64 = base64.StdEncoding.EncodeToString(resourceData)
+		}
 	}
+	return &RawUnityObjectEnvelope{
+		Format:             NativeUnityObjectJSONFormat,
+		ClassID:            classID,
+		TypeName:           unityClassName(classID),
+		Kind:               kind,
+		Name:               name,
+		ReadOnly:           readOnly,
+		SchemaBase64:       schemaBase64,
+		ResourceDataBase64: resourceDataBase64,
+		TypeTree: &RawUnityTypeTreeEnvelope{
+			Format:   RawUnityTypeTreeFormat,
+			ClassID:  classID,
+			TypeName: unityClassName(classID),
+			Name:     name,
+			Value:    typeTreeValue,
+		},
+	}, nil
 }
 
 // setEditableAudioResourceData 将 AudioClip 资源描述改为确定长度的内联载荷
@@ -352,86 +406,6 @@ func firstEditableTypeTreeField(parent *aba.TypeTreeValue, names ...string) *aba
 		}
 	}
 	return nil
-}
-
-// inferRawUnityObjectKind 根据路径后缀推断原始 Unity 对象种类和 ClassID
-// inferRawUnityObjectKind infers a raw Unity object kind and ClassID from the path suffix
-func inferRawUnityObjectKind(path string) (string, int32, bool) {
-	lowerName := strings.ToLower(filepath.Base(path))
-	if strings.HasSuffix(lowerName, ".json") {
-		lowerName = strings.TrimSuffix(lowerName, ".json")
-	}
-	if kind, ok := unityRawKindForPackPath(path); ok && isNativeUnityObjectPackPath(path, kind) {
-		classID, classOK := unityRawClassIDForKind(kind)
-		return kind, classID, classOK
-	}
-	if !strings.HasSuffix(lowerName, ".bytes") {
-		return "", 0, false
-	}
-
-	for _, candidate := range []struct {
-		suffix string
-		kind   string
-	}{
-		{".texture2d.bytes", "rawtexture2d"},
-		{".texture.bytes", "rawtexture2d"},
-		{".tex.bytes", "rawtexture2d"},
-		{".sprite.bytes", "sprite"},
-		{".mmesh.bytes", "mesh"},
-		{".partsatlas.bytes", "spriteatlas"},
-		{".partsassets.bytes", "spriteatlas"},
-		{".anm.bytes", "animationclip"},
-		{".monoscript.bytes", "monoscript"},
-		{".monobehaviour.bytes", "monobehaviour"},
-		{".material.bytes", "material"},
-		{".shader.bytes", "shader"},
-		{".audioclip.bytes", "audioclip"},
-		{".font.bytes", "font"},
-	} {
-		if strings.HasSuffix(lowerName, candidate.suffix) {
-			classID, ok := unityRawClassIDForKind(candidate.kind)
-			return candidate.kind, classID, ok
-		}
-	}
-
-	kind, ok := unityRawKindForPackPath(path)
-	if !ok {
-		return "", 0, false
-	}
-	classID, ok := unityRawClassIDForKind(kind)
-	return kind, classID, ok
-}
-
-// inferRawUnityObjectName 从原生文件路径推断对象名称
-// inferRawUnityObjectName infers the internal object name from object data, the load name, or the file name
-func inferRawUnityObjectName(path string) string {
-	if kind, ok := unityRawKindForPackPath(path); ok && isNativeUnityObjectPackPath(path, kind) {
-		return inferAssetNameForPack(path)
-	}
-	name := filepath.Base(path)
-	lower := strings.ToLower(name)
-	for _, suffix := range []string{
-		".texture2d.bytes",
-		".texture.bytes",
-		".tex.bytes",
-		".sprite.bytes",
-		".mmesh.bytes",
-		".partsatlas.bytes",
-		".partsassets.bytes",
-		".anm.bytes",
-		".monoscript.bytes",
-		".monobehaviour.bytes",
-		".material.bytes",
-		".shader.bytes",
-		".audioclip.bytes",
-		".font.bytes",
-		".bytes",
-	} {
-		if strings.HasSuffix(lower, suffix) {
-			return name[:len(name)-len(suffix)]
-		}
-	}
-	return strings.TrimSuffix(name, filepath.Ext(name))
 }
 
 // unityClassName 返回已知 Unity ClassID 对应的类型名称

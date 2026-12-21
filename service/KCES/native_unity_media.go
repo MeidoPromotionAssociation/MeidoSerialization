@@ -69,7 +69,7 @@ func (s *NativeUnityMediaService) ConvertTexture2DToImage(ctx context.Context, i
 			return err
 		}
 	}
-	data, err := os.ReadFile(inputPath)
+	data, err := readNativeUnityObjectData(inputPath)
 	if err != nil {
 		return fmt.Errorf("read %q: %w", inputPath, err)
 	}
@@ -121,6 +121,9 @@ func (s *NativeUnityMediaService) ConvertImageToTexture2DWithOptions(ctx context
 		if err := ctx.Err(); err != nil {
 			return err
 		}
+	}
+	if strings.EqualFold(filepath.Ext(outputPath), ".bytes") {
+		return fmt.Errorf("invalid Texture2D output name %q", outputPath)
 	}
 	data, err := os.ReadFile(inputPath)
 	if err != nil {
@@ -218,7 +221,7 @@ func (s *NativeUnityMediaService) ExtractAudioClip(ctx context.Context, inputPat
 			return err
 		}
 	}
-	data, err := os.ReadFile(inputPath)
+	data, err := readNativeUnityObjectData(inputPath)
 	if err != nil {
 		return fmt.Errorf("read %q: %w", inputPath, err)
 	}
@@ -241,7 +244,7 @@ func (s *NativeUnityMediaService) DetectAudioClipExtension(ctx context.Context, 
 			return "", err
 		}
 	}
-	data, err := os.ReadFile(inputPath)
+	data, err := readNativeUnityObjectData(inputPath)
 	if err != nil {
 		return "", fmt.Errorf("read %q: %w", inputPath, err)
 	}
@@ -302,9 +305,21 @@ func isKCESNativeUnityClassFile(path string, classID int32) bool {
 	return err == nil && header.ClassID == classID
 }
 
+// readNativeUnityObjectData 读取独立 Unity 对象输入文件的完整数据
+// readNativeUnityObjectData reads the complete contents of a standalone Unity object input
+func readNativeUnityObjectData(path string) ([]byte, error) {
+	if ext := filepath.Ext(path); strings.EqualFold(ext, ".bytes") || strings.EqualFold(ext, ".json") {
+		return nil, fmt.Errorf("invalid standalone Unity object name %q", path)
+	}
+	return os.ReadFile(path)
+}
+
 // readNativeUnityObjectFileHeader 只读取独立 Unity 对象的头和 TypeTree
 // readNativeUnityObjectFileHeader reads only the header and TypeTree of a standalone Unity object
 func readNativeUnityObjectFileHeader(path string) (*aba.NativeUnityObjectHeader, error) {
+	if ext := filepath.Ext(path); strings.EqualFold(ext, ".bytes") || strings.EqualFold(ext, ".json") {
+		return nil, fmt.Errorf("invalid standalone Unity object name %q", path)
+	}
 	file, err := os.Open(path)
 	if err != nil {
 		return nil, err

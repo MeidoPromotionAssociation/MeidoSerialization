@@ -76,7 +76,7 @@ MeidoSerialization.exe convert2mod .\body.menu.json
 | `body.mmesh`           | `convert2gltf`      | `body.glb`                                                        |
 | `dress.model`          | `convert2gltf`      | `dress.glb` with the skeleton, skin, and morphs from its `.mmesh` |
 | `dress.glb`            | `gltf2model`        | `dress.model` and `dress.mmesh`                                   |
-| `voice.audioclip`      | `convert2audio`     | `voice.ogg`, `.wav`, or `.fsb` according to its signature         |
+| `voice.audioclip.mskces`      | `convert2audio`     | `voice.ogg`, `.wav`, or `.fsb` according to its signature         |
 | `table.nei`            | `convert2csv`       | `table.csv`                                                       |
 | `table.csv`            | `convert2nei`       | `table.nei`                                                       |
 | `example.arc`          | `unpackArc`         | `example.arc_unpacked\`                                           |
@@ -162,7 +162,7 @@ MeidoSerialization.exe convert2json .\Texture2D\body.tex
 MeidoSerialization.exe convert2mod .\Texture2D\body.tex.json
 ```
 
-`convert2json` does not convert `.tex`; use `convert2image`. It also does not unpack `.aba`; use `unpackAba`. The
+Use `convert2image` for COM3D2 TEX images and `unpackAba` for `.aba` archives. The
 generic `convert` unpacks `.arc` files as well, but `unpackArc` processes them concurrently and is faster for a large
 batch.
 
@@ -181,7 +181,7 @@ MeidoSerialization.exe convert2image .\Texture2D\body.tex --format png
 MeidoSerialization.exe convert2image .\Texture2D\body.tex --format dds
 
 # Native KCES Sprite -> PNG only
-MeidoSerialization.exe convert2image .\Sprite\icon.sprite --format png
+MeidoSerialization.exe convert2image .\Sprite\icon.tex --format png
 
 # Image -> COM3D2 TEX, preserving PNG payload by default
 MeidoSerialization.exe convert2tex .\texture.png
@@ -203,10 +203,10 @@ MeidoSerialization.exe convert2texture2d .\my_texture.png --compress
 the [TEX 1011 FAQ](../README.md#about-version-1011-of-the-tex-file). `--forcePng=false` can be used explicitly;
 `--compress` takes precedence.
 
-A `.tex` file holds either a COM3D2 TEX or a native KCES Texture2D, and both are recognized by content. The two
-writers stay separate: `convert2tex` always emits COM3D2 TEX and `convert2texture2d` always rebuilds a native KCES
-Texture2D. The generic `convert` command resolves the ambiguity by writing the image back in the format of the
-same-named sibling it is about to overwrite, and falls back to COM3D2 TEX when there is none.
+For image export, the CLI distinguishes COM3D2 TEX, KCES Texture2D and KCES Sprite files with the `.tex` extension by content.
+`convert2tex` writes COM3D2 TEX and `convert2texture2d` rebuilds KCES Texture2D. For PNG or JPEG input, `convert`
+updates matching Texture2D files and defaults to COM3D2 TEX when no matching file exists. It skips Sprite previews
+to protect the original Sprite. To change a Sprite's appearance, edit the Texture2D it references.
 
 `--mipmap` controls the mip chain of the rebuilt texture. `auto` is the default and probes the level count declared
 by the file being overwritten, `none` forces a single level, and `full` generates the chain down to 1x1. Anything
@@ -226,16 +226,16 @@ command. Unpacking splits the three Unity objects into separate files:
 
 | File                          | Unity object            | Contents                                                         |
 |-------------------------------|-------------------------|------------------------------------------------------------------|
-| `Sprite\icon.sprite`          | Sprite (213)            | rect, pivot, border, render-data key, render mesh, physics shape |
+| `Sprite\icon.tex`          | Sprite (213)            | rect, pivot, border, render-data key, render mesh, physics shape |
 | `SpriteAtlas\pack.partsatlas` | SpriteAtlas (687078895) | `m_RenderDataMap`, the position of every sprite inside the atlas |
-| `Texture2D\sactx-*.texture2d` | Texture2D (28)          | the pixels                                                       |
+| `Texture2D\sactx-*.texture2d.mskces` | Texture2D (28)          | the pixels                                                       |
 
-To change how a Sprite looks, edit the Texture2D it resolves to and repack. The `.sprite` and `.partsatlas` files
+To change how a Sprite looks, edit the Texture2D it resolves to and repack. The `Sprite/*.tex` and `.partsatlas` files
 are copied through byte for byte, so the sprite metadata and the atlas mapping survive unchanged:
 
 ```powershell
 MeidoSerialization.exe unpackAba .\my_mod.aba -o .\aba_files
-MeidoSerialization.exe convert2image .\aba_files\Texture2D\sactx-0-512x512-BC7-pack.partsatlas-05ad4a72.texture2d
+MeidoSerialization.exe convert2image .\aba_files\Texture2D\sactx-0-512x512-BC7-pack.partsatlas-05ad4a72.texture2d.mskces
 # edit the PNG in place, keeping both the file name and the pixel dimensions
 MeidoSerialization.exe convert2texture2d .\aba_files\Texture2D\sactx-0-512x512-BC7-pack.partsatlas-05ad4a72.png
 MeidoSerialization.exe packAba .\aba_files -o my_mod
@@ -244,7 +244,7 @@ MeidoSerialization.exe packAba .\aba_files -o my_mod
 Four constraints apply:
 
 - **Keep the file name.** PathIDs are hashed from the canonical file path, so the PPtr from the atlas to its
-  texture resolves by name alone. `convert2texture2d` overwrites an existing `.tex` or `.texture2d` with the same
+  texture resolves by name alone. `convert2texture2d` overwrites an existing `.tex` or `.texture2d.mskces` with the same
   base name for exactly this reason; creating a differently named file breaks the reference.
 - **Keep the pixel dimensions.** Every `textureRect` in the atlas is stored in absolute pixels, so resizing the
   texture misplaces every sprite packed into it.
@@ -278,13 +278,13 @@ MeidoSerialization.exe gltf2model .\dress.glb -o .\out
 # Standalone Mesh or AnimationClip -> binary glTF 2.0 (default)
 # A .mmesh carries geometry alone; convert the .model above whenever one references this mesh
 MeidoSerialization.exe convert2gltf .\Mesh\body.mmesh
-MeidoSerialization.exe convert2gltf .\dance.animationclip.bytes
+MeidoSerialization.exe convert2gltf .\dance.anm
 
 # JSON glTF with an embedded data URI
 MeidoSerialization.exe convert2gltf .\Mesh\body.mmesh --format gltf
 
 # Extract inline encoded AudioClip data without transcoding
-MeidoSerialization.exe convert2audio .\AudioClip\voice.audioclip
+MeidoSerialization.exe convert2audio .\AudioClip\voice.audioclip.mskces
 
 # Batch-export all matching objects below a directory
 MeidoSerialization.exe convert2gltf .\unpacked
@@ -470,6 +470,10 @@ can be detected but not decrypted.
 To view one, use `listCt` or `inspectKcesCatalog`; to edit one, use the `convert` command, which round-trips a
 `.ct` through an editable `.ct.json` envelope.
 
+**Version 2.6.0 changed how `unpackAba` names [standalone Unity objects](native-unity-object.md#english).**
+Use `--type mskces` for `MSKCESO1` files, including `Mesh/body.mmesh` and `Material/body.material.mskces`.
+Use `--type mskces.json` for their editing JSON. Game files such as `TextAsset/dress.model` keep their names.
+
 ### KCES MOD editing workflow
 
 `packAba` builds the packing manifest automatically from the directory contents, and `genCt` rebuilds the catalog
@@ -536,7 +540,7 @@ MeidoSerialization.exe determine --strict --type preset .\presets
 ```
 
 Common filters include COM3D2 types (`menu`, `mate`, `pmat`, `col`, `phy`, `psk`, `anm`, `model`, `preset`,
-`tex`, `nei`, `arc`, `bytes`), generic types (`image`, `csv`), and KCES types such as `menuassets`,
+`tex`, `nei`, `arc`, `bytes`), generic types (`image`, `csv`), and KCES types such as `mskces`, `menuassets`,
 `materialassets`, `pmatassets`, `dbconf`, `dbcol`, `db2conf`, `dsbconf`, `dsb2conf`, `dslconf`, `dsl2conf`,
 `dslcol`, `ikcol`, `ikcol.bytes`, `limbcol`, `hitcheck`, `undressdat`, `undresspdat`, `nson`, `ct`, `aba`,
 `bridge_session`, `brd`, `enm`, `sad`, `system`, `paths`, `maid_collider`, and the CRC3D3 type `neimp`.
@@ -869,7 +873,7 @@ notepad .\body.menu.json
 | `body.mmesh`           | `convert2gltf`      | `body.glb`                                      |
 | `dress.model`          | `convert2gltf`      | 含其 `.mmesh` 骨架、蒙皮与 morph 的 `dress.glb` |
 | `dress.glb`            | `gltf2model`        | `dress.model` 与 `dress.mmesh`                  |
-| `voice.audioclip`      | `convert2audio`     | 根据数据签名输出 `voice.ogg`、`.wav` 或 `.fsb`  |
+| `voice.audioclip.mskces`      | `convert2audio`     | 根据数据签名输出 `voice.ogg`、`.wav` 或 `.fsb`  |
 | `table.nei`            | `convert2csv`       | `table.csv`                                     |
 | `table.csv`            | `convert2nei`       | `table.nei`                                     |
 | `example.arc`          | `unpackArc`         | `example.arc_unpacked\`                         |
@@ -948,7 +952,7 @@ notepad .\body.menu.json
 .\MeidoSerialization.exe convert2mod .\Texture2D\body.tex.json
 ~~~
 
-`convert2json` 不负责 `.tex`，请使用 `convert2image`；也不会解包 `.aba`，请使用
+COM3D2 TEX 图片请使用 `convert2image`，解包 `.aba` 请使用
 `unpackAba`。泛用 `convert` 同样会解包 `.arc`，但 `unpackArc` 会并发处理，批量较大时更快。
 
 ### 图片与 COM3D2 TEX
@@ -966,7 +970,7 @@ notepad .\body.menu.json
 .\MeidoSerialization.exe convert2image .\Texture2D\body.tex --format dds
 
 # KCES 原生 Sprite 目前只输出 PNG
-.\MeidoSerialization.exe convert2image .\Sprite\icon.sprite --format png
+.\MeidoSerialization.exe convert2image .\Sprite\icon.tex --format png
 
 # 图片 -> COM3D2 TEX；默认保留 PNG 数据
 .\MeidoSerialization.exe convert2tex .\texture.png
@@ -988,9 +992,9 @@ notepad .\body.menu.json
 1011。详情见 [TEX 1011 常见问题](../README.md#关于-1011-版本的-tex)。也可以显式使用 `--forcePng=false`；`--compress`
 的优先级更高。
 
-`.tex` 既可能是 COM3D2 的 TEX，也可能是 KCES 的原生 Texture2D，两者都按内容识别。写出方向保持分开：`convert2tex`
-总是写出 COM3D2 TEX，`convert2texture2d` 总是重建 KCES 原生 Texture2D。泛用 `convert` 命令则通过「回写成即将被覆盖的
-同名文件原本的格式」来消除这种二义性，没有同名文件时回落到 COM3D2 TEX。
+导出图片时，CLI 按 `.tex` 文件的内容区分 COM3D2 的 TEX、KCES 的 Texture2D 和 Sprite。`convert2tex` 写出 COM3D2 TEX，
+`convert2texture2d` 重建 KCES Texture2D。对 PNG 或 JPEG 执行 `convert` 时，命令会回写同名的 Texture2D，
+没有同名文件时默认生成 COM3D2 TEX。`convert` 会跳过 Sprite 预览图，避免覆盖原对象。要修改 Sprite 的外观，请编辑它引用的 Texture2D。
 
 `--mipmap` 控制重建后贴图的 mip 链。默认值 `auto` 探测即将被覆盖的那个文件声明的层数，`none` 强制单层，`full`
 生成直到 1×1 的完整链。`auto` 探测不到的一律按单层处理，包括目标不存在、目标读不出来和目标解析失败三种情况。mip
@@ -1006,15 +1010,15 @@ Sprite 对象本身不存像素，因此 `convert2image` 对 Sprite 是单向的
 
 | 文件                          | Unity 对象               | 内容                                                |
 |-------------------------------|--------------------------|-----------------------------------------------------|
-| `Sprite\icon.sprite`          | Sprite（213）            | rect、pivot、border、渲染数据键、渲染网格、碰撞形状 |
+| `Sprite\icon.tex`          | Sprite（213）            | rect、pivot、border、渲染数据键、渲染网格、碰撞形状 |
 | `SpriteAtlas\pack.partsatlas` | SpriteAtlas（687078895） | `m_RenderDataMap`，即每个 sprite 在图集中的位置     |
-| `Texture2D\sactx-*.texture2d` | Texture2D（28）          | 像素                                                |
+| `Texture2D\sactx-*.texture2d.mskces` | Texture2D（28）          | 像素                                                |
 
-要改变 Sprite 的外观，请修改它所指向的 Texture2D 后重新打包。`.sprite` 与 `.partsatlas` 会按字节原样透传，因此 sprite 元数据和图集映射不会有任何改变：
+要改变 Sprite 的外观，请修改它所指向的 Texture2D 后重新打包。`Sprite/*.tex` 与 `.partsatlas` 会按字节原样透传，因此 sprite 元数据和图集映射不会有任何改变：
 
 ~~~powershell
 .\MeidoSerialization.exe unpackAba .\my_mod.aba -o .\aba_files
-.\MeidoSerialization.exe convert2image .\aba_files\Texture2D\sactx-0-512x512-BC7-pack.partsatlas-05ad4a72.texture2d
+.\MeidoSerialization.exe convert2image .\aba_files\Texture2D\sactx-0-512x512-BC7-pack.partsatlas-05ad4a72.texture2d.mskces
 # 就地修改 PNG，保持文件名和像素尺寸不变
 .\MeidoSerialization.exe convert2texture2d .\aba_files\Texture2D\sactx-0-512x512-BC7-pack.partsatlas-05ad4a72.png
 .\MeidoSerialization.exe packAba .\aba_files -o my_mod
@@ -1023,7 +1027,7 @@ Sprite 对象本身不存像素，因此 `convert2image` 对 Sprite 是单向的
 有四条限制：
 
 - **不要改文件名。** PathID 由规范文件路径哈希得到，因此图集指向贴图的 PPtr 只认文件名。`convert2texture2d`
-  会覆盖同基名的现有 `.tex` 或 `.texture2d` 正是为此，新建一个不同名的文件会让引用断掉。
+  会覆盖同基名的现有 `.tex` 或 `.texture2d.mskces` 正是为此，新建一个不同名的文件会让引用断掉。
 - **不要改像素尺寸。** 图集里每个 `textureRect` 都是绝对像素坐标，改尺寸会让共用该贴图的所有 sprite 全部错位。
 - **图集贴图是共用的。** 一张图集通常承载几百到上千个 sprite，因此只应修改目标 sprite 所占的那块区域。
 - **压缩会降级，且无法写回 BC7。** `--compress` 写出 DXT1 或 DXT5，画质低于原来的 BC7。`convert2texture2d`
@@ -1049,13 +1053,13 @@ Sprite 对象本身不存像素，因此 `convert2image` 对 Sprite 是单向的
 # 独立 Mesh 或 AnimationClip -> 二进制 glTF 2.0（默认）
 # .mmesh 只包含几何体；只要有上面那样的 .model 引用它，就应该转换 .model
 .\MeidoSerialization.exe convert2gltf .\Mesh\body.mmesh
-.\MeidoSerialization.exe convert2gltf .\dance.animationclip.bytes
+.\MeidoSerialization.exe convert2gltf .\dance.anm
 
 # 输出 JSON glTF，并把数据作为 data URI 内嵌
 .\MeidoSerialization.exe convert2gltf .\Mesh\body.mmesh --format gltf
 
 # 提取 AudioClip 中内嵌的编码音频，不进行转码
-.\MeidoSerialization.exe convert2audio .\AudioClip\voice.audioclip
+.\MeidoSerialization.exe convert2audio .\AudioClip\voice.audioclip.mskces
 
 # 批量导出目录下所有匹配对象
 .\MeidoSerialization.exe convert2gltf .\unpacked
@@ -1241,6 +1245,10 @@ Unity 2022.3.35f1 布局为目标。工具可以识别加密
 `.ct` 是查找表（catalog 与 ExtensionNameList 数据），因此不再解包成目录。查看请使用 `listCt` 或
 `inspectKcesCatalog`；编辑请使用 `convert` 命令，它会在 `.ct` 与可编辑的 `.ct.json` 封套之间往返转换。
 
+**在 2.6.0 中更改了 `unpackAba` 解包[独立 Unity 对象](native-unity-object.md#简体中文)时的命名规则。**
+用 `--type mskces` 筛选 `MSKCESO1` 文件，例如 `Mesh/body.mmesh` 和 `Material/body.material.mskces`。
+用 `--type mskces.json` 筛选对应的编辑 JSON。`TextAsset/dress.model` 等游戏文件保留原名。
+
 ### KCES MOD 编辑流程
 
 `packAba` 会根据目录内容自动构建打包清单，`genCt` 可以为已有的 `.aba` 重建 catalog。要编辑纹理，先把它转换成
@@ -1302,7 +1310,7 @@ JSON。
 ~~~
 
 常见筛选值包括 COM3D2 类型（`menu`、`mate`、`pmat`、`col`、`phy`、`psk`、
-`anm`、`model`、`preset`、`tex`、`nei`、`arc`、`bytes`），通用类型 （`image`、`csv`），以及 KCES 类型，例如 `menuassets`、
+`anm`、`model`、`preset`、`tex`、`nei`、`arc`、`bytes`），通用类型 （`image`、`csv`），以及 KCES 类型，例如 `mskces`、`menuassets`、
 `materialassets`、
 `pmatassets`、`dbconf`、`dbcol`、`db2conf`、`dsbconf`、`dsb2conf`、
 `dslconf`、`dsl2conf`、`dslcol`、`ikcol`、`ikcol.bytes`、`limbcol`、
@@ -1636,7 +1644,7 @@ notepad .\body.menu.json
 | `body.mmesh`           | `convert2gltf`      | `body.glb`                                                |
 | `dress.model`          | `convert2gltf`      | その `.mmesh` の skeleton・skin・morph を含む `dress.glb` |
 | `dress.glb`            | `gltf2model`        | `dress.model` と `dress.mmesh`                            |
-| `voice.audioclip`      | `convert2audio`     | シグネチャに応じて `voice.ogg`、`.wav`、または `.fsb`     |
+| `voice.audioclip.mskces`      | `convert2audio`     | シグネチャに応じて `voice.ogg`、`.wav`、または `.fsb`     |
 | `table.nei`            | `convert2csv`       | `table.csv`                                               |
 | `table.csv`            | `convert2nei`       | `table.nei`                                               |
 | `example.arc`          | `unpackArc`         | `example.arc_unpacked\`                                   |
@@ -1719,7 +1727,7 @@ ImageMagick を起動することはありません。suffix は image に見え
 .\MeidoSerialization.exe convert2mod .\Texture2D\body.tex.json
 ~~~
 
-`convert2json` は `.tex` を変換しません。`convert2image` を使用してください。
+COM3D2 TEX の画像変換には `convert2image` を使用してください。
 `.aba` の展開には `unpackAba` を使用します。汎用 `convert` も `.arc` を展開しますが、`unpackArc` は並列処理するため大量の場合は高速です。
 
 ### 画像と COM3D2 TEX
@@ -1737,7 +1745,7 @@ ImageMagick を起動することはありません。suffix は image に見え
 .\MeidoSerialization.exe convert2image .\Texture2D\body.tex --format dds
 
 # KCES ネイティブ Sprite -> PNG のみ
-.\MeidoSerialization.exe convert2image .\Sprite\icon.sprite --format png
+.\MeidoSerialization.exe convert2image .\Sprite\icon.tex --format png
 
 # 画像 -> COM3D2 TEX（既定では PNG ペイロードを保持）
 .\MeidoSerialization.exe convert2tex .\texture.png
@@ -1759,9 +1767,10 @@ ImageMagick を起動することはありません。suffix は image に見え
 [TEX 1011 FAQ](../README.md#tex-ファイルのバージョン-1011-について)を参照してください。
 `--forcePng=false` も明示的に指定できますが、`--compress` が優先されます。
 
-`.tex` は COM3D2 の TEX である場合と KCES の native Texture2D である場合があり、どちらも内容から識別されます。書き出し側は分かれたままで、`convert2tex`
-は常に COM3D2 TEX を、`convert2texture2d` は常に KCES native Texture2D を生成します。汎用 `convert`
-コマンドは「上書きしようとしている同名ファイル本来の形式で書き戻す」ことでこの曖昧さを解消し、同名ファイルがない場合は COM3D2 TEX にフォールバックします。
+画像の出力時に、CLI は `.tex` の内容から COM3D2 の TEX、KCES の Texture2D、Sprite を判別します。
+`convert2tex` は COM3D2 TEX を書き出し、`convert2texture2d` は KCES の Texture2D を再構築します。
+PNG や JPEG に `convert` を実行すると、同名の Texture2D があれば更新し、同名のファイルがなければ COM3D2 TEX を生成します。
+Sprite の上書きを防ぐため、`convert` はプレビュー画像をスキップします。見た目を変えるには参照先の Texture2D を編集してください。
 
 `--mipmap` は再構築後のテクスチャの mip chain を制御します。既定の `auto` は上書きしようとしているファイルが
 宣言しているレベル数を引き継ぎ、`none` は単一レベルを強制し、`full` は 1×1 までの完全な chain を生成します。`auto`
@@ -1781,16 +1790,16 @@ Sprite オブジェクト自体はピクセルを保持しないため、`conver
 
 | ファイル                      | Unity オブジェクト       | 内容                                                                |
 |-------------------------------|--------------------------|---------------------------------------------------------------------|
-| `Sprite\icon.sprite`          | Sprite（213）            | rect、pivot、border、レンダーデータキー、レンダーメッシュ、物理形状 |
+| `Sprite\icon.tex`          | Sprite（213）            | rect、pivot、border、レンダーデータキー、レンダーメッシュ、物理形状 |
 | `SpriteAtlas\pack.partsatlas` | SpriteAtlas（687078895） | `m_RenderDataMap`、つまり atlas 内での各 sprite の位置              |
-| `Texture2D\sactx-*.texture2d` | Texture2D（28）          | ピクセル                                                            |
+| `Texture2D\sactx-*.texture2d.mskces` | Texture2D（28）          | ピクセル                                                            |
 
-Sprite の見た目を変更するには、参照先の Texture2D を編集して再パックしてください。`.sprite` と `.partsatlas`
+Sprite の見た目を変更するには、参照先の Texture2D を編集して再パックしてください。`Sprite/*.tex` と `.partsatlas`
 はバイト単位でそのまま透過されるため、sprite のメタデータと atlas のマッピングは一切変化しません。
 
 ~~~powershell
 .\MeidoSerialization.exe unpackAba .\my_mod.aba -o .\aba_files
-.\MeidoSerialization.exe convert2image .\aba_files\Texture2D\sactx-0-512x512-BC7-pack.partsatlas-05ad4a72.texture2d
+.\MeidoSerialization.exe convert2image .\aba_files\Texture2D\sactx-0-512x512-BC7-pack.partsatlas-05ad4a72.texture2d.mskces
 # ファイル名とピクセルサイズを保ったまま PNG をその場で編集します
 .\MeidoSerialization.exe convert2texture2d .\aba_files\Texture2D\sactx-0-512x512-BC7-pack.partsatlas-05ad4a72.png
 .\MeidoSerialization.exe packAba .\aba_files -o my_mod
@@ -1799,7 +1808,7 @@ Sprite の見た目を変更するには、参照先の Texture2D を編集し�
 制約は 4 点あります。
 
 - **ファイル名を変えないでください。** PathID は正規化されたファイルパスのハッシュであるため、atlas から texture への PPtr
-  はファイル名だけで解決されます。`convert2texture2d` が同じ基本名の既存 `.tex` または `.texture2d`
+  はファイル名だけで解決されます。`convert2texture2d` が同じ基本名の既存 `.tex` または `.texture2d.mskces`
   を上書きするのはこのためであり、別名のファイルを作ると参照が壊れます。
 - **ピクセルサイズを変えないでください。** atlas 内の `textureRect` はすべて絶対ピクセル座標のため、リサイズするとその texture
   を共有するすべての sprite がずれます。
@@ -1832,13 +1841,13 @@ atlas を経由せず Texture2D を直接参照する Sprite にも同じ規則�
 # 単独の Mesh または AnimationClip -> binary glTF 2.0（既定）
 # .mmesh は geometry のみです。この mesh を参照する .model がある場合は上の .model を変換してください
 .\MeidoSerialization.exe convert2gltf .\Mesh\body.mmesh
-.\MeidoSerialization.exe convert2gltf .\dance.animationclip.bytes
+.\MeidoSerialization.exe convert2gltf .\dance.anm
 
 # data URI を埋め込んだ JSON glTF
 .\MeidoSerialization.exe convert2gltf .\Mesh\body.mmesh --format gltf
 
 # AudioClip のエンコード済み音声を、変換せずに抽出
-.\MeidoSerialization.exe convert2audio .\AudioClip\voice.audioclip
+.\MeidoSerialization.exe convert2audio .\AudioClip\voice.audioclip.mskces
 
 # ディレクトリ以下の一致する全オブジェクトを一括出力
 .\MeidoSerialization.exe convert2gltf .\unpacked
@@ -2022,6 +2031,10 @@ JSON は値ツリーをそのまま出力したもので、外側の wrapper は
 `listCt` や `inspectKcesCatalog` を、編集には `.ct` を編集可能な `.ct.json` envelope と相互変換する `convert`
 コマンドを使用してください。
 
+**バージョン 2.6.0 では、`unpackAba` で展開する[単体 Unity オブジェクト](native-unity-object.md#日本語)の命名規則を変更しました。**
+`Mesh/body.mmesh` や `Material/body.material.mskces` などの `MSKCESO1` ファイルは `--type mskces` で、
+対応する編集用 JSON は `--type mskces.json` で絞り込めます。`TextAsset/dress.model` などのゲームファイルは元の名前を保持します。
+
 ### KCES MOD 編集ワークフロー
 
 `packAba` はディレクトリ内容から packing manifest を自動的に構築し、`genCt` は既存の `.aba` から catalog
@@ -2087,7 +2100,7 @@ metadata をカスタマイズするには、生成された `.ct` を JSON enve
 ~~~
 
 主なフィルターには COM3D2 形式（`menu`、`mate`、`pmat`、`col`、`phy`、`psk`、
-`anm`、`model`、`preset`、`tex`、`nei`、`arc`、`bytes`）、汎用形式 （`image`、`csv`）、KCES 形式（`menuassets`、`materialassets`、
+`anm`、`model`、`preset`、`tex`、`nei`、`arc`、`bytes`）、汎用形式 （`image`、`csv`）、KCES 形式（`mskces`、`menuassets`、`materialassets`、
 `pmatassets`、
 `dbconf`、`dbcol`、`db2conf`、`dsbconf`、`dsb2conf`、`dslconf`、
 `dsl2conf`、`dslcol`、`ikcol`、`ikcol.bytes`、`limbcol`、`hitcheck`、

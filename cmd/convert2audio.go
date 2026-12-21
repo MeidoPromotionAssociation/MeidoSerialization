@@ -3,8 +3,6 @@ package cmd
 import (
 	"context"
 	"fmt"
-	"path/filepath"
-	"strings"
 
 	"github.com/MeidoPromotionAssociation/MeidoSerialization/v2/application"
 	KCESService "github.com/MeidoPromotionAssociation/MeidoSerialization/v2/service/KCES"
@@ -37,7 +35,7 @@ func convertNativeAudioClip(path string) error {
 	if err != nil {
 		return err
 	}
-	outputPath := strings.TrimSuffix(path, filepath.Ext(path)) + extension
+	outputPath := KCESService.NativeUnityMediaBasePath(path) + extension
 	if err := service.ExtractAudioClip(context.Background(), path, outputPath, application.DefaultMaxOutputBytes); err != nil {
 		return err
 	}

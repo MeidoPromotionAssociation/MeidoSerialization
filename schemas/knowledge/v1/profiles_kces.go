@@ -243,7 +243,7 @@ func kcesProfiles() map[string]Guide {
 	)
 	nson.FieldPatterns = []FieldPattern{pattern("/*", "Resource-specific JSON member", "A member of the arbitrary JSON document consumed by a particular KCES subsystem.", "The consuming subsystem, not CsvManager, defines the meaning of this member.", "schema_dependent", "Require a source or sample for the exact resource before changing it.", jsonSource)}
 
-	bytesSource := implementationSource("KCES 1.34.4", "service/KCES/unity_bytes.go", "RawUnityObjectService", 17, 178, "The .bytes editing envelope describes a self-contained MSKCESO1 object with its ClassID, complete TypeTree, and payload.")
+	bytesSource := implementationSource("KCES 1.34.4", "service/KCES/unity_bytes.go", "RawUnityObjectService", 75, 374, "The editing envelope describes an MSKCESO1 object. Its ClassID and embedded TypeTree determine the Unity object layout.")
 	field = fieldFrom(bytesSource)
 	bytesGuide := guide(
 		"KCES standalone Unity object guide",
@@ -257,7 +257,7 @@ func kcesProfiles() map[string]Guide {
 			field("/schemaBase64", "Embedded MSKCESO1 schema", "The standalone object header and complete TypeTree encoded as base64.", "The service uses this schema to rebuild the edited MSKCESO1 object.", "wire_schema", "Preserve it unless the complete TypeTree is rebuilt.", "critical"),
 			field("/typeName", "Unity type name", "The human-readable type name derived from ClassID.", "It helps identify the object's Unity class but does not replace ClassID.", "diagnostic_metadata", "Keep synchronized with ClassID.", "high"),
 			field("/kind", "Asset kind", "The resource kind associated with the Unity class.", "The service uses it to select class-specific conversion behavior.", "diagnostic_metadata", "Preserve the original kind.", "medium"),
-			field("/name", "Object name", "Optional internal Unity object name.", "Some Unity object classes use it for lookup or display.", "runtime_metadata", "Change only with a class-specific editor; preserve when editing raw bytes.", "high"),
+			field("/name", "Object name", "Optional internal Unity object name.", "Some Unity object classes use it for lookup or display.", "runtime_metadata", "Edit the m_Name field inside the TypeTree to change the serialized name.", "high"),
 			field("/readOnly", "Read-only state", "Whether this object's TypeTree values can be edited and re-encoded.", "The service sets this when it has no class-specific encoder for the Unity class.", "editability_state", "Keep true for classes without a supported encoder.", "high"),
 			field("/resourceDataBase64", "Audio resource data", "Optional inline AudioClip payload encoded as base64.", "The AudioClip encoder uses it as the object's trailing resource data.", "opaque_payload", "Use only for AudioClip objects and preserve the matching resource size fields.", "high"),
 			serializationField("/typeTree", "Decoded TypeTree values", "The object's decoded field values.", "The embedded schema defines how the service re-encodes values into the MSKCESO1 payload.", "serialized_object_data", "Edit only when the class-specific encoder supports the complete layout.", "critical"),

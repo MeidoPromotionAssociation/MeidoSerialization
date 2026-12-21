@@ -277,7 +277,12 @@ func customizeKnownStruct(typ reflect.Type, schema *jsonschema.Schema, builder *
 		customizeKCESCtEnvelopeSchema(schema)
 	}
 	if typ == typeOf[KCESService.RawUnityObjectEnvelope]() {
-		schema.Properties["dataBase64"] = base64StringSchema(false)
+		schema.Properties["format"].Const = anyPtr(KCESService.NativeUnityObjectJSONFormat)
+		schema.Properties["schemaBase64"] = base64StringSchema(false)
+		schema.Properties["resourceDataBase64"] = base64StringSchema(false)
+	}
+	if typ == typeOf[KCESService.RawUnityTypeTreeEnvelope]() {
+		schema.Properties["format"].Const = anyPtr(KCESService.RawUnityTypeTreeFormat)
 	}
 	if typ == typeOf[KCESService.CtEnvelopeFile]() {
 		schema.Properties["dataBase64"] = base64StringSchema(false)

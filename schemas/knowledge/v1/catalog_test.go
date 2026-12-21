@@ -208,7 +208,7 @@ func TestRepresentativeReviewedFields(t *testing.T) {
 		{formatID: "com3d2.menu", path: "/Commands", verification: "source_semantics"},
 		{formatID: "kces.dbconf", path: "/version", verification: "source_semantics"},
 		{formatID: "kces.dbcol", path: "/colliders", verification: "source_semantics"},
-		{formatID: "kces.bytes", path: "/dataBase64", verification: "serialization"},
+		{formatID: "kces.bytes", path: "/schemaBase64", verification: "serialization"},
 	}
 	for _, test := range tests {
 		schema, found, err := editingv1.Lookup(test.formatID)

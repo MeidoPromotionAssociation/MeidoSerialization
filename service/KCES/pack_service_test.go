@@ -47,7 +47,7 @@ func TestPackServicePackToAbaAndCtUsesPureDirectoryContract(t *testing.T) {
 			textInfo = &af.Metadata.AssetInfos[infoIndex]
 		}
 	}
-	if textInfo == nil || textInfo.PathId != wantID || textInfo.PathId == 42 {
+	if textInfo == nil || textInfo.PathId != wantID {
 		t.Fatalf("TextAsset info = %+v, want canonical PathID %d", textInfo, wantID)
 	}
 	container, err := af.GetAssetBundleContainerMap()
@@ -103,36 +103,128 @@ func TestPackServiceRejectsExternalStreamFiles(t *testing.T) {
 	}
 }
 
-func TestPackServiceInfersCanonicalRawObjectKinds(t *testing.T) {
-	tests := []struct {
-		path string
-		name string
-		kind string
+func TestCanonicalUnityObjectNames(t *testing.T) {
+	for _, test := range []struct {
+		classID    int32
+		name, path string
 	}{
-		{path: "Texture2D/sample.tex", name: "sample.tex", kind: "rawtexture2d"},
-		{path: "Texture2D/sample.texture2d", name: "sample", kind: "rawtexture2d"},
-		{path: "Mesh/sample.mmesh", name: "sample.mmesh", kind: "mesh"},
-		{path: "Sprite/sample.sprite", name: "sample", kind: "sprite"},
-		{path: "SpriteAtlas/sample.partsatlas", name: "sample.partsatlas", kind: "spriteatlas"},
-		{path: "SpriteAtlas/sample.partsassets", name: "sample.partsassets", kind: "spriteatlas"},
-		{path: "AnimationClip/sample.anm", name: "sample.anm", kind: "animationclip"},
-		{path: "Material/sample.material", name: "sample", kind: "material"},
-		{path: "AudioClip/sample.audioclip", name: "sample", kind: "audioclip"},
-		{path: "MonoBehaviour/sample.monobehaviour", name: "sample", kind: "monobehaviour"},
-		{path: "AnimatorController/sample.bytes", name: "sample", kind: "animatorcontroller"},
-		{path: "Animator/sample.bytes", name: "sample", kind: "animator"},
-		{path: "AnimatorOverrideController/sample.bytes", name: "sample", kind: "animatoroverridecontroller"},
-		{path: "Type_95/sample.bytes", name: "sample", kind: "type_95"},
+		{aba.ClassIDTextAsset, "dress.menuassets", "TextAsset/dress.menuassets"},
+		{aba.ClassIDTextAsset, "dress.materialassets", "TextAsset/dress.materialassets"},
+		{aba.ClassIDTextAsset, "dress.model", "TextAsset/dress.model"},
+		{aba.ClassIDTextAsset, "maid_collider.bytes", "TextAsset/maid_collider.bytes"},
+		{aba.ClassIDTextAsset, "ik_collider.ikcol.bytes", "TextAsset/ik_collider.ikcol.bytes"},
+		{aba.ClassIDTexture2D, "dress.TEX", "Texture2D/dress.TEX"},
+		{aba.ClassIDTexture2D, "atlas.01", "Texture2D/atlas.01.texture2d.mskces"},
+		{aba.ClassIDSprite, "icon.tex", "Sprite/icon.tex"},
+		{aba.ClassIDSprite, "icon", "Sprite/icon.sprite.mskces"},
+		{aba.ClassIDMesh, "dress.mmesh", "Mesh/dress.mmesh"},
+		{aba.ClassIDAnimationClip, "idle.anm", "AnimationClip/idle.anm"},
+		{aba.ClassIDSpriteAtlas, "icons.partsatlas", "SpriteAtlas/icons.partsatlas"},
+		{aba.ClassIDSpriteAtlas, "icons.partsassets", "SpriteAtlas/icons.partsassets"},
+		{aba.ClassIDCubemap, "ER_Sky.tex", "Cubemap/ER_Sky.tex"},
+		{aba.ClassIDMaterial, "dress", "Material/dress.material.mskces"},
+		{aba.ClassIDFont, "main", "Font/main.font.mskces"},
+		{aba.ClassIDAnimatorController, "main", "AnimatorController/main.animatorcontroller.mskces"},
+		{aba.ClassIDAnimator, "main", "Animator/main.animator.mskces"},
+		{aba.ClassIDAnimatorOverrideController, "main", "AnimatorOverrideController/main.animatoroverridecontroller.mskces"},
+		{aba.ClassIDShader, "toon", "Shader/toon.shader.mskces"},
+		{aba.ClassIDMonoScript, "DepthLUT", "MonoScript/DepthLUT.monoscript.mskces"},
+		{aba.ClassIDMonoBehaviour, "component", "MonoBehaviour/component.monobehaviour.mskces"},
+		{aba.ClassIDAudioClip, "voice", "AudioClip/voice.audioclip.mskces"},
+		{999999, "file.v2", "Type_999999/file.v2.unknown.mskces"},
+	} {
+		t.Run(test.path, func(t *testing.T) {
+			path, err := canonicalUnpackRelativePath(test.classID, unityClassName(test.classID), test.name)
+			if err != nil || filepath.ToSlash(path) != test.path {
+				t.Fatalf("unpack path = %q, want %q, error = %v", path, test.path, err)
+			}
+			paths := []string{path}
+			if unmarked, ok := strings.CutSuffix(path, ".mskces"); ok {
+				paths = append(paths, unmarked)
+				markedKey, err := canonicalAssetPathForID(path)
+				if err != nil {
+					t.Fatal(err)
+				}
+				unmarkedKey, err := canonicalAssetPathForID(unmarked)
+				if err != nil || unmarkedKey != markedKey {
+					t.Fatalf("PathID inputs %q and %q, error = %v", markedKey, unmarkedKey, err)
+				}
+			}
+			for _, input := range paths {
+				name := inferAssetNameForPack(input)
+				if name != test.name {
+					t.Fatalf("load name for %q = %q, want %q", input, name, test.name)
+				}
+				kind := inferKindForPack(name, input)
+				if test.classID == aba.ClassIDTextAsset {
+					if kind != "textasset" {
+						t.Fatalf("kind = %q", kind)
+					}
+					continue
+				}
+				if id, ok := unityRawClassIDForKind(kind); !ok || id != test.classID || !isNativeUnityObjectPackPath(input, kind) {
+					t.Fatalf("kind for %q = %q, ClassID = %d", input, kind, id)
+				}
+			}
+		})
 	}
-	for _, test := range tests {
-		if got := inferAssetNameForPack(test.path); got != test.name {
-			t.Errorf("inferAssetNameForPack(%q) = %q, want %q", test.path, got, test.name)
+}
+
+func TestPackStandaloneUnityObjectLoadNames(t *testing.T) {
+	parent := t.TempDir()
+	root := filepath.Join(parent, "objects")
+	files := map[string]int32{
+		"Font/title.font.mskces":             aba.ClassIDFont,
+		"Shader/toon.shader":                 aba.ClassIDShader,
+		"finish.material.mskces":             aba.ClassIDMaterial,
+		"Type_999999/item.v1.unknown.mskces": 999999,
+	}
+	for rel, classID := range files {
+		path := filepath.Join(root, rel)
+		if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
+			t.Fatal(err)
 		}
-		if got := inferKindForPack(test.name, test.path); got != test.kind {
-			t.Errorf("inferKindForPack(%q, %q) = %q, want %q", test.name, test.path, got, test.kind)
+		object := nativeUnityServiceTestObject(t, classID, inferAssetNameForPack(rel), 7)
+		data, err := aba.EncodeNativeUnityObject(object)
+		if err != nil {
+			t.Fatal(err)
 		}
-		if !isNativeUnityObjectPackPath(test.path, test.kind) {
-			t.Errorf("isNativeUnityObjectPackPath(%q, %q) = false", test.path, test.kind)
+		if err := os.WriteFile(path, data, 0644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := (&PackService{}).PackToAbaAndCt(root, "objects"); err != nil {
+		t.Fatal(err)
+	}
+	_, af := readPackedAbaForTest(t, filepath.Join(parent, "objects.aba"))
+	got := assetTypesByLoadName(t, af)
+	for name, want := range map[string]int32{"title": aba.ClassIDFont, "toon": aba.ClassIDShader, "finish": aba.ClassIDMaterial, "item.v1": 999999} {
+		if got[name] != want {
+			t.Fatalf("load names and classes = %v, want %q to resolve to class %d", got, name, want)
+		}
+	}
+	second := filepath.Join(parent, "unpacked")
+	if err := (&AbaService{}).UnpackAba(filepath.Join(parent, "objects.aba"), second); err != nil {
+		t.Fatal(err)
+	}
+	for _, rel := range []string{"Font/title.font.mskces", "Shader/toon.shader.mskces", "Material/finish.material.mskces", "Type_999999/item.v1.unknown.mskces"} {
+		if !IsKCESRawUnityBytesFile(filepath.Join(second, rel)) {
+			t.Errorf("expected unpacked MSKCESO1 object at %q", rel)
+		}
+	}
+}
+
+func TestStandaloneUnityObjectNamesOutsideTypeDirectories(t *testing.T) {
+	for _, test := range []struct{ path, name, kind string }{
+		{"body.material.mskces", "body", "material"},
+		{"main.font", "main", "font"},
+		{"UI.Toon.SHADER.MSKCES", "UI.Toon", "shader"},
+		{"icon.tex.sprite", "icon.tex", "sprite"},
+		{"atlas.texture2d.mskces", "atlas", "rawtexture2d"},
+	} {
+		name := inferAssetNameForPack(test.path)
+		if kind := inferKindForPack(name, test.path); name != test.name || kind != test.kind {
+			t.Errorf("packed %q as name %q kind %q, want %q and %q", test.path, name, kind, test.name, test.kind)
 		}
 	}
 }
@@ -146,11 +238,17 @@ func TestPackServiceSkipsDerivedNativeObjectArtifacts(t *testing.T) {
 		{primary: "Texture2D/sample.tex", derived: "Texture2D/sample.png"},
 		{primary: "Texture2D/sample.tex", derived: "Texture2D/sample.dds"},
 		{primary: "Mesh/sample.mmesh", derived: "Mesh/sample.glb"},
+		{primary: "Sprite/icon.tex", derived: "Sprite/icon.png"},
+		{primary: "Texture2D/atlas.texture2d.mskces", derived: "Texture2D/atlas.png"},
+		{primary: "Texture2D/atlas.texture2d.mskces", derived: "Texture2D/atlas.dds"},
+		{primary: "Sprite/sample.sprite.mskces", derived: "Sprite/sample.png"},
+		{primary: "AudioClip/voice.audioclip.mskces", derived: "AudioClip/voice.ogg"},
+		{primary: "title.font.mskces", derived: "title.font.mskces.json"},
 		{primary: "Sprite/sample.sprite", derived: "Sprite/sample.png"},
 		{primary: "AnimationClip/sample.anm", derived: "AnimationClip/sample.gltf"},
 		{primary: "AudioClip/sample.audioclip", derived: "AudioClip/sample.ogg"},
 		{primary: "Material/sample.material", derived: "Material/sample.material.json"},
-		{primary: "Type_95/sample.bytes", derived: "Type_95/sample.bytes.json"},
+		{primary: "Type_999999/sample.unknown.mskces", derived: "Type_999999/sample.unknown.mskces.json"},
 	}
 	for _, test := range tests {
 		primary := filepath.Join(root, filepath.FromSlash(test.primary))

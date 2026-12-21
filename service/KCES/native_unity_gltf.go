@@ -28,7 +28,7 @@ func (s *NativeUnityMediaService) ConvertMeshToGLTF(ctx context.Context, inputPa
 			return err
 		}
 	}
-	data, err := os.ReadFile(inputPath)
+	data, err := readNativeUnityObjectData(inputPath)
 	if err != nil {
 		return fmt.Errorf("read %q: %w", inputPath, err)
 	}
@@ -180,7 +180,7 @@ func (s *NativeUnityMediaService) ConvertAnimationClipToGLTF(ctx context.Context
 			return err
 		}
 	}
-	data, err := os.ReadFile(inputPath)
+	data, err := readNativeUnityObjectData(inputPath)
 	if err != nil {
 		return fmt.Errorf("read %q: %w", inputPath, err)
 	}

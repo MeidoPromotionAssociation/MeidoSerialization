@@ -43,7 +43,7 @@ func TestFileTypeServiceKeepsMalformedKCESOnlyEditingJSONAsCandidate(t *testing.
 		"system.dat.json",
 		"maid_collider.bytes.json",
 		"bad.ct.json",
-		"bad.texture2d.bytes.json",
+		"bad.texture2d.mskces.json",
 	} {
 		t.Run(name, func(t *testing.T) {
 			path := filepath.Join(t.TempDir(), name)

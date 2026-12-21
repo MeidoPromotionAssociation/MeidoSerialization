@@ -262,7 +262,7 @@ func TestPackModManifestUsesCanonicalPathIDs(t *testing.T) {
 			seen[info.PathId] = true
 		}
 	}
-	if !seen[want["first.bin"]] || !seen[want["second.bin"]] || seen[42] {
-		t.Fatalf("TextAsset PathIDs = %v, want canonical IDs %v and no legacy ID 42", seen, want)
+	if !seen[want["first.bin"]] || !seen[want["second.bin"]] || len(seen) != 2 {
+		t.Fatalf("TextAsset PathIDs = %v, want canonical IDs %v", seen, want)
 	}
 }

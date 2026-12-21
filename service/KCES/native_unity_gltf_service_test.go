@@ -67,7 +67,7 @@ func TestNativeUnityMediaServiceExportsSampleMeshAndSprite(t *testing.T) {
 		if err := tools.CheckMagick(); err != nil {
 			t.Skipf("ImageMagick unavailable: %v", err)
 		}
-		spriteFiles, err := filepath.Glob(filepath.Join(root, "Sprite", "*.sprite"))
+		spriteFiles, err := filepath.Glob(filepath.Join(root, "Sprite", "*.tex"))
 		if err != nil || len(spriteFiles) == 0 {
 			t.Fatalf("find sample Sprite: %v", err)
 		}
@@ -101,7 +101,7 @@ func TestNativeUnityMediaServiceExportsSpriteViaSiblingAtlas(t *testing.T) {
 	if err := (&AbaService{}).UnpackAba(sample, root); err != nil {
 		t.Fatal(err)
 	}
-	spritePath := filepath.Join(root, "Sprite", "crc2_dress296_acchead_i_.tex.sprite")
+	spritePath := filepath.Join(root, "Sprite", "crc2_dress296_acchead_i_.tex")
 	data, err := os.ReadFile(spritePath)
 	if err != nil {
 		t.Fatal(err)
@@ -175,7 +175,7 @@ func TestNativeUnityMediaServiceExtractsSampleAudio(t *testing.T) {
 	if err := (&AbaService{}).UnpackAba(sample, root); err != nil {
 		t.Fatal(err)
 	}
-	audioFiles, err := filepath.Glob(filepath.Join(root, "AudioClip", "*.audioclip"))
+	audioFiles, err := filepath.Glob(filepath.Join(root, "AudioClip", "*.audioclip.mskces"))
 	if err != nil || len(audioFiles) == 0 {
 		t.Fatalf("find sample AudioClip: %v", err)
 	}

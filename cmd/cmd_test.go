@@ -520,7 +520,7 @@ func TestKCESAbaCtPackListUnpackCommands(t *testing.T) {
 		if _, err := os.Stat(filepath.Join(abaOutDir, "TextAsset", "manIKCollider.ikcol")); err != nil {
 			t.Fatalf("expected unpacked TextAsset: %v", err)
 		}
-		if _, err := os.Stat(filepath.Join(abaOutDir, "MonoScript", "DepthLUT.bytes")); err != nil {
+		if _, err := os.Stat(filepath.Join(abaOutDir, "MonoScript", "DepthLUT.monoscript.mskces")); err != nil {
 			t.Fatalf("expected unpacked MonoScript: %v", err)
 		}
 		if err := filepath.Walk(abaOutDir, func(path string, info os.FileInfo, walkErr error) error {
@@ -1126,6 +1126,54 @@ func TestConvertDirectoryCoversArcAndStandaloneNativeTexture(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(tempDir, "standalone.png")); err != nil {
 		t.Errorf("expected the directory run to convert the standalone Texture2D to PNG: %v", err)
+	}
+}
+
+func TestMSKCESObjectCommands(t *testing.T) {
+	resetConversionFlags(t)
+	root := t.TempDir()
+	base := filepath.Join(root, "atlas.v2")
+	path := base + ".texture2d.mskces"
+	texture, err := aba.NewNativeTexture2DObject("atlas.v2", 1, 1, []byte{10, 20, 30, 255})
+	if err != nil {
+		t.Fatal(err)
+	}
+	data, err := aba.WriteTexture2D(texture)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, data, 0644); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := executeCommand(RootCmd, "convert2json", "--strict", "--type", "mskces", root); err != nil {
+		t.Fatal(err)
+	}
+	if !KCESService.IsKCESRawUnityBytesJSONFile(path + ".json") {
+		t.Fatal("missing object editing JSON")
+	}
+	if err := os.Remove(path); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := executeCommand(RootCmd, "convert2mod", "--strict", "--type", "mskces.json", root); err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(data, mustReadFile(t, path)) {
+		t.Fatal("texture changed during JSON round trip")
+	}
+	if _, err := executeCommand(RootCmd, "convert2image", "--format", "png", path); err != nil {
+		t.Fatal(err)
+	}
+	pngPath := base + ".png"
+	if got := decodeCmdTestImage(t, pngPath); len(got) != 4 {
+		t.Fatalf("exported %d pixel bytes", len(got))
+	}
+	writeCmdTestPNG(t, pngPath, 3, 2)
+	if _, err := executeCommand(RootCmd, "convert2texture2d", pngPath); err != nil {
+		t.Fatal(err)
+	}
+	updated := cmdTestTexture2D(t, path)
+	if updated.Name != "atlas.v2" || updated.Width != 3 || updated.Height != 2 {
+		t.Fatalf("updated texture %q is %dx%d", updated.Name, updated.Width, updated.Height)
 	}
 }
 

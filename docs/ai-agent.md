@@ -136,7 +136,7 @@ The advertised `formats` list is the complete MCP support set, as `format_suppor
 A file type absent from that list is not detected, converted, validated, or listed through MCP, and `meido.detect_file`
 reports it as not recognized. Read `cli_only_operations` to see which conversions require the command line instead; it
 currently covers COM3D2 `.nei`, COM3D2 `.tex`, the native Unity Texture2D, Sprite, Mesh, AnimationClip, and AudioClip
-primary files, and whole-container packing or unpacking.
+media exports, and whole-container packing or unpacking. Use `kces.bytes` for MSKCESO1 editing JSON.
 
 ## 5. Standard Agent Editing Workflow
 
@@ -199,7 +199,9 @@ Three argument contracts are worth reading before the first call:
 
 ## 8. Artifact and Write Rules
 
-- KCES standalone Unity objects use the `MSKCESO1` container. The primary file contains the object schema and payload
+- As of 2.6.0, each [standalone KCES Unity object](native-unity-object.md#english) is a single `MSKCESO1` file.
+  Preserve its full filename, including game extensions such as `.mmesh` and generated suffixes such as
+  `.material.mskces`. Use `kces.bytes` only as the format ID.
 - Preserve unknown, opaque, and Schema-derived values unless the explicit objective requires changing them.
 - Do not add fields absent from the published Schema.
 - Do not reinterpret base64 fields as arbitrary unknown binary storage; use them only where the Schema models a real
@@ -225,11 +227,11 @@ MeidoSerialization.exe listCt .\example.ct
 MeidoSerialization.exe listAba .\example.aba
 MeidoSerialization.exe unpackAba .\example.aba -o .\unpacked
 
-# Export supported raw Unity objects
-MeidoSerialization.exe convert2image .\texture.texture2d.bytes
+# Export standalone Unity objects
+MeidoSerialization.exe convert2image .\texture.texture2d.mskces
 # A .mmesh on its own exports geometry only; convert the .model below for a complete model
 MeidoSerialization.exe convert2gltf .\mesh.mmesh --format glb
-MeidoSerialization.exe convert2audio .\voice.audioclip.bytes
+MeidoSerialization.exe convert2audio .\voice.audioclip.mskces
 
 # Convert a KCES model to and from glTF (skeleton, skin, morphs, and material names included)
 # convert2gltf finds the .mmesh through meshFileName, so always feed it the .model, not the .mmesh

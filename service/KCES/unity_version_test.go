@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"os"
 	"path/filepath"
-	"strings"
 	"testing"
 
 	"github.com/MeidoPromotionAssociation/MeidoSerialization/v2/serialization/KCES/aba"
@@ -112,9 +111,12 @@ func TestPackModWritesFixedContract(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	if len(container) != 1 {
+		t.Fatalf("unexpected m_Container: %v", container)
+	}
 	for _, loadName := range container {
-		if strings.Contains(loadName, "old/path") {
-			t.Fatalf("legacy loadName leaked into m_Container: %q", loadName)
+		if loadName != "asset.menuassets" {
+			t.Fatalf("m_Container load name = %q", loadName)
 		}
 	}
 }

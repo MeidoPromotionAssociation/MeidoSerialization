@@ -34,7 +34,8 @@ var unpackAbaCmd = &cobra.Command{
 	Use:   "unpackAba [file/directory]",
 	Short: "Unpack a .aba file to a directory",
 	Long: `Unpack a .aba (Unity AssetBundle) file to a directory.
-Assets are organized by type in subdirectories.
+Assets are organized by type in subdirectories. Game filenames keep their extensions.
+Standalone objects with a generated type suffix use names such as title.font.mskces.
 When given a directory, processes all .aba files recursively.
 
 Examples:
@@ -72,9 +73,9 @@ var packAbaCmd = &cobra.Command{
 	Use:   "packAba [directory]",
 	Short: "Pack a directory into .aba and .ct files",
 	Long: `Pack a directory into .aba (Unity AssetBundle) and .ct (VirtualDirectory) files.
-Files are classified by extension:
-  - Unity assets (.tex, .mesh, .png, etc.) → .aba
-  - Game data (.menuassets, .materialassets, catalog, etc.) → .ct
+The .aba contains Unity objects and TextAsset payloads. The .ct indexes their game names.
+A standalone Unity object's MSKCESO1 header supplies its ClassID and TypeTree.
+Generated suffixes such as .material.mskces are stripped from the game load name.
 
 KCES 1.34.5 reads parts containers only from files named exactly <aba name>.menuassets and
 <aba name>.materialassets and compares those names case-sensitively, so the output name must be

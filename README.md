@@ -40,6 +40,10 @@ You can also find me in the Discord [Custom Maid Server](https://discord.gg/cust
 
 KCES, gRPC, and MCP support is available in MeidoSerialization v2.0.0 and later.
 
+**Version 2.6.0 changed the format and filenames of [standalone KCES Unity objects](docs/native-unity-object.md#english).**
+Each file contains its own `MSKCESO1` header and TypeTree. Game extensions stay intact. The tool adds `.mskces`
+to generated type names, such as `body.material.mskces` or `item.unknown.mskces`.
+
 ## Supported Formats
 
 Compatibility is currently checked against COM3D2 v2.49.2, COM3D2.5 v3.49.2, KCES 1.34.5, KCES2 1.35.1, and the
@@ -102,7 +106,7 @@ and MCP.
 | `.enm`                                              | Bridge, name-map, attachment, and collider state | Native ↔ JSON                          |                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `.sad`                                              | Bridge, name-map, attachment, and collider state | Native ↔ JSON                          |                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `maid_collider.bytes`                               | Bridge, name-map, attachment, and collider state | Native ↔ JSON                          |                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| Standalone Unity object (`MSKCESO1`)                | Unity serialized object                          | Native object ↔ JSON                  | The object header and complete TypeTree are embedded in the primary file                                                                                                                                                                                                                                                                                                                                                                                |
+| Standalone Unity object (`MSKCESO1`)                | Unity serialized object                          | Native object ↔ JSON                  | Game extensions are preserved. Tool-generated type suffixes include `.material.mskces` and `.font.mskces`.                                                                                                                                                                                                                                                                                                                                                                                |
 | Native Texture2D and Sprite object files            | Image                                            | Texture2D → PNG/DDS; Sprite → PNG      | One-way conversion; a Sprite stores no pixels, so change its look by editing the Texture2D it resolves to — see [Editing a Sprite](docs/cli-document.md#editing-a-sprite)                                                                                                                                                                                                                                                                              |
 | KCES `.model` with its `.mmesh`                     | Skinned model with skeleton and morphs           | Model + Mesh ↔ glTF 2.0/GLB            | Bidirectional; skeleton, skin weights, and morph targets convert both ways, KCES-only fields ride in glTF extras, and materials transfer by name only because their appearance lives in `.materialassets` entries with game-specific shaders. . Please see the precautions [here](https://github.com/MeidoPromotionAssociation/MeidoSerialization/blob/main/docs/cli-document.md#kces-model-mesh-animationclip-and-audioclip) when using it in Blender |
 | Native Mesh `.mmesh` and AnimationClip object files | 3D and animation data                            | → glTF 2.0/GLB                         | Standalone geometry or animation preview export; use the `.model` path for full skinned round trips. Please see the precautions [here](https://github.com/MeidoPromotionAssociation/MeidoSerialization/blob/main/docs/cli-document.md#kces-model-mesh-animationclip-and-audioclip) when using it in Blender                                                                                                                                            |
@@ -174,7 +178,7 @@ MeidoSerialization.exe convert2gltf .\TextAsset\dress.model
 # A .mmesh on its own exports geometry only, with no skeleton
 MeidoSerialization.exe convert2gltf .\Mesh\mesh.mmesh --format glb
 MeidoSerialization.exe gltf2model .\dress.glb -o .\out
-MeidoSerialization.exe convert2audio .\AudioClip\voice.audioclip
+MeidoSerialization.exe convert2audio .\AudioClip\voice.audioclip.mskces
 ```
 
 Command groups:
@@ -552,6 +556,10 @@ Go 包、命令行工具、版本化 gRPC API 和 MCP stdio 服务器调用。
 
 KCES、gRPC、MCP 支持在 MeidoSerialization v2.0.0 版本后可用。
 
+**在 2.6.0 中更改了 [KCES 独立 Unity 对象](docs/native-unity-object.md#简体中文)的存储格式和命名规则。**
+每个文件都内嵌 `MSKCESO1` 文件头和 TypeTree。游戏原有扩展名保持不变，工具补充的类型名后追加 `.mskces`，
+例如 `body.material.mskces` 和 `item.unknown.mskces`。
+
 ## 支持的格式
 
 当前兼容性以 COM3D2 v2.49.2、COM3D2.5 v3.49.2、KCES 1.34.5、KCES2 1.35.1 以及 CRC3D3 的 demo 构建为基准进行检查。
@@ -612,7 +620,7 @@ KCES、gRPC、MCP 支持在 MeidoSerialization v2.0.0 版本后可用。
 | `.enm`                                     | 桥接、名称映射、附件与碰撞体状态 | 原生格式 ↔ JSON                   |                                                                                                                                                                                                                                                                                      |
 | `.sad`                                     | 桥接、名称映射、附件与碰撞体状态 | 原生格式 ↔ JSON                   |                                                                                                                                                                                                                                                                                      |
 | `maid_collider.bytes`                      | 桥接、名称映射、附件与碰撞体状态 | 原生格式 ↔ JSON                   |                                                                                                                                                                                                                                                                                      |
-| 独立 Unity 对象（`MSKCESO1`）              | Unity 序列化对象                 | 原生对象 ↔ JSON                   | 对象头和完整 TypeTree 嵌入主文件                                                                                                                                                                                                                                                      |
+| 独立 Unity 对象（`MSKCESO1`）              | Unity 序列化对象                 | 原生对象 ↔ JSON                   | 游戏扩展名保持不变，工具补充的类型后缀如 `.material.mskces`、`.font.mskces`                                                                                                                                                                                                                                                      |
 | 原生 Texture2D、Sprite 对象文件            | 图片                             | Texture2D → PNG/DDS；Sprite → PNG | 单向转换；Sprite 本身不存像素，改外观请修改它所指向的 Texture2D，详见 [修改 Sprite](docs/cli-document.md#%E4%BF%AE%E6%94%B9-sprite)                                                                                                                                                  |
 | KCES `.model` 及其 `.mmesh`                | 带骨架和 morph 的蒙皮模型        | Model + Mesh ↔ glTF 2.0/GLB       | 双向转换；骨架、蒙皮权重和变形目标双向保留，KCES 专有字段通过 glTF extras 保真；材质仅按名字引用，外观位于 `.materialassets` 容器条目（游戏专有着色器）中不参与转换；在 Blender 中使用时请参见[这里](docs/cli-document.md#kces-modelmeshanimationclip-%E4%B8%8E-audioclip)的注意事项 |
 | 原生 Mesh `.mmesh`、AnimationClip 对象文件 | 3D 与动画数据                    | → glTF 2.0/GLB                    | 独立几何或动画的预览导出；完整蒙皮往返请使用 `.model` 路径；在 Blender 中使用时请参见[这里](docs/cli-document.md#kces-modelmeshanimationclip-%E4%B8%8E-audioclip)的注意事项                                                                                                          |
@@ -677,7 +685,7 @@ MeidoSerialization.exe convert2gltf .\TextAsset\dress.model
 # 单独转换 .mmesh 只会得到几何体，没有骨架
 MeidoSerialization.exe convert2gltf .\Mesh\mesh.mmesh --format glb
 MeidoSerialization.exe gltf2model .\dress.glb -o .\out
-MeidoSerialization.exe convert2audio .\AudioClip\voice.audioclip
+MeidoSerialization.exe convert2audio .\AudioClip\voice.audioclip.mskces
 ```
 
 命令分组如下：
@@ -777,8 +785,7 @@ MeidoSerialization.exe serve grpc --root mods=D:\Games\COM3D2\Mod
 root 始终只读。当前模式由 `GetCapabilities.filesystem_mode` 返回。 转换结果仍以内联数据或 blob 返回；gRPC 不会在服务端安装输出文件。
 
 传输层的完整说明位于 [docs/transport-api.md](docs/transport-api.md)。inline artifact 上限为 3 MiB；更大的数据使用受配额限制的临时
-blob，归档列表使用分页。KCES 独立 Unity 对象使用内嵌的 `MSKCESO1` 头和完整 TypeTree
-保留。舞蹈数据的传输格式 ID 为
+blob，归档列表使用分页。KCES 独立 Unity 对象使用内嵌的 `MSKCESO1` 头和完整 TypeTree。舞蹈数据的传输格式 ID 为
 `com3d2.timeline` 和 `com3d2.object_data`。
 
 #### Schema-first 编辑
@@ -1058,6 +1065,10 @@ Discord の [Custom Maid Server](https://discord.gg/custommaid) でも連絡で�
 
 KCES、gRPC、MCP のサポートは MeidoSerialization v2.0.0 以降で利用できます。
 
+**バージョン 2.6.0 では、[KCES の単体 Unity オブジェクト](docs/native-unity-object.md#日本語)の保存形式と命名規則を変更しました。**
+各ファイルに `MSKCESO1` ヘッダーと TypeTree を格納します。ゲーム固有の拡張子は維持し、ツールが型名を補う場合は
+`body.material.mskces` や `item.unknown.mskces` のように末尾に `.mskces` を付けます。
+
 ## 対応形式
 
 互換性は現在 COM3D2 v2.49.2、COM3D2.5 v3.49.2、KCES 1.34.5、KCES2 1.35.1、CRC3D3 の demo build を基準に確認しています。
@@ -1118,7 +1129,7 @@ KCES、gRPC、MCP のサポートは MeidoSerialization v2.0.0 以降で利用�
 | `.enm`                                          | bridge、name map、attachment、collider state | native ↔ JSON                     |                                                                                                                                                                                                                                                                                                                                              |
 | `.sad`                                          | bridge、name map、attachment、collider state | native ↔ JSON                     |                                                                                                                                                                                                                                                                                                                                              |
 | `maid_collider.bytes`                           | bridge、name map、attachment、collider state | native ↔ JSON                     |                                                                                                                                                                                                                                                                                                                                              |
-| Standalone Unity object (`MSKCESO1`)            | Unity serialized object                      | Native object ↔ JSON              | The object header and complete TypeTree are embedded in the primary file                                                                                                                                                                                                                                                                        |
+| 単体 Unity オブジェクト（`MSKCESO1`） | Unity シリアライズオブジェクト | ネイティブ ↔ JSON | ゲーム固有の拡張子を保持し、型名を補う場合は `.material.mskces` や `.font.mskces` を使用                                                                                                                                                                                                                                                                        |
 | native Texture2D、Sprite object file            | 画像                                         | Texture2D → PNG/DDS、Sprite → PNG | 一方向変換。Sprite 自体はピクセルを持たないため、見た目を変えるには参照先の Texture2D を編集します。[Sprite の編集](docs/cli-document.md#sprite-%E3%81%AE%E7%B7%A8%E9%9B%86)を参照                                                                                                                                                           |
 | KCES `.model` とその `.mmesh`                   | skeleton と morph を持つ skinned model       | Model + Mesh ↔ glTF 2.0/GLB       | 双方向変換。skeleton、skin weight、morph target を双方向に保持し、KCES 固有 field は glTF extras で保持。material は名前のみで参照され、見た目はゲーム固有 shader を使う `.materialassets` エントリにあるため変換対象外。Blender で使用する際の注意点は[こちら](docs/cli-document.md#kces-modelmeshanimationclipaudioclip)を参照してください |
 | native Mesh `.mmesh`、AnimationClip object file | 3D・アニメーションデータ                     | → glTF 2.0/GLB                    | 単体 geometry・animation の preview 出力。完全な skinned round trip には `.model` 経由を使用。Blender で使用する際の注意点は[こちら](docs/cli-document.md#kces-modelmeshanimationclipaudioclip)を参照してください                                                                                                                            |
@@ -1189,7 +1200,7 @@ MeidoSerialization.exe convert2gltf .\TextAsset\dress.model
 # .mmesh 単体では geometry だけが出力され、skeleton は含まれません
 MeidoSerialization.exe convert2gltf .\Mesh\mesh.mmesh --format glb
 MeidoSerialization.exe gltf2model .\dress.glb -o .\out
-MeidoSerialization.exe convert2audio .\AudioClip\voice.audioclip
+MeidoSerialization.exe convert2audio .\AudioClip\voice.audioclip.mskces
 ```
 
 command group：

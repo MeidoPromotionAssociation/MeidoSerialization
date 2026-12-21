@@ -9,10 +9,8 @@ import (
 	"path/filepath"
 	"reflect"
 	"sort"
-	"strings"
 	"testing"
 
-	"github.com/MeidoPromotionAssociation/MeidoSerialization/v2/internal/kcesfixtures"
 	"github.com/MeidoPromotionAssociation/MeidoSerialization/v2/serialization/KCES/aba"
 	"github.com/MeidoPromotionAssociation/MeidoSerialization/v2/serialization/KCES/ct"
 )
@@ -241,64 +239,11 @@ func TestPackModManifest_Texture2D(t *testing.T) {
 	}
 }
 
-func TestPackModManifestRejectsBareUnityPayloadWithoutTypeTree(t *testing.T) {
-	tmpDir := t.TempDir()
-
-	rawTexPath := kcesfixtures.RawObjectPath(t, "cm3d2_megane002.aba", "cm3d2_megane002.tex", aba.ClassIDTexture2D, "raw.tex.bytes")
-	rawTexData, err := os.ReadFile(rawTexPath)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(filepath.Join(tmpDir, "raw.tex.bytes"), rawTexData, 0644); err != nil {
-		t.Fatal(err)
-	}
-
-	manifest := ModManifest{
-		Name:        "raw_asset_test",
-		CatalogType: "Parts",
-		PackageType: "Plugin",
-		Assets: []ModAsset{
-			{Name: "raw.tex", Path: "raw.tex.bytes"},
-		},
-	}
-	// Bare payloads carry no TypeTree, so the game cannot read a bundle built from them.
-	err = packModManifest(manifest, tmpDir, tmpDir)
-	if err == nil || !strings.Contains(err.Error(), "has no TypeTree") {
-		t.Fatalf("packModManifest error = %v, want missing-TypeTree rejection", err)
-	}
-}
-
-func TestPackModManifest_RejectsBarePayloadForExplicitRawKinds(t *testing.T) {
-	tmpDir := t.TempDir()
-
-	rawSourcePath := kcesfixtures.RawObjectPath(t, "system.aba", "DepthLUT", aba.ClassIDMonoScript, "material.bytes")
-	rawData, err := os.ReadFile(rawSourcePath)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(filepath.Join(tmpDir, "material.bytes"), rawData, 0644); err != nil {
-		t.Fatal(err)
-	}
-
-	manifest := ModManifest{
-		Name:        "raw_kind_test",
-		CatalogType: "Parts",
-		PackageType: "Plugin",
-		Assets: []ModAsset{
-			{Name: "mat_internal", Path: "material.bytes", Kind: "material"},
-		},
-	}
-	err = packModManifest(manifest, tmpDir, tmpDir)
-	if err == nil || !strings.Contains(err.Error(), "has no TypeTree") {
-		t.Fatalf("packModManifest error = %v, want missing-TypeTree rejection", err)
-	}
-}
-
 func TestBuildCanonicalLoadNamesResolvesCrossTypeDuplicates(t *testing.T) {
 	assets := []ModAsset{
-		{Name: "ER_Sky.tex", Path: "Material/ER_Sky.bytes"},
-		{Name: "ER_Sky.tex", Path: "Cubemap/ER_Sky.bytes"},
-		{Name: "ER_Sky_0002.tex", Path: "Shader/ER_Sky_0002.bytes"},
+		{Name: "ER_Sky.tex", Path: "Material/ER_Sky.material.mskces"},
+		{Name: "ER_Sky.tex", Path: "Cubemap/ER_Sky.cubemap.mskces"},
+		{Name: "ER_Sky_0002.tex", Path: "Shader/ER_Sky_0002.shader.mskces"},
 	}
 	paths := []string{assets[0].Path, assets[1].Path, assets[2].Path}
 	got, err := buildCanonicalLoadNames(assets, paths)

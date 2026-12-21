@@ -3,7 +3,6 @@ package cmd
 import (
 	"context"
 	"fmt"
-	"path/filepath"
 	"strings"
 	"sync/atomic"
 
@@ -64,7 +63,7 @@ func convertNativeUnityToGLTF(path string, format string) (bool, error) {
 	if format != "glb" && format != "gltf" {
 		return false, fmt.Errorf("unsupported glTF output format %q; use glb or gltf", format)
 	}
-	outputPath := strings.TrimSuffix(path, filepath.Ext(path)) + "." + format
+	outputPath := KCESService.NativeUnityMediaBasePath(path) + "." + format
 	service := &KCESService.NativeUnityMediaService{}
 	var err error
 	meshOnly := false
