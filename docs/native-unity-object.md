@@ -266,10 +266,12 @@ library cannot promise that an arbitrary edit still matches the class's real lay
 | Tool               | Can open a file in this format |
 |--------------------|--------------------------------|
 | MeidoSerialization | yes                            |
-| Unity Editor       | no                             |
+| Unity Editor       | yes                            |
 | UABE               | no                             |
 | AssetStudio        | no                             |
 | AssetRipper        | no                             |
+
+We provide a Unity Editor UPM package that allows you to import .mskces files. check <https://github.com/MeidoPromotionAssociation/MSKCES-for-Unity>
 
 Third-party tools implement Unity's own formats, and this header matches none of them: a Unity SerializedFile  
 starts with a version `UInt32` where this format starts with an eight-byte magic. Expect a file in this format  
@@ -557,10 +559,12 @@ UTF8(类型名) || UTF8(字段名) || LE-Int32(字节数)
 | 工具               | 能否打开本格式的文件 |
 |--------------------|----------------------|
 | MeidoSerialization | 能                   |
-| Unity 编辑器       | 不能                 |
+| Unity 编辑器       | 能                   |
 | UABE               | 不能                 |
 | AssetStudio        | 不能                 |
 | AssetRipper        | 不能                 |
+
+我们提供了一个适用于 Unity 编辑器的 UPM 插件，支持导入 .mskces 文件。详情请查看：<https://github.com/MeidoPromotionAssociation/MSKCES-for-Unity>
 
 第三方工具实现的是 Unity 自己的格式，而本头部与它们没有一个对得上：Unity 的 SerializedFile 以版本  
 `UInt32` 开头，本格式以 8 字节魔数开头。请预期本格式的文件除 MeidoSerialization 之外处处打不开。
@@ -877,10 +881,12 @@ UTF8(型名) || UTF8(フィールド名) || LE-Int32(バイト数)
 | ツール             | 本形式のファイルを開けるか |
 |--------------------|----------------------------|
 | MeidoSerialization | 開ける                     |
-| Unity エディタ     | 開けない                   |
+| Unity エディタ     | 開ける                     |
 | UABE               | 開けない                   |
 | AssetStudio        | 開けない                   |
 | AssetRipper        | 開けない                   |
+
+.mskcesファイルをインポートできるUnityエディタ用UPMパッケージを提供しています。こちら（<https://github.com/MeidoPromotionAssociation/MSKCES-for-Unity>）をご確認ください。
 
 第三者のツールが実装しているのは Unity 自身の形式であり、本ヘッダはそのいずれとも一致しません。Unity の  
 SerializedFile はバージョンの `UInt32` で始まりますが、本形式は 8 バイトのマジックで始まります。本形式の  
