@@ -16,9 +16,9 @@ func TestIndexedObjectsRejectNilForValueTypedFields(t *testing.T) {
 
 func TestIndexedObjectsAcceptNullableStringFields(t *testing.T) {
 	// MaterialAssets has nullable names in the wire model; a nil name is a typed null, not side metadata
-	wire := compressIndexedTestValue(t, []interface{}{
+	wire := compressIndexedTestValue(t, []any{
 		nil,
-		[]interface{}{},
+		[]any{},
 	})
 	decoded, err := DecodeMaterialAssets(wire)
 	if err != nil {

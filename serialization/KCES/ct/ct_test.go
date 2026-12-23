@@ -148,19 +148,19 @@ func TestDecodeVirtualDirectoryNestedFiles(t *testing.T) {
 	table := &ContentTable{
 		Raw: make([]byte, HeaderSize+8),
 	}
-	dirArray := []interface{}{
+	dirArray := []any{
 		int64(ctVersion),
-		map[string]interface{}{
-			"nested": []interface{}{
+		map[string]any{
+			"nested": []any{
 				int64(ctVersion),
-				map[string]interface{}{},
-				map[string]interface{}{
-					"child.bin": []interface{}{int64(HeaderSize), int64(3)},
+				map[string]any{},
+				map[string]any{
+					"child.bin": []any{int64(HeaderSize), int64(3)},
 				},
 			},
 		},
-		map[string]interface{}{
-			"root.bin": []interface{}{int64(HeaderSize + 3), int64(5)},
+		map[string]any{
+			"root.bin": []any{int64(HeaderSize + 3), int64(5)},
 		},
 	}
 	data, err := msgpack.EncodeMsgpack(dirArray)
@@ -236,7 +236,7 @@ func TestWriteContentTableIsDeterministic(t *testing.T) {
 	if err := WriteContentTable(&first, table); err != nil {
 		t.Fatal(err)
 	}
-	for iteration := int64(0); iteration < 64; iteration++ {
+	for iteration := range 64 {
 		var next bytes.Buffer
 		if err := WriteContentTable(&next, table); err != nil {
 			t.Fatal(err)

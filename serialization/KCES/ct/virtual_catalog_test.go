@@ -11,12 +11,12 @@ import (
 
 func TestDecodeCatalogSupportsTenSlotVirtualAssetCatalog(t *testing.T) {
 	itemName := "local_test.menuassets"
-	raw := []interface{}{
+	raw := []any{
 		int64(1000), int64(CatalogTypeParts), int64(PackageTypePlugin), int64(7),
 		"local_test", "", HashStringIgnoreCase("local_test"), int64(123456789),
-		[]interface{}{`.menuassets`},
-		[]interface{}{
-			[]interface{}{
+		[]any{`.menuassets`},
+		[]any{
+			[]any{
 				"Assets/GameData/parts/local_test/local_test.menuassets",
 				itemName,
 				HashStringIgnoreCase(itemName),
@@ -49,7 +49,7 @@ func TestVirtualAssetCatalogSyntheticContentTableRoundTrip(t *testing.T) {
 	if err != nil {
 		t.Fatalf("EncodeCatalog: %v", err)
 	}
-	var catalogWire []interface{}
+	var catalogWire []any
 	if err := msgpack.DecodeMsgpack(catalogData, &catalogWire); err != nil {
 		t.Fatalf("DecodeMsgpack encoded catalog: %v", err)
 	}
@@ -116,7 +116,7 @@ func TestCatalogKindValidation(t *testing.T) {
 	}
 
 	unknown := *virtual
-	unknown.Kind = CatalogKind("future")
+	unknown.Kind = "future"
 	if _, err := EncodeCatalog(&unknown); err == nil {
 		t.Fatal("unknown catalog kind was accepted")
 	}

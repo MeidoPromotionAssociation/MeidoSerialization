@@ -105,8 +105,8 @@ func decodeAnimationCurveVector(vector *TypeTreeValue, property AnimationCurvePr
 		if keys == nil {
 			return nil, fmt.Errorf("curve %d has no m_Curve field", curveIndex)
 		}
-		curve := AnimationTRSCurve{Path: path, Property: property, Dimension: dimension}
-		curve.Keyframes = make([]AnimationTRSKeyframe, 0, len(keys.Children))
+		curve := AnimationTRSCurve{Path: path, Property: property, Dimension: dimension,
+			Keyframes: make([]AnimationTRSKeyframe, 0, len(keys.Children))}
 		var previousTime float32
 		for keyIndex, key := range keys.Children {
 			timeValue := key.Field("time")
@@ -120,7 +120,7 @@ func decodeAnimationCurveVector(vector *TypeTreeValue, property AnimationCurvePr
 			}
 			keyframe := AnimationTRSKeyframe{Time: time}
 			componentNames := [...]string{"x", "y", "z", "w"}
-			for componentIndex := uint8(0); componentIndex < dimension; componentIndex++ {
+			for componentIndex := range dimension {
 				component, ok := animationFloat32(value.Field(componentNames[componentIndex]))
 				if !ok {
 					return nil, fmt.Errorf("curve %d keyframe %d has no %s component", curveIndex, keyIndex, componentNames[componentIndex])

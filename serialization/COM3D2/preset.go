@@ -564,7 +564,7 @@ func readPresetPropertyList(reader *stream.BinaryReader) (*PresetPropertyList, e
 
 	// 4. 预设属性
 	// 4. Preset properties
-	for i := int32(0); i < count; i++ {
+	for i := range count {
 		var key string
 		hasStoredKey := version >= 4
 		if hasStoredKey {
@@ -603,7 +603,7 @@ func readPresetPropertyList(reader *stream.BinaryReader) (*PresetPropertyList, e
 		if otherCount > 0 {
 			ppl.MaidPropOther = makeCountedSliceForAppend[NamedPresetProperty](otherCount)
 		}
-		for i := int32(0); i < otherCount; i++ {
+		for i := range otherCount {
 			key, err := reader.ReadString()
 			if err != nil {
 				return nil, fmt.Errorf("read MaidPropOther[%d] key failed: %w", i, err)
@@ -727,7 +727,7 @@ func readPresetProperty(reader *stream.BinaryReader) (*PresetProperty, error) {
 		if cnt > 0 {
 			prop.SubProps = makeCountedSliceForAppend[*SubProp](cnt)
 		}
-		for i := int32(0); i < cnt; i++ {
+		for i := range cnt {
 			exists, err := reader.ReadBool()
 			if err != nil {
 				return nil, fmt.Errorf("read subProp[%d] exists failed: %w", i, err)
@@ -765,7 +765,7 @@ func readPresetProperty(reader *stream.BinaryReader) (*PresetProperty, error) {
 		if nSkin > 0 {
 			prop.SkinPositions = makeCountedMap[int32, BoneAttachPosEntry](nSkin)
 		}
-		for i := int32(0); i < nSkin; i++ {
+		for i := range nSkin {
 			slotID, slotName, err := readPresetSlot(reader, ver, fmt.Sprintf("skinPos[%d]", i))
 			if err != nil {
 				return nil, err
@@ -831,7 +831,7 @@ func readPresetProperty(reader *stream.BinaryReader) (*PresetProperty, error) {
 				prop.AttachPositionSlotNames = makeCountedMap[int32, string](nAttach)
 			}
 		}
-		for i := int32(0); i < nAttach; i++ {
+		for i := range nAttach {
 			slotID, slotName, err := readPresetSlot(reader, ver, fmt.Sprintf("attachPos[%d]", i))
 			if err != nil {
 				return nil, err
@@ -848,7 +848,7 @@ func readPresetProperty(reader *stream.BinaryReader) (*PresetProperty, error) {
 			}
 			mp := makeCountedMap[string, VtxAttachPosEntry](inner)
 			nameOrder := makeCountedSliceForAppend[string](inner)
-			for j := int32(0); j < inner; j++ {
+			for j := range inner {
 				key, err := reader.ReadString()
 				if err != nil {
 					return nil, fmt.Errorf("read attachPos[%d][%d].key failed: %w", i, j, err)
@@ -923,7 +923,7 @@ func readPresetProperty(reader *stream.BinaryReader) (*PresetProperty, error) {
 		if nMat > 0 {
 			prop.MaterialProps = makeCountedMap[int32, MatPropSaveEntry](nMat)
 		}
-		for i := int32(0); i < nMat; i++ {
+		for i := range nMat {
 			slotID, slotName, err := readPresetSlot(reader, ver, fmt.Sprintf("matProp[%d]", i))
 			if err != nil {
 				return nil, err
@@ -964,7 +964,7 @@ func readPresetProperty(reader *stream.BinaryReader) (*PresetProperty, error) {
 			if nBone > 0 {
 				prop.BoneLengths = makeCountedMap[int32, BoneLengthEntry](nBone)
 			}
-			for i := int32(0); i < nBone; i++ {
+			for i := range nBone {
 				slotID, slotName, err := readPresetSlot(reader, ver, fmt.Sprintf("boneLen[%d]", i))
 				if err != nil {
 					return nil, err
@@ -985,7 +985,7 @@ func readPresetProperty(reader *stream.BinaryReader) (*PresetProperty, error) {
 				}
 				m := makeCountedMap[string, float32](inner)
 				lengthOrder := makeCountedSliceForAppend[string](inner)
-				for j := int32(0); j < inner; j++ {
+				for j := range inner {
 					k, err := reader.ReadString()
 					if err != nil {
 						return nil, fmt.Errorf("read boneLen[%d][%d].name failed: %w", i, j, err)
@@ -1048,7 +1048,7 @@ func readMultiColor(reader *stream.BinaryReader) (*MultiColor, error) {
 		if count > 0 {
 			mc.PartsColors = makeCountedSliceForAppend[PartsColor](count)
 		}
-		for index := int32(0); index < count; index++ {
+		for index := range count {
 			var color PartsColor
 			if _, err := readPartsColor(reader, &color); err != nil {
 				return nil, fmt.Errorf("read MultiColor[%d] failed: %w", index, err)
@@ -1610,7 +1610,7 @@ func writePresetProperty(writer *stream.BinaryWriter, pp *PresetProperty) error 
 		if err := writer.WriteInt32(nSub); err != nil {
 			return fmt.Errorf("write prop sub count failed: %w", err)
 		}
-		for i := int32(0); i < nSub; i++ {
+		for i := range nSub {
 			sp := pp.SubProps[i]
 			exists := sp != nil
 			if err := writer.WriteBool(exists); err != nil {

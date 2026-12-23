@@ -5,6 +5,7 @@ import (
 	"encoding/binary"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"math"
 	"unicode/utf8"
 )
@@ -388,8 +389,6 @@ func cloneSharePresetParameterMPNs(value map[string]int32) map[string]int32 {
 		return nil
 	}
 	result := make(map[string]int32, len(value))
-	for key, number := range value {
-		result[key] = number
-	}
+	maps.Copy(result, value)
 	return result
 }

@@ -24,7 +24,7 @@ func TestColorPresetTypedRoundTrip(t *testing.T) {
 		BaseMenuFile:   &baseMenu,
 		UserCreated:    true,
 		IsAdvancedMode: true,
-		InstanceGUID:   colorPresetStringPointer(colorPresetTestGUID),
+		InstanceGUID:   new(colorPresetTestGUID),
 		ColorPackList: []*ColorPresetColorPack{
 			nil,
 			{
@@ -81,13 +81,13 @@ func TestColorPresetTypedRoundTrip(t *testing.T) {
 }
 
 func TestColorPresetUsesTypedNullability(t *testing.T) {
-	raw, err := msgpack.EncodeMsgpack([]interface{}{
+	raw, err := msgpack.EncodeMsgpack([]any{
 		int64(ColorPresetVersion),
 		nil,
 		nil,
 		false,
 		false,
-		[]interface{}{},
+		[]any{},
 		nil,
 	})
 	if err != nil {
@@ -110,18 +110,18 @@ func TestColorPresetUsesTypedNullability(t *testing.T) {
 }
 
 func TestColorPresetRejectsUnsupportedLayouts(t *testing.T) {
-	validRoot := []interface{}{int64(ColorPresetVersion), nil, nil, false, false, []interface{}{}, nil}
-	validPack := []interface{}{int64(ColorPresetPackVersion), []interface{}{}, nil, nil, int64(0), []interface{}{}, []interface{}{}, float32(1), false, []interface{}{}}
+	validRoot := []any{int64(ColorPresetVersion), nil, nil, false, false, []any{}, nil}
+	validPack := []any{int64(ColorPresetPackVersion), []any{}, nil, nil, int64(0), []any{}, []any{}, float32(1), false, []any{}}
 	tests := []struct {
 		name string
-		root []interface{}
+		root []any
 		want string
 	}{
 		{name: "short root", root: validRoot[:5], want: "indexed-array width 5, expected 6, 7, or 11"},
-		{name: "high root slot", root: append(append([]interface{}(nil), validRoot...), nil), want: "indexed-array width 8, expected 6, 7, or 11"},
-		{name: "nil version", root: []interface{}{nil, nil, nil, false, false, []interface{}{}, nil}, want: "version"},
-		{name: "short pack", root: []interface{}{int64(ColorPresetVersion), nil, nil, false, false, []interface{}{validPack[:8]}, nil}, want: "indexed-array width 8, expected 9 or 10"},
-		{name: "high pack slot", root: []interface{}{int64(ColorPresetVersion), nil, nil, false, false, []interface{}{append(append([]interface{}(nil), validPack...), nil)}, nil}, want: "indexed-array width 11, expected 9 or 10"},
+		{name: "high root slot", root: append(append([]any(nil), validRoot...), nil), want: "indexed-array width 8, expected 6, 7, or 11"},
+		{name: "nil version", root: []any{nil, nil, nil, false, false, []any{}, nil}, want: "version"},
+		{name: "short pack", root: []any{int64(ColorPresetVersion), nil, nil, false, false, []any{validPack[:8]}, nil}, want: "indexed-array width 8, expected 9 or 10"},
+		{name: "high pack slot", root: []any{int64(ColorPresetVersion), nil, nil, false, false, []any{append(append([]any(nil), validPack...), nil)}, nil}, want: "indexed-array width 11, expected 9 or 10"},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
@@ -137,13 +137,13 @@ func TestColorPresetRejectsUnsupportedLayouts(t *testing.T) {
 }
 
 func TestColorPresetLegacySixSlotRoundTrip(t *testing.T) {
-	raw, err := msgpack.EncodeMsgpack([]interface{}{
+	raw, err := msgpack.EncodeMsgpack([]any{
 		int64(1003),
 		"legacy-id",
 		nil,
 		true,
 		false,
-		[]interface{}{},
+		[]any{},
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -178,8 +178,8 @@ func TestColorPresetLegacySixSlotRoundTrip(t *testing.T) {
 }
 
 func TestColorPresetLegacySixSlotConstructorGUIDUsesCurrentLayout(t *testing.T) {
-	raw, err := msgpack.EncodeMsgpack([]interface{}{
-		int64(1003), nil, nil, false, false, []interface{}{},
+	raw, err := msgpack.EncodeMsgpack([]any{
+		int64(1003), nil, nil, false, false, []any{},
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -205,19 +205,19 @@ func TestColorPresetLegacySixSlotConstructorGUIDUsesCurrentLayout(t *testing.T) 
 }
 
 func TestColorPresetLegacyNineSlotPackRoundTrip(t *testing.T) {
-	legacyPack := []interface{}{
+	legacyPack := []any{
 		int64(1000),
-		[]interface{}{int64(158)},
+		[]any{int64(158)},
 		"legacy-layer",
 		"Legacy",
 		int64(ColorPresetPackColorAndAlpha),
-		[]interface{}{},
-		[]interface{}{},
+		[]any{},
+		[]any{},
 		float32(0.75),
 		false,
 	}
-	raw, err := msgpack.EncodeMsgpack([]interface{}{
-		int64(1003), nil, nil, true, false, []interface{}{legacyPack},
+	raw, err := msgpack.EncodeMsgpack([]any{
+		int64(1003), nil, nil, true, false, []any{legacyPack},
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -262,7 +262,8 @@ func TestColorPresetRejectsTrailingData(t *testing.T) {
 	}
 }
 
-func colorPresetStringPointer(value string) *string { return &value }
+//go:fix inline
+func colorPresetStringPointer(value string) *string { return new(value) }
 
 func colorPresetJSONRoundTrip(t *testing.T, value *ColorPreset) *ColorPreset {
 	t.Helper()

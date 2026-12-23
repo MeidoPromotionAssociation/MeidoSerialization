@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -89,10 +90,7 @@ func processDirectoryConcurrent(dirPath string, processor func(string) error, fi
 	}
 
 	// Determine worker count
-	workerCount := runtime.NumCPU()
-	if workerCount < 1 {
-		workerCount = 1
-	}
+	workerCount := max(runtime.NumCPU(), 1)
 
 	pathsCh := make(chan string, workerCount*2)
 	var wg sync.WaitGroup
@@ -101,9 +99,7 @@ func processDirectoryConcurrent(dirPath string, processor func(string) error, fi
 
 	// Start workers
 	for i := 0; i < workerCount; i++ {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
+		wg.Go(func() {
 			for p := range pathsCh {
 				if processErr := processor(p); processErr != nil {
 					fmt.Printf("Error processing file %s: %v\n", p, processErr)
@@ -112,7 +108,7 @@ func processDirectoryConcurrent(dirPath string, processor func(string) error, fi
 					failureMutex.Unlock()
 				}
 			}
-		}()
+		})
 	}
 
 	// Feed paths
@@ -1190,10 +1186,8 @@ func resolveArcFilePath(arcFs *arc.Arc, filePath string) (string, error) {
 	allFiles := arcFs.GetFileList()
 
 	// Try exact match first
-	for _, fp := range allFiles {
-		if fp == filePath {
-			return filePath, nil
-		}
+	if slices.Contains(allFiles, filePath) {
+		return filePath, nil
 	}
 
 	// Fall back to filename matching (case-insensitive)
@@ -1358,8 +1352,8 @@ func fileTypeFilter(path string) bool {
 
 	// Parse whether it is in the "<type>.json" format
 	wantJson := false
-	if strings.HasSuffix(ft, ".json") {
-		ft = strings.TrimSuffix(ft, ".json")
+	if before, ok := strings.CutSuffix(ft, ".json"); ok {
+		ft = before
 		wantJson = true
 	}
 	ft = canonicalLegacyFileType(ft)

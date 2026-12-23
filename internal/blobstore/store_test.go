@@ -152,7 +152,7 @@ func TestStoreConcurrentPutsReserveTotalBytes(t *testing.T) {
 	var mu sync.Mutex
 	var successes int
 	var resourceErrors int
-	for i := 0; i < 2; i++ {
+	for i := range 2 {
 		wg.Add(1)
 		go func(index int) {
 			defer wg.Done()
@@ -348,5 +348,5 @@ func (r *gatedReader) Read(p []byte) (int, error) {
 		return 0, io.EOF
 	}
 	r.sent = true
-	return copy(p, []byte("x")), nil
+	return copy(p, "x"), nil
 }

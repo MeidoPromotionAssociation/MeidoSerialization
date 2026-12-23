@@ -67,7 +67,7 @@ func DecodeMoveablePanelSaveData(data []byte) (*MoveablePanelSaveData, error) {
 		return nil, fmt.Errorf("unsupported MoveablePanelSaveData indexed-array width %d, expected 2", fieldCount)
 	}
 	value := &MoveablePanelSaveData{}
-	for field := int64(0); field < 2; field++ {
+	for field := range 2 {
 		switch field {
 		case 0:
 			value.MoveablePanelPosition, err = reader.readPositionList()
@@ -269,7 +269,7 @@ func (reader *moveablePanelMessagePackReader) readPositionList() ([]MoveablePane
 		return nil, fmt.Errorf("position list: unexpected EOF before %d entries", count)
 	}
 	result := makeKCESCountedSliceForAppend[MoveablePanelPositionEntry](uint64(count))
-	for index := int64(0); index < count; index++ {
+	for index := range count {
 		pairCount, err := reader.readArrayHeader(fmt.Sprintf("position entry %d KeyValuePair", index))
 		if err != nil {
 			return nil, err
@@ -304,7 +304,7 @@ func (reader *moveablePanelMessagePackReader) readActiveStateList() ([]MoveableP
 		return nil, fmt.Errorf("active-state list: unexpected EOF before %d entries", count)
 	}
 	result := makeKCESCountedSliceForAppend[MoveablePanelActiveStateEntry](uint64(count))
-	for index := int64(0); index < count; index++ {
+	for index := range count {
 		pairCount, err := reader.readArrayHeader(fmt.Sprintf("active-state entry %d KeyValuePair", index))
 		if err != nil {
 			return nil, err

@@ -34,7 +34,7 @@ func TestColorPresetOrderListHandWrittenGameWireRoundTrip(t *testing.T) {
 	}
 	want := &ColorPresetOrderList{
 		Version:     ColorPresetOrderListVersion,
-		IDOrderList: []*string{colorPresetOrderString("guid-a"), nil, colorPresetOrderString("日本")},
+		IDOrderList: []*string{new("guid-a"), nil, new("日本")},
 	}
 	if !reflect.DeepEqual(decoded, want) {
 		t.Fatalf("decoded = %#v, want %#v", decoded, want)
@@ -196,7 +196,7 @@ func TestColorPresetOrderListRejectsMalformedWire(t *testing.T) {
 	largeRaw := []byte{0x92, 0xcd, 0x03, 0xe8, 0x91, 0xd9, 80}
 	largeRaw = append(largeRaw, bytes.Repeat([]byte{'x'}, 80)...)
 	compressed := colorPresetOrderListCompress(t, largeRaw)
-	for length := 0; length < len(compressed); length++ {
+	for length := range compressed {
 		if _, err := DecodeColorPresetOrderList(compressed[:length]); err == nil {
 			t.Fatalf("truncated compressed prefix %d/%d unexpectedly succeeded", length, len(compressed))
 		}
@@ -274,6 +274,7 @@ func colorPresetOrderListCompress(t *testing.T, raw []byte) []byte {
 	return compressed
 }
 
+//go:fix inline
 func colorPresetOrderString(value string) *string {
-	return &value
+	return new(value)
 }

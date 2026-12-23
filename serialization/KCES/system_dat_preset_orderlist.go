@@ -156,7 +156,7 @@ func readColorPresetOrderStringList(r *simpleEditDataReader) ([]*string, error) 
 	}
 
 	result := makeKCESCountedSliceForAppend[*string](uint64(count))
-	for index := int64(0); index < count; index++ {
+	for index := range count {
 		if r.tryReadNil() {
 			result = append(result, nil)
 			continue

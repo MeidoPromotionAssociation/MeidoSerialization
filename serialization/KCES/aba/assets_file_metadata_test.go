@@ -249,7 +249,7 @@ func TestReadAssetsFileParsesScriptTypesBeforeExternalFiles(t *testing.T) {
 	metadata = append([]byte(nil), metadata[:len(metadata)-13]...)
 	var tail bytes.Buffer
 	writeLEForAssetsTest(t, &tail, int32(2))
-	for i := 0; i < 2; i++ {
+	for i := range 2 {
 		writeLEForAssetsTest(t, &tail, int32(i))
 		for (len(metadata)+tail.Len())%4 != 0 {
 			tail.WriteByte(0)
@@ -738,10 +738,7 @@ func readWholeAbaEntryForAssetsTest(abaFile *Aba, entry DirectoryInfo) ([]byte, 
 	data := make([]byte, 0, int(entry.DecompressedSize))
 	const chunkSize = int64(64 << 20)
 	for offset := int64(0); offset < entry.DecompressedSize; {
-		size := entry.DecompressedSize - offset
-		if size > chunkSize {
-			size = chunkSize
-		}
+		size := min(entry.DecompressedSize-offset, chunkSize)
 		chunk, err := abaFile.GetFileDataRangeByName(entry.Name, offset, size)
 		if err != nil {
 			return nil, err

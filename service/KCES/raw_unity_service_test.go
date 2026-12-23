@@ -93,7 +93,6 @@ func TestRawUnityObjectService_AllPromisedNativeClassesRoundTripEditableJSON(t *
 	}
 	service := &RawUnityObjectService{}
 	for _, test := range tests {
-		test := test
 		t.Run(filepath.ToSlash(test.path), func(t *testing.T) {
 			inputPath := filepath.Join(t.TempDir(), filepath.FromSlash(test.path))
 			if err := os.MkdirAll(filepath.Dir(inputPath), 0755); err != nil {
@@ -297,7 +296,7 @@ func TestEditableTypeTreeJSONRejectsUnrepresentableFloats(t *testing.T) {
 	tests := []struct {
 		name     string
 		typeName string
-		value    interface{}
+		value    any
 	}{
 		{name: "finite double above Float32", typeName: "float", value: math.MaxFloat64},
 		{name: "finite double below Float32", typeName: "float", value: -math.MaxFloat64},
@@ -305,7 +304,6 @@ func TestEditableTypeTreeJSONRejectsUnrepresentableFloats(t *testing.T) {
 		{name: "non-numeric text as Float64", typeName: "double", value: "very large"},
 	}
 	for _, test := range tests {
-		test := test
 		t.Run(test.name, func(t *testing.T) {
 			if _, err := editableTypeTreeScalarFromJSON(test.typeName, test.value); err == nil {
 				t.Fatalf("%s %#v was accepted", test.typeName, test.value)
@@ -359,7 +357,7 @@ func TestNativeUnityObjectRoundTripsOfficialMeshWithEmptyBonesAABB(t *testing.T)
 
 // sameFloatBits 按 IEEE 位模式比较浮点值，使 NaN 与自身相等
 // sameFloatBits compares floating values by IEEE bit pattern so that NaN equals itself
-func sameFloatBits(want interface{}, got interface{}) bool {
+func sameFloatBits(want any, got any) bool {
 	switch typed := want.(type) {
 	case float32:
 		other, ok := got.(float32)

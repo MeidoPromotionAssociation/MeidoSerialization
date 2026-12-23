@@ -262,7 +262,7 @@ func ensureModelRootRenderer(model *serializationKCES.Model) {
 // parseKCESModelExtras 解析文档 extras 中的 kcesModel 字段
 // parseKCESModelExtras parses the kcesModel field in document extras
 func parseKCESModelExtras(document *gltf.Document) (*kcesModelExtras, error) {
-	extrasMap, ok := document.Extras.(map[string]interface{})
+	extrasMap, ok := document.Extras.(map[string]any)
 	if !ok {
 		return nil, nil
 	}
@@ -346,7 +346,7 @@ func readGLTFInverseBindMatrices(document *gltf.Document, skin *gltf.Skin, joint
 	if len(matrices) < jointCount {
 		return nil, fmt.Errorf("inverse bind matrix count %d is smaller than joint count %d", len(matrices), jointCount)
 	}
-	for matrixIndex := 0; matrixIndex < jointCount; matrixIndex++ {
+	for matrixIndex := range jointCount {
 		bindPoses[matrixIndex] = mirrorUnityMatrixX(unityMatrixFromGLTF(matrices[matrixIndex]))
 	}
 	return bindPoses, nil
@@ -535,7 +535,7 @@ func appendGLTFPrimitiveVertices(document *gltf.Document, primitive *gltf.Primit
 		}
 	}
 
-	for setIndex := int64(0); setIndex < aba.MeshTexCoordSetCount; setIndex++ {
+	for setIndex := range aba.MeshTexCoordSetCount {
 		accessor, ok, err := gltfPrimitiveAccessor(document, primitive, fmt.Sprintf("TEXCOORD_%d", setIndex))
 		if err != nil {
 			return 0, err
@@ -590,7 +590,7 @@ func readGLTFColors(document *gltf.Document, accessor *gltf.Accessor) ([][4]floa
 	case [][4]uint8:
 		colors := make([][4]float32, len(values))
 		for valueIndex := range values {
-			for componentIndex := int64(0); componentIndex < 4; componentIndex++ {
+			for componentIndex := range 4 {
 				colors[valueIndex][componentIndex] = float32(values[valueIndex][componentIndex]) / 255
 			}
 		}
@@ -604,7 +604,7 @@ func readGLTFColors(document *gltf.Document, accessor *gltf.Accessor) ([][4]floa
 	case [][4]uint16:
 		colors := make([][4]float32, len(values))
 		for valueIndex := range values {
-			for componentIndex := int64(0); componentIndex < 4; componentIndex++ {
+			for componentIndex := range 4 {
 				colors[valueIndex][componentIndex] = float32(values[valueIndex][componentIndex]) / 65535
 			}
 		}
@@ -670,12 +670,13 @@ func appendGLTFPrimitiveSkin(document *gltf.Document, primitive *gltf.Primitive,
 		bone   uint32
 		weight float32
 	}
-	for vertexIndex := int64(0); vertexIndex < vertexCount; vertexIndex++ {
+	for vertexIndex := range vertexCount {
 		var influences []influence
 		var sum float64
 		for _, set := range sets {
-			for componentIndex := int64(0); componentIndex < 4; componentIndex++ {
+			for componentIndex := range 4 {
 				weight := set.weights[vertexIndex][componentIndex]
+				// equal IsNaN
 				if weight != weight || weight < 0 {
 					return fmt.Errorf("vertex %d has invalid bone weight %f", vertexIndex, weight)
 				}
@@ -720,7 +721,7 @@ func decodeGLTFMorphTargets(document *gltf.Document, mesh *gltf.Mesh, geometry *
 	vertexCount := int64(len(geometry.Positions))
 
 	morphs := make([]*serializationKCES.BlendData, targetCount)
-	for targetIndex := 0; targetIndex < targetCount; targetIndex++ {
+	for targetIndex := range targetCount {
 		deltaPositions := make([][3]float32, vertexCount)
 		var deltaNormals, deltaTangents [][3]float32
 		for primitiveIndex, primitive := range mesh.Primitives {
@@ -771,7 +772,7 @@ func decodeGLTFMorphTargets(document *gltf.Document, mesh *gltf.Mesh, geometry *
 			Norm:   []serializationKCES.Vector3{},
 			Tan:    []serializationKCES.Vector4{},
 		}
-		for vertexIndex := int64(0); vertexIndex < vertexCount; vertexIndex++ {
+		for vertexIndex := range vertexCount {
 			position := deltaPositions[vertexIndex]
 			var normal, tangent [3]float32
 			if deltaNormals != nil {
@@ -828,11 +829,11 @@ func gltfMorphTargetNames(mesh *gltf.Mesh, targetCount int) []string {
 	for targetIndex := range names {
 		names[targetIndex] = fmt.Sprintf("morph%d", targetIndex)
 	}
-	extrasMap, ok := mesh.Extras.(map[string]interface{})
+	extrasMap, ok := mesh.Extras.(map[string]any)
 	if !ok {
 		return names
 	}
-	rawNames, ok := extrasMap["targetNames"].([]interface{})
+	rawNames, ok := extrasMap["targetNames"].([]any)
 	if !ok {
 		return names
 	}

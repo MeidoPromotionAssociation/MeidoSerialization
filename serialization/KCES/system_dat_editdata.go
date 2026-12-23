@@ -310,7 +310,7 @@ func (r *simpleEditDataReader) readNullableStringList(path string) ([]*string, e
 		return nil, err
 	}
 	result := makeKCESCountedSliceForAppend[*string](uint64(count))
-	for i := int64(0); i < count; i++ {
+	for i := range count {
 		if r.tryReadNil() {
 			result = append(result, nil)
 			continue
@@ -385,7 +385,7 @@ func (r *simpleEditDataReader) readInt32Map(path string) (map[int32]int32, error
 		return nil, fmt.Errorf("%s count %d exceeds the capacity of %d remaining bytes", path, count, r.remaining())
 	}
 	result := makeKCESCountedMap[int32, int32](uint64(count))
-	for i := int64(0); i < count; i++ {
+	for i := range count {
 		key, err := r.readInt32(fmt.Sprintf("%s key %d", path, i))
 		if err != nil {
 			return nil, err

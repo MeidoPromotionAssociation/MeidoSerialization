@@ -64,15 +64,15 @@ func TestEncodeMenuAssetsPreservesNestedVersionsAndOpaqueStrings(t *testing.T) {
 	input := &MenuAssets{
 		Assets: []*Menu{{
 			Version:       -5,
-			CategoryText:  protocolTestString("not_an_mpn"),
-			ColorSetText:  protocolTestString("Hairf"),
-			ToeLockSlotId: protocolTestString("not_a_slot"),
+			CategoryText:  new("not_an_mpn"),
+			ColorSetText:  new("Hairf"),
+			ToeLockSlotId: new("not_a_slot"),
 			PreMulTexDatas: map[uint64]*PreMulTexDatas{
-				42: {Version: -4, SlotID: protocolTestString("future_slot"), PreTexCompoTypeStr: protocolTestString("future-material")},
+				42: {Version: -4, SlotID: new("future_slot"), PreTexCompoTypeStr: new("future-material")},
 			},
 			ColvariInfo: &Colvari{
 				Version:      -3,
-				ColvariDatas: []*ColvariData{{Version: -2, MPN: protocolTestString("future|mpn")}},
+				ColvariDatas: []*ColvariData{{Version: -2, MPN: new("future|mpn")}},
 			},
 		}},
 	}
@@ -123,7 +123,7 @@ func TestEncodeMenuAssetsPreservesNestedVersionsAndOpaqueStrings(t *testing.T) {
 func TestMenuAssetsPreTexCompoTypeIsOpaqueWireString(t *testing.T) {
 	values := []string{"", " ", "Alpha", "infinitycolorgrada", "Alpha, Screen", "0", "2147483648", "not-a-material", "Alpha,"}
 	for _, value := range values {
-		input := &MenuAssets{Assets: []*Menu{{PreMulTexDatas: map[uint64]*PreMulTexDatas{1: {PreTexCompoTypeStr: protocolTestString(value)}}}}}
+		input := &MenuAssets{Assets: []*Menu{{PreMulTexDatas: map[uint64]*PreMulTexDatas{1: {PreTexCompoTypeStr: new(value)}}}}}
 		encoded, err := EncodeMenuAssets(input)
 		if err != nil {
 			t.Fatalf("EncodeMenuAssets(%q): %v", value, err)
@@ -141,7 +141,7 @@ func TestMenuAssetsPreTexCompoTypeIsOpaqueWireString(t *testing.T) {
 func TestMenuAssetsMPNStringsAreOpaqueWireStrings(t *testing.T) {
 	values := []string{"", " ", "body", "BODY", "-1", "Hara, KubiScl", "not_an_mpn", "2147483648"}
 	for _, value := range values {
-		assets := &MenuAssets{Assets: []*Menu{{CategoryText: protocolTestString(value), ColorSetText: protocolTestString(value)}}}
+		assets := &MenuAssets{Assets: []*Menu{{CategoryText: new(value), ColorSetText: new(value)}}}
 		wire, err := EncodeMenuAssets(assets)
 		if err != nil {
 			t.Fatalf("EncodeMenuAssets(%q): %v", value, err)
@@ -159,7 +159,7 @@ func TestMenuAssetsMPNStringsAreOpaqueWireStrings(t *testing.T) {
 func TestMenuAssetsToeLockSlotIsOpaqueWireString(t *testing.T) {
 	values := []string{"", "shoes", "SHOES", " accAcc72 ", "-1", "2147483647", "shoes, accAcc1", "not_a_slot", "accAcc0", "2147483648", "shoes,1"}
 	for _, value := range values {
-		assets := &MenuAssets{Assets: []*Menu{{ToeLockSlotId: protocolTestString(value)}}}
+		assets := &MenuAssets{Assets: []*Menu{{ToeLockSlotId: new(value)}}}
 		wire, err := EncodeMenuAssets(assets)
 		if err != nil {
 			t.Fatalf("EncodeMenuAssets(%q): %v", value, err)
@@ -175,7 +175,7 @@ func TestMenuAssetsToeLockSlotIsOpaqueWireString(t *testing.T) {
 }
 
 func TestPreMulTexDatasRejectsWrongIndexedArrayWidth(t *testing.T) {
-	raw := []interface{}{
+	raw := []any{
 		int64(1000), // version
 		"body",      // slotId
 		"",          // saveTag
@@ -219,7 +219,7 @@ func TestPreMulTexDatasRejectsWrongIndexedArrayWidth(t *testing.T) {
 func TestPreMulTexDatasAcceptsHistoricalWidth18WithConstructorDefault(t *testing.T) {
 	// Width 18 predates preTexCompoTypeStr at Key 18 and remains in base-game parts.menuassets
 	// MessagePack-CSharp constructs the object before assigning available keys, so the missing field keeps "Alpha"
-	raw := []interface{}{
+	raw := []any{
 		int64(1000), // version
 		"body",      // slotId
 		"",          // saveTag
@@ -260,7 +260,7 @@ func TestPreMulTexDatasAcceptsHistoricalWidth18WithConstructorDefault(t *testing
 		t.Fatalf("version = %d, want wire value 1000 overriding constructor default 1001", decoded.Version)
 	}
 
-	currentWire, err := msgpack.EncodeMsgpack(append(append([]interface{}(nil), raw...), nil))
+	currentWire, err := msgpack.EncodeMsgpack(append(append([]any(nil), raw...), nil))
 	if err != nil {
 		t.Fatalf("encode current layout with explicit nil: %v", err)
 	}
@@ -274,10 +274,10 @@ func TestPreMulTexDatasAcceptsHistoricalWidth18WithConstructorDefault(t *testing
 }
 
 func TestMaskParamAcceptsHistoricalWidthFive(t *testing.T) {
-	raw := []interface{}{
+	raw := []any{
 		nil,
 		"mask.png",
-		[]interface{}{},
+		[]any{},
 		"linked-mask",
 		int64(3),
 	}
@@ -301,7 +301,7 @@ func TestMaskParamAcceptsHistoricalWidthFive(t *testing.T) {
 	if err != nil {
 		t.Fatalf("EncodeIndexedMsgpack: %v", err)
 	}
-	var slots []interface{}
+	var slots []any
 	if err := msgpack.DecodeMsgpack(reencoded, &slots); err != nil {
 		t.Fatalf("decode re-encoded MaskParam slots: %v", err)
 	}
@@ -347,20 +347,20 @@ func TestColliderEncodingValidationRejectsInvalidObjectsWithoutPanic(t *testing.
 }
 
 func TestLimbColliderDecodeRequiresDeclaredMaidPropWidth(t *testing.T) {
-	short := []interface{}{
+	short := []any{
 		int64(limbColliderPackageFixVersion),
-		[]interface{}{
-			[]interface{}{int64(limbColliderItemFixVersion), int64(0), colliderCapsuleIndexedTestValue(colliderStatusFixVersion)},
+		[]any{
+			[]any{int64(limbColliderItemFixVersion), int64(0), colliderCapsuleIndexedTestValue(colliderStatusFixVersion)},
 		},
 	}
 	if _, err := DecodeKCESPayload(lengthPrefixedIndexedTestValue(t, short), ".limbcol"); err == nil {
 		t.Fatal("DecodeKCESPayload accepted a short NativeMaidPropColliderStatus")
 	}
 
-	full := []interface{}{
+	full := []any{
 		int64(limbColliderPackageFixVersion),
-		[]interface{}{
-			[]interface{}{int64(limbColliderItemFixVersion), int64(0), colliderMaidPropIndexedTestValue(colliderStatusFixVersion)},
+		[]any{
+			[]any{int64(limbColliderItemFixVersion), int64(0), colliderMaidPropIndexedTestValue(colliderStatusFixVersion)},
 		},
 	}
 	root, err := DecodeKCESPayload(lengthPrefixedIndexedTestValue(t, full), ".limbcol")
@@ -464,13 +464,13 @@ func TestColliderEncodingPreservesZeroVersions(t *testing.T) {
 
 func TestMaidPropEncodingPreservesMPNFields(t *testing.T) {
 	maidProp := &ColliderMaidProp{
-		ColliderObject:         ColliderObject{Version: 1002},
+		Version:                1002,
 		CenterMpnList:          []int32{7, -1},
 		StartRadiusMpnList:     []int32{25},
 		EndRadiusMpnList:       []int32{49},
-		CenterMpnNameList:      []*string{protocolTestString("stale-center")},
-		StartRadiusMpnNameList: []*string{protocolTestString("stale-start")},
-		EndRadiusMpnNameList:   []*string{protocolTestString("stale-end")},
+		CenterMpnNameList:      []*string{new("stale-center")},
+		StartRadiusMpnNameList: []*string{new("stale-start")},
+		EndRadiusMpnNameList:   []*string{new("stale-end")},
 	}
 	pkg := &LimbColliderPackage{
 		Items: []*LimbColliderItem{{Collider: maidProp}},
@@ -488,13 +488,13 @@ func TestMaidPropEncodingPreservesMPNFields(t *testing.T) {
 	if got.Version != 1002 {
 		t.Fatalf("decoded version = %d, want 1002", got.Version)
 	}
-	if want := []*string{protocolTestString("stale-center")}; !reflect.DeepEqual(got.CenterMpnNameList, want) {
+	if want := []*string{new("stale-center")}; !reflect.DeepEqual(got.CenterMpnNameList, want) {
 		t.Fatalf("center names = %#v, want %#v", got.CenterMpnNameList, want)
 	}
-	if want := []*string{protocolTestString("stale-start")}; !reflect.DeepEqual(got.StartRadiusMpnNameList, want) {
+	if want := []*string{new("stale-start")}; !reflect.DeepEqual(got.StartRadiusMpnNameList, want) {
 		t.Fatalf("start names = %#v, want %#v", got.StartRadiusMpnNameList, want)
 	}
-	if want := []*string{protocolTestString("stale-end")}; !reflect.DeepEqual(got.EndRadiusMpnNameList, want) {
+	if want := []*string{new("stale-end")}; !reflect.DeepEqual(got.EndRadiusMpnNameList, want) {
 		t.Fatalf("end names = %#v, want %#v", got.EndRadiusMpnNameList, want)
 	}
 	if !reflect.DeepEqual(got.CenterMpnList, maidProp.CenterMpnList) ||
@@ -505,20 +505,18 @@ func TestMaidPropEncodingPreservesMPNFields(t *testing.T) {
 
 	if maidProp.Version != 1002 ||
 		!reflect.DeepEqual(maidProp.CenterMpnList, []int32{7, -1}) ||
-		!reflect.DeepEqual(maidProp.CenterMpnNameList, []*string{protocolTestString("stale-center")}) ||
-		!reflect.DeepEqual(maidProp.StartRadiusMpnNameList, []*string{protocolTestString("stale-start")}) ||
-		!reflect.DeepEqual(maidProp.EndRadiusMpnNameList, []*string{protocolTestString("stale-end")}) {
+		!reflect.DeepEqual(maidProp.CenterMpnNameList, []*string{new("stale-center")}) ||
+		!reflect.DeepEqual(maidProp.StartRadiusMpnNameList, []*string{new("stale-start")}) ||
+		!reflect.DeepEqual(maidProp.EndRadiusMpnNameList, []*string{new("stale-end")}) {
 		t.Fatalf("encoding mutated caller-owned MaidProp data: %+v", maidProp)
 	}
 }
 
 func TestMaidPropDecodeDoesNotMigrateVersionOrMPNRepresentations(t *testing.T) {
 	legacy := &ColliderMaidProp{
-		ColliderObject: ColliderObject{
-			Version:       1001,
-			LocalRotation: Vector4{W: 1},
-			LocalScale:    Vector3{X: 1, Y: 1, Z: 1},
-		},
+		Version:            1001,
+		LocalRotation:      Vector4{W: 1},
+		LocalScale:         Vector3{X: 1, Y: 1, Z: 1},
 		CenterMpnList:      []int32{9},
 		StartRadiusMpnList: []int32{},
 		EndRadiusMpnList:   []int32{},
@@ -538,17 +536,15 @@ func TestMaidPropDecodeDoesNotMigrateVersionOrMPNRepresentations(t *testing.T) {
 	}
 
 	current := &ColliderMaidProp{
-		ColliderObject: ColliderObject{
-			Version:       colliderMaidPropFixVersion,
-			LocalRotation: Vector4{W: 1},
-			LocalScale:    Vector3{X: 1, Y: 1, Z: 1},
-		},
+		Version:                colliderMaidPropFixVersion,
+		LocalRotation:          Vector4{W: 1},
+		LocalScale:             Vector3{X: 1, Y: 1, Z: 1},
 		CenterMpnList:          []int32{7},
 		StartRadiusMpnList:     []int32{25},
 		EndRadiusMpnList:       []int32{26},
-		CenterMpnNameList:      []*string{protocolTestString("MuneUpDown")},
-		StartRadiusMpnNameList: []*string{protocolTestString("stale")},
-		EndRadiusMpnNameList:   []*string{protocolTestString("stale")},
+		CenterMpnNameList:      []*string{new("MuneUpDown")},
+		StartRadiusMpnNameList: []*string{new("stale")},
+		EndRadiusMpnNameList:   []*string{new("stale")},
 	}
 	currentWire, err := msgpack.EncodeIndexedMsgpack(current)
 	if err != nil {
@@ -562,9 +558,9 @@ func TestMaidPropDecodeDoesNotMigrateVersionOrMPNRepresentations(t *testing.T) {
 	if !reflect.DeepEqual(currentResult.CenterMpnList, []int32{7}) ||
 		!reflect.DeepEqual(currentResult.StartRadiusMpnList, []int32{25}) ||
 		!reflect.DeepEqual(currentResult.EndRadiusMpnList, []int32{26}) ||
-		!reflect.DeepEqual(currentResult.CenterMpnNameList, []*string{protocolTestString("MuneUpDown")}) ||
-		!reflect.DeepEqual(currentResult.StartRadiusMpnNameList, []*string{protocolTestString("stale")}) ||
-		!reflect.DeepEqual(currentResult.EndRadiusMpnNameList, []*string{protocolTestString("stale")}) {
+		!reflect.DeepEqual(currentResult.CenterMpnNameList, []*string{new("MuneUpDown")}) ||
+		!reflect.DeepEqual(currentResult.StartRadiusMpnNameList, []*string{new("stale")}) ||
+		!reflect.DeepEqual(currentResult.EndRadiusMpnNameList, []*string{new("stale")}) {
 		t.Fatalf("current numeric/name fields changed: %+v", currentResult)
 	}
 }
@@ -575,7 +571,7 @@ func TestMaidPropReservedKeysPreserveOlderWriterResidue(t *testing.T) {
 	raw := colliderMaidPropIndexedTestValue(colliderMaidPropFixVersion)
 	raw[13] = int64(7)
 	raw[14] = float32(0.1)
-	raw[15] = []interface{}{float32(1), float32(2), float32(3)}
+	raw[15] = []any{float32(1), float32(2), float32(3)}
 	wire, err := msgpack.EncodeMsgpack(raw)
 	if err != nil {
 		t.Fatal(err)
@@ -611,10 +607,10 @@ func TestMaidPropReservedKeysPreserveOlderWriterResidue(t *testing.T) {
 	unsupported := []struct {
 		name  string
 		slot  int
-		value interface{}
+		value any
 	}{
 		{"string at Key(13)", 13, "7"},
-		{"array at Key(14)", 14, []interface{}{float32(0.1)}},
+		{"array at Key(14)", 14, []any{float32(0.1)}},
 		{"scalar at Key(15)", 15, float32(1)},
 	}
 	for _, test := range unsupported {
@@ -635,22 +631,20 @@ func TestMaidPropReservedKeysPreserveOlderWriterResidue(t *testing.T) {
 
 func TestMaidPropDecodeAcceptsNilListsAndOpaqueNames(t *testing.T) {
 	base := &ColliderMaidProp{
-		ColliderObject: ColliderObject{
-			Version:       colliderMaidPropFixVersion,
-			LocalRotation: Vector4{W: 1},
-			LocalScale:    Vector3{X: 1, Y: 1, Z: 1},
-		},
+		Version:                colliderMaidPropFixVersion,
+		LocalRotation:          Vector4{W: 1},
+		LocalScale:             Vector3{X: 1, Y: 1, Z: 1},
 		CenterMpnList:          []int32{},
 		StartRadiusMpnList:     []int32{},
 		EndRadiusMpnList:       []int32{},
-		CenterMpnNameList:      []*string{protocolTestString("MuneL")},
+		CenterMpnNameList:      []*string{new("MuneL")},
 		StartRadiusMpnNameList: []*string{},
 		EndRadiusMpnNameList:   []*string{},
 	}
 
 	raw := colliderMaidPropIndexedTestValue(base.Version)
 	raw[16] = nil
-	raw[22] = []interface{}{"not_an_mpn"}
+	raw[22] = []any{"not_an_mpn"}
 	wire, err := msgpack.EncodeMsgpack(raw)
 	if err != nil {
 		t.Fatal(err)
@@ -660,12 +654,12 @@ func TestMaidPropDecodeAcceptsNilListsAndOpaqueNames(t *testing.T) {
 	if err != nil {
 		t.Fatalf("decode nil/opaque MaidProp fields: %v", err)
 	}
-	if got.CenterMpnList != nil || !reflect.DeepEqual(got.CenterMpnNameList, []*string{protocolTestString("not_an_mpn")}) {
+	if got.CenterMpnList != nil || !reflect.DeepEqual(got.CenterMpnNameList, []*string{new("not_an_mpn")}) {
 		t.Fatalf("nil/opaque fields changed: %+v", got)
 	}
 
 	malformed := colliderMaidPropIndexedTestValue(base.Version)
-	malformed[22] = []interface{}{int64(7)}
+	malformed[22] = []any{int64(7)}
 	malformedWire, err := msgpack.EncodeMsgpack(malformed)
 	if err != nil {
 		t.Fatal(err)
@@ -675,7 +669,8 @@ func TestMaidPropDecodeAcceptsNilListsAndOpaqueNames(t *testing.T) {
 	}
 }
 
-func protocolTestString(value string) *string { return &value }
+//go:fix inline
+func protocolTestString(value string) *string { return new(value) }
 
 func protocolTestStringEqual(value *string, want string) bool {
 	return value != nil && *value == want

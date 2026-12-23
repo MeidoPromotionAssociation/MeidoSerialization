@@ -254,8 +254,8 @@ type CatalogItem struct {
 
 // UnmarshalJSON 严格解码 AssetBundle catalog 条目并要求三个字段显式出现
 // UnmarshalJSON strictly decodes an AssetBundle catalog item and requires all three fields to be explicitly present
-func (value *CatalogItem) UnmarshalJSON(data []byte) error {
-	if value == nil {
+func (catalogItem *CatalogItem) UnmarshalJSON(data []byte) error {
+	if catalogItem == nil {
 		return fmt.Errorf("nil catalog item JSON target")
 	}
 	type plainCatalogItem CatalogItem
@@ -266,20 +266,20 @@ func (value *CatalogItem) UnmarshalJSON(data []byte) error {
 	if err := strictjson.RequireObjectFields(data, "catalog item", "resourceIndex", "name", "hash"); err != nil {
 		return err
 	}
-	*value = CatalogItem(decoded)
+	*catalogItem = CatalogItem(decoded)
 	return nil
 }
 
 // CodecEncodeSelf 按固定三槽布局编码 CatalogItem
 // CodecEncodeSelf encodes CatalogItem using its fixed three-slot layout
-func (v CatalogItem) CodecEncodeSelf(e *codec.Encoder) {
-	msgpack.EncodeIndexedObjectSelf(e, &v)
+func (catalogItem CatalogItem) CodecEncodeSelf(e *codec.Encoder) {
+	msgpack.EncodeIndexedObjectSelf(e, &catalogItem)
 }
 
 // CodecDecodeSelf 按固定三槽布局解码 CatalogItem
 // CodecDecodeSelf decodes CatalogItem using its fixed three-slot layout
-func (v *CatalogItem) CodecDecodeSelf(d *codec.Decoder) {
-	msgpack.DecodeIndexedObjectSelf(d, v)
+func (catalogItem *CatalogItem) CodecDecodeSelf(d *codec.Decoder) {
+	msgpack.DecodeIndexedObjectSelf(d, catalogItem)
 }
 
 // VirtualCatalogItem 表示 C# VirtualAssetCatalog.Item 的固定三槽本地资源条目
@@ -293,8 +293,8 @@ type VirtualCatalogItem struct {
 
 // UnmarshalJSON 严格解码 VirtualAsset catalog 条目并要求三个字段显式出现
 // UnmarshalJSON strictly decodes a VirtualAsset catalog item and requires all three fields to be explicitly present
-func (value *VirtualCatalogItem) UnmarshalJSON(data []byte) error {
-	if value == nil {
+func (virtualCatalogItem *VirtualCatalogItem) UnmarshalJSON(data []byte) error {
+	if virtualCatalogItem == nil {
 		return fmt.Errorf("nil virtual catalog item JSON target")
 	}
 	type plainVirtualCatalogItem VirtualCatalogItem
@@ -305,20 +305,20 @@ func (value *VirtualCatalogItem) UnmarshalJSON(data []byte) error {
 	if err := strictjson.RequireObjectFields(data, "virtual catalog item", "assetPath", "name", "hash"); err != nil {
 		return err
 	}
-	*value = VirtualCatalogItem(decoded)
+	*virtualCatalogItem = VirtualCatalogItem(decoded)
 	return nil
 }
 
 // CodecEncodeSelf 按固定三槽布局编码 VirtualCatalogItem
 // CodecEncodeSelf encodes VirtualCatalogItem using its fixed three-slot layout
-func (v VirtualCatalogItem) CodecEncodeSelf(e *codec.Encoder) {
-	msgpack.EncodeIndexedObjectSelf(e, &v)
+func (virtualCatalogItem VirtualCatalogItem) CodecEncodeSelf(e *codec.Encoder) {
+	msgpack.EncodeIndexedObjectSelf(e, &virtualCatalogItem)
 }
 
 // CodecDecodeSelf 按固定三槽布局解码 VirtualCatalogItem
 // CodecDecodeSelf decodes VirtualCatalogItem using its fixed three-slot layout
-func (v *VirtualCatalogItem) CodecDecodeSelf(d *codec.Decoder) {
-	msgpack.DecodeIndexedObjectSelf(d, v)
+func (virtualCatalogItem *VirtualCatalogItem) CodecDecodeSelf(d *codec.Decoder) {
+	msgpack.DecodeIndexedObjectSelf(d, virtualCatalogItem)
 }
 
 // ExtensionNameList 表示 .ct 中按扩展名分组的资源名称列表
@@ -331,8 +331,8 @@ type ExtensionNameList struct {
 
 // UnmarshalJSON 严格解码 ExtensionNameList 并要求扩展名与数据字段显式出现
 // UnmarshalJSON strictly decodes an ExtensionNameList and requires the extension and data fields to be explicitly present
-func (value *ExtensionNameList) UnmarshalJSON(data []byte) error {
-	if value == nil {
+func (extensionNameList *ExtensionNameList) UnmarshalJSON(data []byte) error {
+	if extensionNameList == nil {
 		return fmt.Errorf("nil ExtensionNameList JSON target")
 	}
 	type plainExtensionNameList ExtensionNameList
@@ -343,20 +343,20 @@ func (value *ExtensionNameList) UnmarshalJSON(data []byte) error {
 	if err := strictjson.RequireObjectFields(data, "ExtensionNameList", "extention", "data"); err != nil {
 		return err
 	}
-	*value = ExtensionNameList(decoded)
+	*extensionNameList = ExtensionNameList(decoded)
 	return nil
 }
 
 // CodecEncodeSelf 按固定两槽布局编码 ExtensionNameList
 // CodecEncodeSelf encodes ExtensionNameList using its fixed two-slot layout
-func (v ExtensionNameList) CodecEncodeSelf(e *codec.Encoder) {
-	msgpack.EncodeIndexedObjectSelf(e, &v)
+func (extensionNameList ExtensionNameList) CodecEncodeSelf(e *codec.Encoder) {
+	msgpack.EncodeIndexedObjectSelf(e, &extensionNameList)
 }
 
 // CodecDecodeSelf 按固定两槽布局解码 ExtensionNameList
 // CodecDecodeSelf decodes ExtensionNameList using its fixed two-slot layout
-func (v *ExtensionNameList) CodecDecodeSelf(d *codec.Decoder) {
-	msgpack.DecodeIndexedObjectSelf(d, v)
+func (extensionNameList *ExtensionNameList) CodecDecodeSelf(d *codec.Decoder) {
+	msgpack.DecodeIndexedObjectSelf(d, extensionNameList)
 }
 
 // ExtensionNamePack 表示 ExtensionNameList 中固定两槽的名称和哈希条目
@@ -369,8 +369,8 @@ type ExtensionNamePack struct {
 
 // UnmarshalJSON 严格解码 ExtensionNamePack 并要求名称与哈希字段显式出现
 // UnmarshalJSON strictly decodes an ExtensionNamePack and requires the name and hash fields to be explicitly present
-func (value *ExtensionNamePack) UnmarshalJSON(data []byte) error {
-	if value == nil {
+func (extensionNamePack *ExtensionNamePack) UnmarshalJSON(data []byte) error {
+	if extensionNamePack == nil {
 		return fmt.Errorf("nil ExtensionNamePack JSON target")
 	}
 	type plainExtensionNamePack ExtensionNamePack
@@ -381,20 +381,20 @@ func (value *ExtensionNamePack) UnmarshalJSON(data []byte) error {
 	if err := strictjson.RequireObjectFields(data, "ExtensionNameList.data[]", "name", "hash"); err != nil {
 		return err
 	}
-	*value = ExtensionNamePack(decoded)
+	*extensionNamePack = ExtensionNamePack(decoded)
 	return nil
 }
 
 // CodecEncodeSelf 按固定两槽布局编码 ExtensionNamePack
 // CodecEncodeSelf encodes ExtensionNamePack using its fixed two-slot layout
-func (v ExtensionNamePack) CodecEncodeSelf(e *codec.Encoder) {
-	msgpack.EncodeIndexedObjectSelf(e, &v)
+func (extensionNamePack ExtensionNamePack) CodecEncodeSelf(e *codec.Encoder) {
+	msgpack.EncodeIndexedObjectSelf(e, &extensionNamePack)
 }
 
 // CodecDecodeSelf 按固定两槽布局解码 ExtensionNamePack
 // CodecDecodeSelf decodes ExtensionNamePack using its fixed two-slot layout
-func (v *ExtensionNamePack) CodecDecodeSelf(d *codec.Decoder) {
-	msgpack.DecodeIndexedObjectSelf(d, v)
+func (extensionNamePack *ExtensionNamePack) CodecDecodeSelf(d *codec.Decoder) {
+	msgpack.DecodeIndexedObjectSelf(d, extensionNamePack)
 }
 
 // CatalogType 是游戏资源分类标志位枚举

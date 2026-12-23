@@ -16,7 +16,7 @@ const (
 func TestToInt32UsesCSharpInt32Range(t *testing.T) {
 	tests := []struct {
 		name  string
-		value interface{}
+		value any
 		want  int32
 		ok    bool
 	}{
@@ -43,7 +43,7 @@ func TestCatalogCSharpInt32WireBounds(t *testing.T) {
 	if err != nil {
 		t.Fatalf("EncodeCatalog virtual: %v", err)
 	}
-	var virtualRaw []interface{}
+	var virtualRaw []any
 	if err := msgpack.DecodeMsgpack(virtualData, &virtualRaw); err != nil {
 		t.Fatalf("DecodeMsgpack virtual: %v", err)
 	}
@@ -57,7 +57,7 @@ func TestCatalogCSharpInt32WireBounds(t *testing.T) {
 		for _, value := range []int64{testInt32Min - 1, testInt32Max + 1} {
 			field, value := field, value
 			t.Run("decode "+field.name, func(t *testing.T) {
-				raw := append([]interface{}(nil), virtualRaw...)
+				raw := append([]any(nil), virtualRaw...)
 				raw[field.slot] = value
 				data, err := msgpack.EncodeMsgpack(raw)
 				if err != nil {
@@ -72,7 +72,6 @@ func TestCatalogCSharpInt32WireBounds(t *testing.T) {
 	}
 
 	for _, value := range []int32{int32(testInt32Min), int32(testInt32Max)} {
-		value := value
 		t.Run("encode priority boundary", func(t *testing.T) {
 			catalog := *virtual
 			catalog.Priority = value
@@ -95,16 +94,15 @@ func TestCatalogCSharpInt32WireBounds(t *testing.T) {
 	if err != nil {
 		t.Fatalf("EncodeCatalog bundle: %v", err)
 	}
-	var bundleRaw []interface{}
+	var bundleRaw []any
 	if err := msgpack.DecodeMsgpack(bundleData, &bundleRaw); err != nil {
 		t.Fatalf("DecodeMsgpack bundle: %v", err)
 	}
 	for _, value := range []int64{testInt32Min - 1, testInt32Max + 1} {
-		value := value
 		t.Run("decode resourceIndex", func(t *testing.T) {
-			raw := append([]interface{}(nil), bundleRaw...)
-			items := append([]interface{}(nil), raw[11].([]interface{})...)
-			item := append([]interface{}(nil), items[0].([]interface{})...)
+			raw := append([]any(nil), bundleRaw...)
+			items := append([]any(nil), raw[11].([]any)...)
+			item := append([]any(nil), items[0].([]any)...)
 			item[0] = value
 			items[0] = item
 			raw[11] = items
@@ -122,7 +120,6 @@ func TestCatalogCSharpInt32WireBounds(t *testing.T) {
 
 func TestVirtualDirectoryCSharpInt32WireBounds(t *testing.T) {
 	for _, value := range []int32{int32(testInt32Min), int32(testInt32Max)} {
-		value := value
 		t.Run("version round-trip", func(t *testing.T) {
 			table := &ContentTable{Version: value}
 			var wire bytes.Buffer
@@ -140,9 +137,8 @@ func TestVirtualDirectoryCSharpInt32WireBounds(t *testing.T) {
 	}
 
 	for _, value := range []int64{testInt32Min - 1, testInt32Max + 1} {
-		value := value
 		t.Run("decode version overflow", func(t *testing.T) {
-			data, err := msgpack.EncodeMsgpack([]interface{}{value, map[string]interface{}{}, map[string]interface{}{}})
+			data, err := msgpack.EncodeMsgpack([]any{value, map[string]any{}, map[string]any{}})
 			if err != nil {
 				t.Fatalf("EncodeMsgpack: %v", err)
 			}
@@ -157,7 +153,7 @@ func TestVirtualDirectoryCSharpInt32WireBounds(t *testing.T) {
 
 func TestVirtualFileSizeCSharpInt32WireBounds(t *testing.T) {
 	for _, value := range []int64{testInt32Min, testInt32Max} {
-		file, err := decodeVirtualFile([]interface{}{int64(0), value})
+		file, err := decodeVirtualFile([]any{int64(0), value})
 		if err != nil {
 			t.Fatalf("decodeVirtualFile(%d): %v", value, err)
 		}
@@ -166,7 +162,7 @@ func TestVirtualFileSizeCSharpInt32WireBounds(t *testing.T) {
 		}
 	}
 	for _, value := range []int64{testInt32Min - 1, testInt32Max + 1} {
-		_, err := decodeVirtualFile([]interface{}{int64(0), value})
+		_, err := decodeVirtualFile([]any{int64(0), value})
 		if err == nil || !strings.Contains(err.Error(), "Int32") {
 			t.Fatalf("decodeVirtualFile error = %v, want Int32 rejection for %d", err, value)
 		}

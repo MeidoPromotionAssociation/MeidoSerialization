@@ -124,7 +124,7 @@ func ReadTex(r io.Reader) (*Tex, error) {
 		}
 		if rectCount > 0 {
 			rects = make([]TexRect, rectCount)
-			for i := int32(0); i < rectCount; i++ {
+			for i := range rectCount {
 				x, err := reader.ReadFloat32()
 				if err != nil {
 					return nil, fmt.Errorf("read .tex rects[%d].x failed: %w", i, err)

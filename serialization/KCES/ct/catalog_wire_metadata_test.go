@@ -13,9 +13,9 @@ import (
 )
 
 func TestCatalogRejectsUnsupportedWidths(t *testing.T) {
-	for _, fields := range [][]interface{}{
+	for _, fields := range [][]any{
 		{int64(0), int64(0), int64(0), int64(0), nil, nil, uint64(0), int64(0)},
-		{int64(0), int64(0), int64(0), int64(0), nil, nil, uint64(0), int64(0), false, []interface{}{}, []interface{}{}, []interface{}{}, nil},
+		{int64(0), int64(0), int64(0), int64(0), nil, nil, uint64(0), int64(0), false, []any{}, []any{}, []any{}, nil},
 	} {
 		wire, err := msgpack.EncodeMsgpack(fields)
 		if err != nil {
@@ -28,12 +28,12 @@ func TestCatalogRejectsUnsupportedWidths(t *testing.T) {
 }
 
 func TestCatalogUsesTypedNullability(t *testing.T) {
-	wire, err := msgpack.EncodeMsgpack([]interface{}{
+	wire, err := msgpack.EncodeMsgpack([]any{
 		int64(1000), int64(CatalogTypeParts), int64(PackageTypePlugin), int64(0),
 		nil, nil, uint64(0), int64(0), false,
-		[]interface{}{"bundle.aba", nil},
-		[]interface{}{nil, ".menuassets"},
-		[]interface{}{nil, []interface{}{int64(0), nil, uint64(9)}},
+		[]any{"bundle.aba", nil},
+		[]any{nil, ".menuassets"},
+		[]any{nil, []any{int64(0), nil, uint64(9)}},
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -66,9 +66,9 @@ func TestCatalogAndExtensionRejectRootTrailingData(t *testing.T) {
 }
 
 func TestExtensionNameListRejectsUnsupportedWidths(t *testing.T) {
-	for _, fields := range [][]interface{}{
+	for _, fields := range [][]any{
 		{nil},
-		{nil, []interface{}{}, nil},
+		{nil, []any{}, nil},
 	} {
 		wire, err := msgpack.EncodeMsgpack(fields)
 		if err != nil {

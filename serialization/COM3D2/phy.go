@@ -230,7 +230,7 @@ func ReadPhy(r io.Reader) (*Phy, error) {
 	}
 	// 末端偏移
 	// EndOffset
-	for i := 0; i < 3; i++ {
+	for i := range 3 {
 		p.EndOffset[i], err = reader.ReadFloat32()
 		if err != nil {
 			return nil, fmt.Errorf("read EndOffset[%d] failed: %w", i, err)
@@ -239,7 +239,7 @@ func ReadPhy(r io.Reader) (*Phy, error) {
 
 	// 10. 重力 (x,y,z)，外力 (x,y,z)
 	// 10. Gravity (x,y,z), Force (x,y,z)
-	for i := 0; i < 3; i++ {
+	for i := range 3 {
 		p.Gravity[i], err = reader.ReadFloat32()
 		if err != nil {
 			return nil, fmt.Errorf("read Gravity[%d] failed: %w", i, err)
@@ -247,7 +247,7 @@ func ReadPhy(r io.Reader) (*Phy, error) {
 	}
 	// 外力
 	// Force
-	for i := 0; i < 3; i++ {
+	for i := range 3 {
 		p.Force[i], err = reader.ReadFloat32()
 		if err != nil {
 			return nil, fmt.Errorf("read Force[%d] failed: %w", i, err)
@@ -396,21 +396,21 @@ func (p *Phy) Dump(w io.Writer) error {
 	}
 	// 10. 末端偏移 (x, y, z)
 	// 10. EndOffset (x, y, z)
-	for i := 0; i < 3; i++ {
+	for i := range 3 {
 		if err := writer.WriteFloat32(p.EndOffset[i]); err != nil {
 			return fmt.Errorf("write EndOffset[%d] failed: %w", i, err)
 		}
 	}
 	// 11. 重力 (x, y, z)
 	// 11. Gravity (x, y, z)
-	for i := 0; i < 3; i++ {
+	for i := range 3 {
 		if err := writer.WriteFloat32(p.Gravity[i]); err != nil {
 			return fmt.Errorf("write Gravity[%d] failed: %w", i, err)
 		}
 	}
 	// 12. 外力 (x, y, z)
 	// 12. Force (x, y, z)
-	for i := 0; i < 3; i++ {
+	for i := range 3 {
 		if err := writer.WriteFloat32(p.Force[i]); err != nil {
 			return fmt.Errorf("write Force[%d] failed: %w", i, err)
 		}
@@ -537,7 +537,7 @@ func readPartial(reader *stream.BinaryReader) (int32, []BoneValue, error) {
 	vals := makeCountedSliceForAppend[BoneValue](count)
 	// 循环读取骨骼名称和对应 float 值
 	// Repeatedly read each bone name and corresponding float value
-	for i := int32(0); i < count; i++ {
+	for range count {
 		// 读取骨骼名称
 		// Read the bone name
 		bn, err := reader.ReadString()

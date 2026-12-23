@@ -169,10 +169,7 @@ func readAssetsFileFromRange(fileSize int64, resolver AssetsFileRangeResolver, d
 	if fileSize < 20 {
 		return nil, fmt.Errorf("data too short for assets file header: %d bytes", fileSize)
 	}
-	probeSize := fileSize
-	if probeSize > 48 {
-		probeSize = 48
-	}
+	probeSize := min(fileSize, 48)
 	headerData, err := readAssetsFileRangeExact(resolver, 0, probeSize)
 	if err != nil {
 		return nil, fmt.Errorf("read assets file header: %w", err)
@@ -656,7 +653,7 @@ func (af *AssetsFile) readTypeTreeType(r *binaryio.EndianReader, tt *TypeTreeTyp
 			if int64(strBufSize) > r.Remaining() {
 				return fmt.Errorf("type tree string buffer size %d exceeds remaining metadata %d", strBufSize, r.Remaining())
 			}
-			tt.StringBuffer = make([]byte, int64(strBufSize))
+			tt.StringBuffer = make([]byte, strBufSize)
 			if err := r.ReadFull(tt.StringBuffer); err != nil {
 				return err
 			}
@@ -817,7 +814,7 @@ func (af *AssetsFile) readAssetInfo(r *binaryio.EndianReader, info *AssetInfo) e
 		if typeIdx < 0 || int64(typeIdx) >= int64(len(af.Metadata.TypeTreeTypes)) {
 			return fmt.Errorf("type tree index %d out of range [0, %d)", typeIdx, len(af.Metadata.TypeTreeTypes))
 		}
-		info.TypeId = af.Metadata.TypeTreeTypes[int64(typeIdx)].TypeId
+		info.TypeId = af.Metadata.TypeTreeTypes[typeIdx].TypeId
 	} else {
 		classID, err := r.ReadUInt16()
 		if err != nil {

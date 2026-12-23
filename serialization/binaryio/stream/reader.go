@@ -158,7 +158,7 @@ func (br *BinaryReader) ReadString() (string, error) {
 // read7BitEncodedInt 读取 7-bit 编码的整数
 func (br *BinaryReader) read7BitEncodedInt() (int32, error) {
 	var count uint32
-	for byteIndex := 0; byteIndex < 5; byteIndex++ {
+	for byteIndex := range 5 {
 		b, err := br.ReadByte()
 		if err != nil {
 			return 0, err
@@ -245,7 +245,7 @@ func (br *BinaryReader) ReadFloat4x4() ([16]float32, error) {
 	if err != nil {
 		return arr, err
 	}
-	for i := 0; i < 16; i++ {
+	for i := range 16 {
 		arr[i] = math.Float32frombits(binary.LittleEndian.Uint32(br.buffer[i*4 : i*4+4]))
 	}
 	return arr, nil

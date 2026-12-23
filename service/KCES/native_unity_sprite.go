@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"sort"
+	"slices"
 	"sync"
 
 	"github.com/MeidoPromotionAssociation/MeidoSerialization/v2/serialization/KCES/aba"
@@ -152,9 +152,7 @@ func (index *nativeUnityDirectoryIndex) spriteView(spritePathID int64) (*aba.Ass
 			pathIDs = append(pathIDs, pathID)
 		}
 	}
-	sort.Slice(pathIDs, func(left int, right int) bool {
-		return pathIDs[left] < pathIDs[right]
-	})
+	slices.Sort(pathIDs)
 
 	writer := aba.NewSerializedFileWriter(defaultKCESUnityVersion)
 	for _, pathID := range pathIDs {

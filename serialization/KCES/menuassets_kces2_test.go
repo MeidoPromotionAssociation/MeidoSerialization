@@ -163,7 +163,6 @@ func TestEncodeMenuAssetsRegeneratesGUIDPerMenuWithoutExportedGUID(t *testing.T)
 func TestEncodeMenuAssetsRejectsFileNameWithoutMenuExtension(t *testing.T) {
 	invalid := []string{"testmenu", "", "testmenu.tex", "testmenu.menu.bak", "menu"}
 	for _, name := range invalid {
-		name := name
 		menu := NewMenu()
 		menu.FileName = &name
 		assets := &MenuAssets{Assets: []*Menu{menu}}
@@ -177,7 +176,6 @@ func TestEncodeMenuAssetsRejectsFileNameWithoutMenuExtension(t *testing.T) {
 
 	valid := []string{"testmenu.menu", "TestMenu.MENU", "hair.kcmenu", "Hair.KCMenu"}
 	for _, name := range valid {
-		name := name
 		menu := NewKCES2Menu()
 		menu.FileName = &name
 		if _, err := EncodeMenuAssets(&MenuAssets{Assets: []*Menu{menu}}); err != nil {

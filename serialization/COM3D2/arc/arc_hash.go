@@ -35,7 +35,7 @@ func hashBytes(data []byte, _seedA uint32, _seedB uint32, _keyA uint32, _keyB ui
 
 	sa := _seedA
 	sb := _seedB
-	for i := 0; i < len(data); i++ {
+	for i := range data {
 		sa ^= uint32(data[i])
 
 		t0 := sa * _keyA

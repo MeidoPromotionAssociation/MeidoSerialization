@@ -86,7 +86,6 @@ func TestPayloadService_RejectsExportCMJSONVariants(t *testing.T) {
 	}
 
 	for _, test := range tests {
-		test := test
 		t.Run(test.name, func(t *testing.T) {
 			dir := t.TempDir()
 			input := filepath.Join(dir, "input"+test.extension)
@@ -131,15 +130,13 @@ func TestPayloadService_ColliderPackageRoundTrip(t *testing.T) {
 		Colliders: []*serializationKCES.ColliderRef{{
 			Type: 2,
 			Collider: &serializationKCES.ColliderSphere{
-				ColliderObject: serializationKCES.ColliderObject{
-					Version:       1000,
-					ParentName:    testStringPointer("Bip01 Neck"),
-					SelfName:      testStringPointer("Collider"),
-					LocalRotation: serializationKCES.Vector4{W: 1},
-					LocalScale:    serializationKCES.Vector3{X: 1, Y: 1, Z: 1},
-					Bound:         serializationKCES.ColliderBoundOutside,
-				},
-				Radius: 0.05,
+				Version:       1000,
+				ParentName:    new("Bip01 Neck"),
+				SelfName:      new("Collider"),
+				LocalRotation: serializationKCES.Vector4{W: 1},
+				LocalScale:    serializationKCES.Vector3{X: 1, Y: 1, Z: 1},
+				Bound:         serializationKCES.ColliderBoundOutside,
+				Radius:        0.05,
 			},
 		}},
 		LimbEnableList: []*serializationKCES.ColliderState{{Version: 1000, LimbType: 0, IsEnable: true}},
@@ -187,7 +184,6 @@ func TestPayloadService_ColliderPackageRoundTrip(t *testing.T) {
 
 func TestPayloadService_ClothParamsRoundTrip(t *testing.T) {
 	for _, ext := range []string{".dsbconf", ".dslconf"} {
-		ext := ext
 		t.Run(ext, func(t *testing.T) {
 			testPayloadServiceClothParamsRoundTrip(t, ext)
 		})
@@ -275,11 +271,8 @@ func TestPayloadService_FixedSamplesJSONRoundTrip(t *testing.T) {
 	pathsByExt := fixedPayloadServiceSamplesByExt(t)
 	service := &PayloadService{}
 	for ext, paths := range pathsByExt {
-		ext := ext
-		paths := paths
 		t.Run(ext, func(t *testing.T) {
 			for _, sample := range paths {
-				sample := sample
 				t.Run(filepath.Base(sample), func(t *testing.T) {
 					name := filepath.Base(sample)
 					if name == "default_accmimi_col.dbcol" || name == "default_yure_col.dbcol" {

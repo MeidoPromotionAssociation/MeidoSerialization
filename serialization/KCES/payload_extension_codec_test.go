@@ -78,7 +78,6 @@ func TestExtensionPayloadCodecsMatchCompatibilityDispatch(t *testing.T) {
 	}
 
 	for _, test := range tests {
-		test := test
 		t.Run(test.name, func(t *testing.T) {
 			root := newPayloadRootForKind(test.kind)
 			directWire, err := test.encode(root)

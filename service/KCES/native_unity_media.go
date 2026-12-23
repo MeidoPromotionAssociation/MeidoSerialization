@@ -141,7 +141,7 @@ func (s *NativeUnityMediaService) ConvertImageToTexture2DWithOptions(ctx context
 	if err != nil {
 		return fmt.Errorf("generate mip chain for %q: %w", inputPath, err)
 	}
-	format := int32(aba.TextureFormatRGBA32)
+	format := aba.TextureFormatRGBA32
 	if options.Compress {
 		dxt5 := hasTranslucentPixel(rgba)
 		mips, err = aba.CompressRGBA32MipChainToDXT(mips, width, height, dxt5)

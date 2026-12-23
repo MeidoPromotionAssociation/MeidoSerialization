@@ -54,7 +54,7 @@ func DecodeKCESPaths(data []byte) (*KCESPathsFile, error) {
 	}
 
 	paths := makeKCESCountedSliceForAppend[string](uint64(count))
-	for i := int32(0); i < count; i++ {
+	for i := range count {
 		path, readErr := binaryio.ReadString(r)
 		if readErr != nil {
 			return nil, fmt.Errorf("read paths.dat paths[%d]: %w", i, readErr)

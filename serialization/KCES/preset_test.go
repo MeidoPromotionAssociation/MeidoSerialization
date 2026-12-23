@@ -241,15 +241,15 @@ func TestKCESPresetRejectsFutureSlotsAndUsesTypedNullMapValues(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	coreWithFutureSlot := compressIndexedTestValue(t, []interface{}{
+	coreWithFutureSlot := compressIndexedTestValue(t, []any{
 		int64(core.Version), core.PropData, core.ColorData, core.BodyData, int64(1),
 	})
 	if _, err := DecodeKCESPreset(writePreset(coreWithFutureSlot, nil)); err == nil {
 		t.Fatal("preset maiddata accepted a high MessagePack key")
 	}
 
-	metaWithFutureSlot := compressIndexedTestValue(t, []interface{}{
-		int64(1000), map[string]interface{}{"value": "ok"}, int64(1),
+	metaWithFutureSlot := compressIndexedTestValue(t, []any{
+		int64(1000), map[string]any{"value": "ok"}, int64(1),
 	})
 	if _, err := DecodeKCESPreset(writePreset(validCore, metaWithFutureSlot)); err == nil {
 		t.Fatal("preset meta accepted a high MessagePack key")
@@ -278,8 +278,8 @@ func TestKCESPresetRejectsFutureSlotsAndUsesTypedNullMapValues(t *testing.T) {
 		t.Fatal("canonical preset retained a null meta virtual file")
 	}
 
-	metaWithNull := compressIndexedTestValue(t, []interface{}{
-		int64(1000), map[string]interface{}{"null": nil, "value": "ok"},
+	metaWithNull := compressIndexedTestValue(t, []any{
+		int64(1000), map[string]any{"null": nil, "value": "ok"},
 	})
 	preset, err := DecodeKCESPreset(writePreset(validCore, metaWithNull))
 	if err != nil {

@@ -171,7 +171,7 @@ func (bw *BinaryWriter) WriteFloat4(arr [4]float32) error {
 
 // WriteFloat4x4 写入 16 个连续的 float32 (4x4 Matrix)
 func (bw *BinaryWriter) WriteFloat4x4(arr [16]float32) error {
-	for i := 0; i < 16; i++ {
+	for i := range 16 {
 		binary.LittleEndian.PutUint32(bw.buffer[i*4:i*4+4], math.Float32bits(arr[i]))
 	}
 	return bw.writeFull(bw.buffer[:64])

@@ -206,12 +206,12 @@ func encodeModelGLTFDocument(model *serializationKCES.Model, geometry *aba.MeshG
 		}
 		primitive := &gltf.Primitive{
 			Attributes: attributes,
-			Indices:    gltf.Index(modeler.WriteIndices(document, indices)),
+			Indices:    new(modeler.WriteIndices(document, indices)),
 			Mode:       gltf.PrimitiveTriangles,
 			Targets:    targets,
 		}
 		if int64(primitiveIndex) < materialCount {
-			primitive.Material = gltf.Index(primitiveIndex)
+			primitive.Material = new(primitiveIndex)
 		}
 		primitives = append(primitives, primitive)
 	}
@@ -219,10 +219,10 @@ func encodeModelGLTFDocument(model *serializationKCES.Model, geometry *aba.MeshG
 	mesh := &gltf.Mesh{Name: geometry.Name, Primitives: primitives}
 	if len(targetNames) != 0 {
 		mesh.Weights = make([]float64, len(targetNames))
-		mesh.Extras = map[string]interface{}{"targetNames": targetNames}
+		mesh.Extras = map[string]any{"targetNames": targetNames}
 	}
 	document.Meshes = append(document.Meshes, mesh)
-	document.Nodes[meshNodeIndex].Mesh = gltf.Index(0)
+	document.Nodes[meshNodeIndex].Mesh = new(0)
 
 	if skinned {
 		if len(model.BoneNames) == 0 {
@@ -249,16 +249,16 @@ func encodeModelGLTFDocument(model *serializationKCES.Model, geometry *aba.MeshG
 		document.Skins = append(document.Skins, &gltf.Skin{
 			Name:                geometry.Name,
 			Joints:              joints,
-			InverseBindMatrices: gltf.Index(modeler.WriteAccessor(document, gltf.TargetNone, inverseBindMatrices)),
+			InverseBindMatrices: new(modeler.WriteAccessor(document, gltf.TargetNone, inverseBindMatrices)),
 		})
-		document.Nodes[meshNodeIndex].Skin = gltf.Index(0)
+		document.Nodes[meshNodeIndex].Skin = new(0)
 	}
 
 	extras, err := buildKCESModelExtras(model)
 	if err != nil {
 		return nil, err
 	}
-	document.Extras = map[string]interface{}{KCESModelExtrasKey: extras}
+	document.Extras = map[string]any{KCESModelExtrasKey: extras}
 	return document, nil
 }
 
@@ -323,7 +323,7 @@ func buildModelGLTFAttributes(document *gltf.Document, geometry *aba.MeshGeometr
 		}
 		attributes[gltf.TANGENT] = modeler.WriteTangent(document, tangents)
 	}
-	for setIndex := int64(0); setIndex < aba.MeshTexCoordSetCount; setIndex++ {
+	for setIndex := range aba.MeshTexCoordSetCount {
 		if len(geometry.TexCoords[setIndex]) == 0 {
 			continue
 		}
@@ -346,7 +346,7 @@ func buildModelGLTFAttributes(document *gltf.Document, geometry *aba.MeshGeometr
 		setCount := (int64(maxCount) + 3) / 4
 		joints := make([][][4]uint16, setCount)
 		weights := make([][][4]float32, setCount)
-		for setIndex := int64(0); setIndex < setCount; setIndex++ {
+		for setIndex := range setCount {
 			joints[setIndex] = make([][4]uint16, vertexCount)
 			weights[setIndex] = make([][4]float32, vertexCount)
 		}
@@ -363,7 +363,7 @@ func buildModelGLTFAttributes(document *gltf.Document, geometry *aba.MeshGeometr
 			}
 			cursor += int64(count)
 		}
-		for setIndex := int64(0); setIndex < setCount; setIndex++ {
+		for setIndex := range setCount {
 			attributes[fmt.Sprintf("JOINTS_%d", setIndex)] = modeler.WriteJoints(document, joints[setIndex])
 			attributes[fmt.Sprintf("WEIGHTS_%d", setIndex)] = modeler.WriteWeights(document, weights[setIndex])
 		}
@@ -443,7 +443,7 @@ func writeMorphPositionAccessor(document *gltf.Document, deltas [][3]float32) in
 	minBounds := []float64{0, 0, 0}
 	maxBounds := []float64{0, 0, 0}
 	for deltaIndex, delta := range deltas {
-		for axis := int64(0); axis < 3; axis++ {
+		for axis := range 3 {
 			value := float64(delta[axis])
 			if deltaIndex == 0 || value < minBounds[axis] {
 				minBounds[axis] = value
@@ -495,8 +495,8 @@ func buildKCESModelExtras(model *serializationKCES.Model) (*kcesModelExtras, err
 func mirrorUnityMatrixX(matrix [16]float32) [16]float32 {
 	signs := [4]float32{-1, 1, 1, 1}
 	var result [16]float32
-	for row := int64(0); row < 4; row++ {
-		for column := int64(0); column < 4; column++ {
+	for row := range 4 {
+		for column := range 4 {
 			result[row*4+column] = signs[row] * matrix[row*4+column] * signs[column]
 		}
 	}
@@ -507,8 +507,8 @@ func mirrorUnityMatrixX(matrix [16]float32) [16]float32 {
 // gltfMatrixFromUnity converts an e00 through e33 row-major matrix to the row-column indexed glTF matrix used by qmuntal
 func gltfMatrixFromUnity(matrix [16]float32) [4][4]float32 {
 	var result [4][4]float32
-	for row := int64(0); row < 4; row++ {
-		for column := int64(0); column < 4; column++ {
+	for row := range 4 {
+		for column := range 4 {
 			result[row][column] = matrix[row*4+column]
 		}
 	}
@@ -519,8 +519,8 @@ func gltfMatrixFromUnity(matrix [16]float32) [4][4]float32 {
 // unityMatrixFromGLTF converts a row-column indexed qmuntal glTF matrix back to the e00 through e33 row-major representation
 func unityMatrixFromGLTF(matrix [4][4]float32) [16]float32 {
 	var result [16]float32
-	for row := int64(0); row < 4; row++ {
-		for column := int64(0); column < 4; column++ {
+	for row := range 4 {
+		for column := range 4 {
 			result[row*4+column] = matrix[row][column]
 		}
 	}

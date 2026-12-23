@@ -457,10 +457,7 @@ func (s *Store) releaseOpen(id string, file *File) {
 
 func (s *Store) runJanitor() {
 	defer close(s.janitorDone)
-	interval := s.ttl / 2
-	if interval > time.Minute {
-		interval = time.Minute
-	}
+	interval := min(s.ttl/2, time.Minute)
 	if interval < time.Millisecond {
 		interval = time.Millisecond
 	}

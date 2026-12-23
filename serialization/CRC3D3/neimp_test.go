@@ -86,7 +86,7 @@ func TestNeimpCompressionFollowsGameThreshold(t *testing.T) {
 	}
 
 	long := Value{Kind: msgpack.KindArray}
-	for index := 0; index < 40; index++ {
+	for range 40 {
 		long.Array = append(long.Array, Value{Kind: msgpack.KindString, Str: "heroine"})
 	}
 	encoded, err = EncodeNeimp(long)

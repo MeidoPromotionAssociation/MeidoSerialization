@@ -11,29 +11,29 @@ import (
 )
 
 func TestVirtualDirectoryFixedLayoutRoundTrip(t *testing.T) {
-	root := []interface{}{
+	root := []any{
 		int64(1000),
-		map[string]interface{}{
-			"empty": []interface{}{
+		map[string]any{
+			"empty": []any{
 				int64(1001),
-				map[string]interface{}{},
-				map[string]interface{}{},
+				map[string]any{},
+				map[string]any{},
 			},
-			"nested": []interface{}{
+			"nested": []any{
 				int64(1002),
-				map[string]interface{}{
-					"leaf": []interface{}{
+				map[string]any{
+					"leaf": []any{
 						int64(1003),
-						map[string]interface{}{},
-						map[string]interface{}{},
+						map[string]any{},
+						map[string]any{},
 					},
 				},
-				map[string]interface{}{
-					"empty.bin": []interface{}{int64(HeaderSize), int64(0)},
+				map[string]any{
+					"empty.bin": []any{int64(HeaderSize), int64(0)},
 				},
 			},
 		},
-		map[string]interface{}{},
+		map[string]any{},
 	}
 	table, err := ReadContentTable(bytes.NewReader(makeVirtualDirectoryTestContainer(t, encodeVirtualDirectoryTestValue(t, root))))
 	if err != nil {
@@ -78,26 +78,26 @@ func TestVirtualDirectoryFixedLayoutRoundTrip(t *testing.T) {
 }
 
 func TestVirtualDirectoryRejectsUnsupportedShapes(t *testing.T) {
-	emptyMap := map[string]interface{}{}
-	validFile := []interface{}{int64(HeaderSize), int64(0)}
-	validDirectory := func() []interface{} {
-		return []interface{}{int64(1000), emptyMap, emptyMap}
+	emptyMap := map[string]any{}
+	validFile := []any{int64(HeaderSize), int64(0)}
+	validDirectory := func() []any {
+		return []any{int64(1000), emptyMap, emptyMap}
 	}
 	tests := []struct {
 		name    string
-		root    []interface{}
+		root    []any
 		message string
 	}{
-		{name: "short root", root: []interface{}{int64(1000), emptyMap}, message: "root indexed-array width 2, expected 3"},
-		{name: "high root slot", root: []interface{}{int64(1000), emptyMap, emptyMap, nil}, message: "root indexed-array width 4, expected 3"},
-		{name: "nil root directories", root: []interface{}{int64(1000), nil, emptyMap}, message: "allDirectorys must not be nil"},
-		{name: "nil root files", root: []interface{}{int64(1000), emptyMap, nil}, message: "allFiles must not be nil"},
-		{name: "short child", root: []interface{}{int64(1000), map[string]interface{}{"bad": []interface{}{int64(1000), emptyMap}}, emptyMap}, message: "indexed-array width 2, expected 3"},
-		{name: "high child slot", root: []interface{}{int64(1000), map[string]interface{}{"bad": append(validDirectory(), nil)}, emptyMap}, message: "indexed-array width 4, expected 3"},
-		{name: "nil child directories", root: []interface{}{int64(1000), map[string]interface{}{"bad": []interface{}{int64(1000), nil, emptyMap}}, emptyMap}, message: "allDirectorys must not be nil"},
-		{name: "nil child files", root: []interface{}{int64(1000), map[string]interface{}{"bad": []interface{}{int64(1000), emptyMap, nil}}, emptyMap}, message: "allFiles must not be nil"},
-		{name: "short file", root: []interface{}{int64(1000), emptyMap, map[string]interface{}{"bad.bin": []interface{}{int64(HeaderSize)}}}, message: "VirtualFile indexed-array width 1, expected 2"},
-		{name: "high file slot", root: []interface{}{int64(1000), emptyMap, map[string]interface{}{"bad.bin": append(validFile, nil)}}, message: "VirtualFile indexed-array width 3, expected 2"},
+		{name: "short root", root: []any{int64(1000), emptyMap}, message: "root indexed-array width 2, expected 3"},
+		{name: "high root slot", root: []any{int64(1000), emptyMap, emptyMap, nil}, message: "root indexed-array width 4, expected 3"},
+		{name: "nil root directories", root: []any{int64(1000), nil, emptyMap}, message: "allDirectorys must not be nil"},
+		{name: "nil root files", root: []any{int64(1000), emptyMap, nil}, message: "allFiles must not be nil"},
+		{name: "short child", root: []any{int64(1000), map[string]any{"bad": []any{int64(1000), emptyMap}}, emptyMap}, message: "indexed-array width 2, expected 3"},
+		{name: "high child slot", root: []any{int64(1000), map[string]any{"bad": append(validDirectory(), nil)}, emptyMap}, message: "indexed-array width 4, expected 3"},
+		{name: "nil child directories", root: []any{int64(1000), map[string]any{"bad": []any{int64(1000), nil, emptyMap}}, emptyMap}, message: "allDirectorys must not be nil"},
+		{name: "nil child files", root: []any{int64(1000), map[string]any{"bad": []any{int64(1000), emptyMap, nil}}, emptyMap}, message: "allFiles must not be nil"},
+		{name: "short file", root: []any{int64(1000), emptyMap, map[string]any{"bad.bin": []any{int64(HeaderSize)}}}, message: "VirtualFile indexed-array width 1, expected 2"},
+		{name: "high file slot", root: []any{int64(1000), emptyMap, map[string]any{"bad.bin": append(validFile, nil)}}, message: "VirtualFile indexed-array width 3, expected 2"},
 	}
 
 	for _, test := range tests {
@@ -112,10 +112,10 @@ func TestVirtualDirectoryRejectsUnsupportedShapes(t *testing.T) {
 }
 
 func TestVirtualDirectoryRejectsTrailingMessagePackData(t *testing.T) {
-	metadata := encodeVirtualDirectoryTestValue(t, []interface{}{
+	metadata := encodeVirtualDirectoryTestValue(t, []any{
 		int64(1000),
-		map[string]interface{}{},
-		map[string]interface{}{},
+		map[string]any{},
+		map[string]any{},
 	})
 	metadata = append(metadata, 0xc0)
 	_, err := ReadContentTable(bytes.NewReader(makeVirtualDirectoryTestContainer(t, metadata)))
@@ -124,7 +124,7 @@ func TestVirtualDirectoryRejectsTrailingMessagePackData(t *testing.T) {
 	}
 }
 
-func encodeVirtualDirectoryTestValue(t *testing.T, value interface{}) []byte {
+func encodeVirtualDirectoryTestValue(t *testing.T, value any) []byte {
 	t.Helper()
 	h := &codec.MsgpackHandle{}
 	h.Raw = true

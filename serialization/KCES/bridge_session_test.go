@@ -118,7 +118,7 @@ func TestKCESBridgeSessionRequiresReservedFiles(t *testing.T) {
 		wantAbsent string
 	}{
 		{name: "missing session_data", files: map[string][]byte{"session_id": []byte("x")}, wantAbsent: "session_data"},
-		{name: "missing session_id", files: map[string][]byte{"session_data": []byte{0x93, 0x00, 0xa1, 'x', 0x90}}, wantAbsent: "session_id"},
+		{name: "missing session_id", files: map[string][]byte{"session_data": {0x93, 0x00, 0xa1, 'x', 0x90}}, wantAbsent: "session_id"},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {

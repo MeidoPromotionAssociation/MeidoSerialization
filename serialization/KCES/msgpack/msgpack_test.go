@@ -101,7 +101,7 @@ func TestDecodeMsgpackBoundsHostileCollectionsAndDepth(t *testing.T) {
 		// array32(2^31-1) followed by one element and EOF. The decoder must
 		// report truncation without attempting the declared-size allocation.
 		data := []byte{0xdd, 0x7f, 0xff, 0xff, 0xff, 0xc0}
-		var out []interface{}
+		var out []any
 		if err := DecodeMsgpack(data, &out); err == nil {
 			t.Fatal("hostile array32 unexpectedly decoded")
 		}
@@ -110,7 +110,7 @@ func TestDecodeMsgpackBoundsHostileCollectionsAndDepth(t *testing.T) {
 	t.Run("excessive nesting", func(t *testing.T) {
 		data := bytes.Repeat([]byte{0x91}, 257)
 		data = append(data, 0xc0)
-		var out interface{}
+		var out any
 		if err := DecodeMsgpack(data, &out); err == nil {
 			t.Fatal("257-level MessagePack nesting unexpectedly decoded")
 		}
@@ -141,7 +141,7 @@ func TestDecompressLz4BlockArray_GameMessagePackCSharpSample(t *testing.T) {
 	if err != nil {
 		t.Fatalf("decompress game MessagePack-CSharp sample: %v", err)
 	}
-	var value interface{}
+	var value any
 	if err := DecodeMsgpack(decoded, &value); err != nil {
 		t.Fatalf("decode decompressed game MessagePack: %v", err)
 	}
@@ -292,7 +292,7 @@ func TestDecompressLz4BlockArray_TruncationNeverPanics(t *testing.T) {
 		"single":   single,
 	} {
 		t.Run(name, func(t *testing.T) {
-			for cut := 0; cut < len(encoded); cut++ {
+			for cut := range encoded {
 				assertDecompressDoesNotPanic(t, encoded[:cut], cut)
 			}
 		})

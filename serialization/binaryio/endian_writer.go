@@ -80,10 +80,7 @@ func (w *EndianWriter) WriteZeroes(count int64) error {
 	}
 	var zeroes [4096]byte
 	for count > 0 {
-		chunk := int64(len(zeroes))
-		if count < chunk {
-			chunk = count
-		}
+		chunk := min(count, int64(len(zeroes)))
 		if err := w.WriteBytes(zeroes[:chunk]); err != nil {
 			return err
 		}

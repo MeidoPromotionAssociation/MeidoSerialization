@@ -133,7 +133,7 @@ func TestWriteAbaGeneratedEntryRoundTrip(t *testing.T) {
 	}}, &AbaWriteOptions{Compress: true}); err != nil {
 		t.Fatalf("WriteAba: %v", err)
 	}
-	if calls != 2 {
+	if calls != int64(2) {
 		t.Fatalf("generator calls = %d, want 2", calls)
 	}
 	bundle, err := ReadAba(bytes.NewReader(out.Bytes()))
@@ -165,7 +165,7 @@ func TestWriteAbaUncompressedGeneratedEntryUsesSinglePass(t *testing.T) {
 	}}, &AbaWriteOptions{Compress: false}); err != nil {
 		t.Fatalf("WriteAba: %v", err)
 	}
-	if calls != 1 {
+	if calls != int64(1) {
 		t.Fatalf("generator calls = %d, want 1", calls)
 	}
 	bundle, err := ReadAba(bytes.NewReader(out.Bytes()))

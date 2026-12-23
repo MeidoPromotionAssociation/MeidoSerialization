@@ -751,7 +751,7 @@ func kcesPartsType(ext string) (string, bool) {
 
 // decodeKCESPartsForProbe 使用扩展名专用 codec 解码 KCES 部件数据供格式探测
 // decodeKCESPartsForProbe decodes KCES parts data with the extension-specific codec for format probing
-func decodeKCESPartsForProbe(ext string, data []byte) (interface{}, error) {
+func decodeKCESPartsForProbe(ext string, data []byte) (any, error) {
 	switch strings.ToLower(ext) {
 	case ".menuassets":
 		return serializationKCES.DecodeMenuAssets(data)
@@ -774,7 +774,7 @@ func decodeKCESPartsForProbe(ext string, data []byte) (interface{}, error) {
 
 // kcesPartsVersion 从已解码的 KCES 部件值中提取固定宽度版本号
 // kcesPartsVersion extracts the fixed-width version from a decoded KCES parts value
-func kcesPartsVersion(value interface{}) int32 {
+func kcesPartsVersion(value any) int32 {
 	switch value := value.(type) {
 	case *serializationKCES.Model:
 		return value.Version

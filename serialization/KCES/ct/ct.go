@@ -5,6 +5,7 @@ import (
 	"encoding/binary"
 	"fmt"
 	"io"
+	"maps"
 	"math"
 	"os"
 	"path/filepath"
@@ -568,9 +569,7 @@ func (ct *ContentTable) GetVirtualDirectoryMetadata() map[string]VirtualDirector
 		return nil
 	}
 	result := make(map[string]VirtualDirectoryMetadata, len(ct.Directories))
-	for path, metadata := range ct.Directories {
-		result[path] = metadata
-	}
+	maps.Copy(result, ct.Directories)
 	return result
 }
 
@@ -616,7 +615,7 @@ func checkedVirtualFileSize(name string, length int64) (int32, error) {
 // 适用于读取 catalog、ExtensionNameList 等 MessagePack 序列化文件
 // DecodeMsgpackFile extracts a virtual file and decodes MessagePack while handling Lz4BlockArray compression automatically
 // It is suitable for MessagePack files such as catalog and ExtensionNameList
-func (ct *ContentTable) DecodeMsgpackFile(name string, out interface{}) error {
+func (ct *ContentTable) DecodeMsgpackFile(name string, out any) error {
 	raw, err := ct.GetFileData(name)
 	if err != nil {
 		return err
@@ -652,7 +651,7 @@ func (ct *ContentTable) extractDirectoryFilesRaw(arr []codec.Raw, prefix string)
 	if len(arr) != 3 {
 		return fmt.Errorf("unsupported VirtualDirectory %q indexed-array width %d, expected 3", prefix, len(arr))
 	}
-	var rawVersion interface{}
+	var rawVersion any
 	if err := decodeSingleRawMsgpackValue(arr[0], &rawVersion, fmt.Sprintf("VirtualDirectory %q version", prefix)); err != nil {
 		return err
 	}
@@ -767,7 +766,7 @@ func decodeVirtualDirectoryRawMap(data []byte, label string) (map[string]codec.R
 	if count > (int64(len(data))-headerSize)/2 {
 		return nil, false, fmt.Errorf("%s map length %d exceeds the capacity of %d remaining bytes", label, count, int64(len(data))-headerSize)
 	}
-	var generic map[interface{}]codec.Raw
+	var generic map[any]codec.Raw
 	if err := decodeSingleRawMsgpackValue(data, &generic, label); err != nil {
 		return nil, false, err
 	}
@@ -787,7 +786,7 @@ func decodeVirtualDirectoryRawMap(data []byte, label string) (map[string]codec.R
 
 // decodeSingleRawMsgpackValue 解码恰好一个原始 MessagePack 值，并拒绝尾随字节
 // decodeSingleRawMsgpackValue decodes exactly one raw MessagePack value and rejects trailing bytes
-func decodeSingleRawMsgpackValue(data []byte, out interface{}, label string) error {
+func decodeSingleRawMsgpackValue(data []byte, out any, label string) error {
 	if len(data) == 0 {
 		data = []byte{0xc0}
 	}
@@ -808,7 +807,7 @@ func decodeVirtualFileRaw(data []byte) (VirtualFile, error) {
 		return VirtualFile{}, fmt.Errorf("unsupported VirtualFile indexed-array width %d, expected 2", len(fields))
 	}
 	file := VirtualFile{}
-	var position interface{}
+	var position any
 	if err := decodeSingleRawMsgpackValue(fields[0], &position, "VirtualFile.position"); err != nil {
 		return VirtualFile{}, err
 	}
@@ -817,7 +816,7 @@ func decodeVirtualFileRaw(data []byte) (VirtualFile, error) {
 	if !ok {
 		return VirtualFile{}, fmt.Errorf("position/size: position must be an Int64-compatible MessagePack integer, got %T", position)
 	}
-	var size interface{}
+	var size any
 	if err := decodeSingleRawMsgpackValue(fields[1], &size, "VirtualFile.size"); err != nil {
 		return VirtualFile{}, err
 	}
@@ -833,8 +832,8 @@ func decodeVirtualFileRaw(data []byte) (VirtualFile, error) {
 
 // decodeVirtualFile 将 MessagePack 解码后的 indexed array [position, size] 转为 VirtualFile
 // decodeVirtualFile converts a decoded MessagePack indexed array [position, size] to VirtualFile
-func decodeVirtualFile(val interface{}) (VirtualFile, error) {
-	arr, ok := val.([]interface{})
+func decodeVirtualFile(val any) (VirtualFile, error) {
+	arr, ok := val.([]any)
 	if !ok || len(arr) != 2 {
 		return VirtualFile{}, fmt.Errorf("VirtualFile: expected array(2), got %T", val)
 	}
@@ -864,7 +863,7 @@ type virtualDirNode struct {
 
 // encodeVirtualDirectoryTree 从扁平目录元数据和文件路径构建可编码的 VirtualDirectory 树
 // encodeVirtualDirectoryTree builds an encodable VirtualDirectory tree from flattened directory metadata and file paths
-func encodeVirtualDirectoryTree(rootMetadata VirtualDirectoryMetadata, metadata map[string]VirtualDirectoryMetadata, files map[string]VirtualFile) ([]interface{}, error) {
+func encodeVirtualDirectoryTree(rootMetadata VirtualDirectoryMetadata, metadata map[string]VirtualDirectoryMetadata, files map[string]VirtualFile) ([]any, error) {
 	root := &virtualDirNode{
 		dirs:     map[string]*virtualDirNode{},
 		files:    map[string]VirtualFile{},
@@ -916,7 +915,7 @@ func ensureVirtualDirNode(root *virtualDirNode, parts []string) *virtualDirNode 
 
 // encodeVirtualDirNode 按游戏当前固定布局递归编码一个 VirtualDirectory 节点
 // encodeVirtualDirNode recursively encodes a VirtualDirectory node using the game's current fixed layout
-func encodeVirtualDirNode(node *virtualDirNode, inherited VirtualDirectoryMetadata, path string) ([]interface{}, error) {
+func encodeVirtualDirNode(node *virtualDirNode, inherited VirtualDirectoryMetadata, path string) ([]any, error) {
 	metadata := inherited
 	if node.metadata != nil {
 		metadata = *node.metadata
@@ -925,7 +924,7 @@ func encodeVirtualDirNode(node *virtualDirNode, inherited VirtualDirectoryMetada
 	if label == "" {
 		label = "<root>"
 	}
-	dirs := make(map[string]interface{}, len(node.dirs))
+	dirs := make(map[string]any, len(node.dirs))
 	for name, child := range node.dirs {
 		childPath := name
 		if path != "" {
@@ -943,13 +942,13 @@ func encodeVirtualDirNode(node *virtualDirNode, inherited VirtualDirectoryMetada
 		return nil, err
 	}
 
-	return []interface{}{metadata.Version, dirs, files}, nil
+	return []any{metadata.Version, dirs, files}, nil
 }
 
 // encodeVirtualFilesMap 编码一个 VirtualDirectory 的 allFiles 映射
 // encodeVirtualFilesMap encodes the allFiles map of one VirtualDirectory
-func encodeVirtualFilesMap(files map[string]VirtualFile, directoryLabel string) (map[string]interface{}, error) {
-	result := make(map[string]interface{}, len(files))
+func encodeVirtualFilesMap(files map[string]VirtualFile, directoryLabel string) (map[string]any, error) {
+	result := make(map[string]any, len(files))
 	for name, file := range files {
 		encoded, err := encodeVirtualFile(file, fmt.Sprintf("VirtualDirectory %q file %q", directoryLabel, name))
 		if err != nil {
@@ -962,14 +961,14 @@ func encodeVirtualFilesMap(files map[string]VirtualFile, directoryLabel string) 
 
 // encodeVirtualFile 按固定两槽布局编码 VirtualFile
 // encodeVirtualFile encodes a VirtualFile using the fixed two-slot layout
-func encodeVirtualFile(file VirtualFile, label string) ([]interface{}, error) {
+func encodeVirtualFile(file VirtualFile, label string) ([]any, error) {
 	if file.Position < 0 {
 		return nil, fmt.Errorf("%s position must be non-negative", label)
 	}
 	if file.Size < 0 {
 		return nil, fmt.Errorf("%s size must be non-negative", label)
 	}
-	return []interface{}{file.Position, file.Size}, nil
+	return []any{file.Position, file.Size}, nil
 }
 
 // splitVirtualPath 将虚拟路径拆分为非空且非点号的组成部分
@@ -1057,12 +1056,12 @@ func canonicalVirtualPath(name string) (string, error) {
 
 // strictStringMap 将通用 MessagePack 映射转换为仅允许字符串键的映射
 // strictStringMap converts a generic MessagePack map to a map that permits only string keys
-func strictStringMap(v interface{}) (map[string]interface{}, error) {
+func strictStringMap(v any) (map[string]any, error) {
 	switch m := v.(type) {
-	case map[string]interface{}:
+	case map[string]any:
 		return m, nil
-	case map[interface{}]interface{}:
-		result := make(map[string]interface{}, len(m))
+	case map[any]any:
+		result := make(map[string]any, len(m))
 		for k, val := range m {
 			ks, ok := k.(string)
 			if !ok {
@@ -1091,7 +1090,7 @@ func checkedInt32Count(count int64, label string) (int32, error) {
 
 // toInt32 将 MessagePack 整数转换为 C# int 使用的 wire 宽度，并始终执行 Int32 范围校验。
 // toInt32 converts a MessagePack integer to the wire width used by C# int and always enforces the Int32 range.
-func toInt32(v interface{}) (int32, bool) {
+func toInt32(v any) (int32, bool) {
 	switch n := v.(type) {
 	case int64:
 		if n < csharpInt32Min || n > csharpInt32Max {
@@ -1109,7 +1108,7 @@ func toInt32(v interface{}) (int32, bool) {
 
 // isIntegerValue 判断解码值是否属于支持的 MessagePack 整数表示
 // isIntegerValue reports whether a decoded value uses one of the supported MessagePack integer representations
-func isIntegerValue(value interface{}) bool {
+func isIntegerValue(value any) bool {
 	switch value.(type) {
 	case int64, uint64:
 		return true
@@ -1120,12 +1119,12 @@ func isIntegerValue(value interface{}) bool {
 
 // toInt64 将支持的 MessagePack 整数转换为有符号 Int64
 // toInt64 converts a supported MessagePack integer to signed Int64
-func toInt64(v interface{}) (int64, bool) {
+func toInt64(v any) (int64, bool) {
 	switch n := v.(type) {
 	case int64:
 		return n, true
 	case uint64:
-		if n > uint64(^uint64(0)>>1) {
+		if n > ^uint64(0)>>1 {
 			return 0, false
 		}
 		return int64(n), true
@@ -1135,8 +1134,8 @@ func toInt64(v interface{}) (int64, bool) {
 
 // lenOf 返回通用数组的长度，非数组值返回 -1
 // lenOf returns the length of a generic array or -1 for a non-array value
-func lenOf(v interface{}) int64 {
-	if arr, ok := v.([]interface{}); ok {
+func lenOf(v any) int64 {
+	if arr, ok := v.([]any); ok {
 		return int64(len(arr))
 	}
 	return -1

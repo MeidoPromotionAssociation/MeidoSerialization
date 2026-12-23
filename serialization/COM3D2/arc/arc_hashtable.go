@@ -19,10 +19,7 @@ func makeCountedSliceForAppend[T any](count int32) []T {
 		return make([]T, 0)
 	}
 	const maxInitialCapacity = 1024
-	capacity := count
-	if capacity > maxInitialCapacity {
-		capacity = maxInitialCapacity
-	}
+	capacity := min(count, maxInitialCapacity)
 	return make([]T, 0, capacity)
 }
 
@@ -330,7 +327,7 @@ func utf16leToString(b []byte) string {
 	// 将字节对解码为 rune
 	// Decode pairs into runes
 	u16 := make([]uint16, len(b)/2)
-	for i := 0; i < len(u16); i++ {
+	for i := range u16 {
 		u16[i] = binary.LittleEndian.Uint16(b[i*2:])
 	}
 	// 转换为 rune

@@ -476,7 +476,7 @@ func colorPresetReadPackList(r *simpleEditDataReader, path string) ([]*ColorPres
 		return nil, err
 	}
 	result := makeKCESCountedSliceForAppend[*ColorPresetColorPack](uint64(count))
-	for index := int64(0); index < count; index++ {
+	for index := range count {
 		pack, err := colorPresetReadPack(r, fmt.Sprintf("%s[%d]", path, index))
 		if err != nil {
 			return nil, err
@@ -673,7 +673,7 @@ func colorPresetReadLayerList(r *simpleEditDataReader, path string) ([]*ColorPre
 		return nil, err
 	}
 	result := makeKCESCountedSliceForAppend[*ColorPresetLayerFreeColor](uint64(count))
-	for index := int64(0); index < count; index++ {
+	for index := range count {
 		value, err := colorPresetReadLayer(r, fmt.Sprintf("%s[%d]", path, index))
 		if err != nil {
 			return nil, err
@@ -772,7 +772,7 @@ func colorPresetReadFreeColor(r *simpleEditDataReader, path string) (*ColorPrese
 	value := &ColorPresetFreeColor{}
 	fields := []*int32{&value.Version, &value.Hue, &value.Saturation, &value.Brightness, &value.Contrast}
 	names := []string{"version", "hue_", "saturation_", "brightness_", "contrast_"}
-	for index := int64(0); index < 5; index++ {
+	for index := range 5 {
 		*fields[index], err = r.readInt32(path + "." + names[index])
 		if err != nil {
 			return nil, err
@@ -805,7 +805,7 @@ func colorPresetAppendFree(dst []byte, value *ColorPresetFreeColor, path string)
 		return nil, err
 	}
 	dst = simpleEditDataAppendArrayHeader(dst, 5)
-	for index := int64(0); index < 5; index++ {
+	for index := range 5 {
 		dst = simpleEditDataAppendInt32(dst, fields[index].value)
 	}
 	return dst, nil
@@ -822,7 +822,7 @@ func colorPresetReadGradationList(r *simpleEditDataReader, path string) ([]*Colo
 		return nil, err
 	}
 	result := makeKCESCountedSliceForAppend[*ColorPresetGradationColor](uint64(count))
-	for index := int64(0); index < count; index++ {
+	for index := range count {
 		value, err := colorPresetReadGradation(r, fmt.Sprintf("%s[%d]", path, index))
 		if err != nil {
 			return nil, err
@@ -965,7 +965,7 @@ func colorPresetReadInt32Array(r *simpleEditDataReader, path string) ([]int32, e
 		return nil, err
 	}
 	result := makeKCESCountedSliceForAppend[int32](uint64(count))
-	for index := int64(0); index < count; index++ {
+	for index := range count {
 		value, readErr := r.readInt32(fmt.Sprintf("%s[%d]", path, index))
 		err = readErr
 		if err != nil {
@@ -987,7 +987,7 @@ func colorPresetReadStringArray(r *simpleEditDataReader, path string) ([]*string
 		return nil, err
 	}
 	result := makeKCESCountedSliceForAppend[*string](uint64(count))
-	for index := int64(0); index < count; index++ {
+	for index := range count {
 		if r.tryReadNil() {
 			result = append(result, nil)
 			continue
@@ -1265,7 +1265,7 @@ func colorPresetReadStringMap(r *simpleEditDataReader, path string) (map[string]
 		return nil, fmt.Errorf("%s count %d exceeds the capacity of %d remaining bytes", path, count, r.remaining())
 	}
 	result := makeKCESCountedMap[string, *string](uint64(count))
-	for index := int64(0); index < count; index++ {
+	for index := range count {
 		key, err := r.readString(fmt.Sprintf("%s key %d", path, index))
 		if err != nil {
 			return nil, err

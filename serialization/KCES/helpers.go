@@ -49,7 +49,7 @@ func (v *Vector4) CodecDecodeSelf(d *codec.Decoder) { msgpack.DecodeIndexedObjec
 
 // decodeCompressedMsgpack 解压 LZ4 Block Array 并严格解码唯一的完整 MessagePack 根值
 // decodeCompressedMsgpack decompresses an LZ4 Block Array and strictly decodes its sole complete MessagePack root value
-func decodeCompressedMsgpack(data []byte, out interface{}, name string) error {
+func decodeCompressedMsgpack(data []byte, out any, name string) error {
 	decompressed, err := msgpack.DecompressLz4BlockArray(data)
 	if err != nil {
 		return fmt.Errorf("decompress %s: %w", name, err)
@@ -73,7 +73,7 @@ func cloneSlicePreserveNil[T any](src []T) []T {
 
 // encodeCompressedMsgpack 编码固定布局的 indexed MessagePack 根值并使用 LZ4 Block Array 压缩
 // encodeCompressedMsgpack encodes a fixed-layout indexed MessagePack root and compresses it as an LZ4 Block Array
-func encodeCompressedMsgpack(v interface{}, name string) ([]byte, error) {
+func encodeCompressedMsgpack(v any, name string) ([]byte, error) {
 	rv := reflect.ValueOf(v)
 	if !rv.IsValid() || ((rv.Kind() == reflect.Pointer || rv.Kind() == reflect.Interface) && rv.IsNil()) {
 		encoded, err := msgpack.EncodeMsgpack(nil)
@@ -104,7 +104,7 @@ func encodeCompressedMsgpack(v interface{}, name string) ([]byte, error) {
 
 // indexedMessagePackSelfer 获取值实现的 codec.Selfer，必要时为可寻址结构体副本创建指针
 // indexedMessagePackSelfer obtains the codec.Selfer implemented by a value, creating a pointer to an addressable struct copy when necessary
-func indexedMessagePackSelfer(value interface{}) (codec.Selfer, bool) {
+func indexedMessagePackSelfer(value any) (codec.Selfer, bool) {
 	if selfer, ok := value.(codec.Selfer); ok {
 		return selfer, true
 	}
@@ -120,9 +120,9 @@ func indexedMessagePackSelfer(value interface{}) (codec.Selfer, bool) {
 
 // encodeUncompressedIndexedMsgpack 编码未压缩的固定 indexed object 并保留 nil 根值
 // encodeUncompressedIndexedMsgpack encodes an uncompressed fixed indexed object while preserving a nil root
-func encodeUncompressedIndexedMsgpack(value interface{}, name string) ([]byte, error) {
+func encodeUncompressedIndexedMsgpack(value any, name string) ([]byte, error) {
 	rv := reflect.ValueOf(value)
-	if !rv.IsValid() || ((rv.Kind() == reflect.Ptr || rv.Kind() == reflect.Interface) && rv.IsNil()) {
+	if !rv.IsValid() || ((rv.Kind() == reflect.Pointer || rv.Kind() == reflect.Interface) && rv.IsNil()) {
 		encoded, err := msgpack.EncodeMsgpack(nil)
 		if err != nil {
 			return nil, fmt.Errorf("encode %s null root: %w", name, err)
@@ -142,7 +142,7 @@ func encodeUncompressedIndexedMsgpack(value interface{}, name string) ([]byte, e
 
 // decodeRawMsgpackArray 将通用数组重新编码后解码进强类型 indexed object
 // decodeRawMsgpackArray re-encodes a generic array and decodes it into a typed indexed object
-func decodeRawMsgpackArray(arr []interface{}, out interface{}, name string) error {
+func decodeRawMsgpackArray(arr []any, out any, name string) error {
 	encoded, err := msgpack.EncodeMsgpack(arr)
 	if err != nil {
 		return fmt.Errorf("encode raw %s array: %w", name, err)
@@ -155,7 +155,7 @@ func decodeRawMsgpackArray(arr []interface{}, out interface{}, name string) erro
 
 // toUint64Val 将支持的非负 MessagePack 或 JSON 数值转换为 UInt64
 // toUint64Val converts a supported nonnegative MessagePack or JSON number to UInt64
-func toUint64Val(v interface{}) (uint64, bool) {
+func toUint64Val(v any) (uint64, bool) {
 	switch n := v.(type) {
 	case json.Number:
 		u, err := strconv.ParseUint(n.String(), 10, 64)
@@ -173,7 +173,7 @@ func toUint64Val(v interface{}) (uint64, bool) {
 
 // toFloat32 将支持的 MessagePack 或 JSON 数值转换为 Float32
 // toFloat32 converts a supported MessagePack or JSON number to Float32
-func toFloat32(v interface{}) (float32, bool) {
+func toFloat32(v any) (float32, bool) {
 	switch n := v.(type) {
 	case json.Number:
 		f, err := strconv.ParseFloat(n.String(), 32)
@@ -197,7 +197,7 @@ func toFloat32(v interface{}) (float32, bool) {
 
 // toFloat64 将支持的 MessagePack 或 JSON 数值转换为 Float64
 // toFloat64 converts a supported MessagePack or JSON number to Float64
-func toFloat64(v interface{}) (float64, bool) {
+func toFloat64(v any) (float64, bool) {
 	switch n := v.(type) {
 	case json.Number:
 		f, err := strconv.ParseFloat(n.String(), 64)
@@ -219,7 +219,7 @@ func toFloat64(v interface{}) (float64, bool) {
 
 // toBool 将值转换为 bool，并在类型不匹配时返回 false
 // toBool converts a value to bool and reports false when the type does not match
-func toBool(v interface{}) (bool, bool) {
+func toBool(v any) (bool, bool) {
 	if b, ok := v.(bool); ok {
 		return b, true
 	}
@@ -228,7 +228,7 @@ func toBool(v interface{}) (bool, bool) {
 
 // toStringVal 将值转换为字符串，并在类型不匹配时返回 false
 // toStringVal converts a value to string and reports false when the type does not match
-func toStringVal(v interface{}) (string, bool) {
+func toStringVal(v any) (string, bool) {
 	if s, ok := v.(string); ok {
 		return s, true
 	}
@@ -237,11 +237,11 @@ func toStringVal(v interface{}) (string, bool) {
 
 // padSlice 将通用数组以 nil 补齐到至少指定长度
 // padSlice pads a generic array with nil values to at least the requested length
-func padSlice(arr []interface{}, size int64) []interface{} {
+func padSlice(arr []any, size int64) []any {
 	if int64(len(arr)) >= size {
 		return arr
 	}
-	padded := make([]interface{}, size)
+	padded := make([]any, size)
 	copy(padded, arr)
 	return padded
 }

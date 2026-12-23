@@ -19,9 +19,8 @@ func TestPublicDecodersRejectCLRInt32Overflow(t *testing.T) {
 	}
 
 	for _, overflow := range []int64{int64(testMinInt32) - 1, int64(testMaxInt32) + 1} {
-		overflow := overflow
 		t.Run("menu", func(t *testing.T) {
-			wire := mutateCompressedInt32TestRoot(t, menuWire, func(root []interface{}) {
+			wire := mutateCompressedInt32TestRoot(t, menuWire, func(root []any) {
 				assets := requireInt32TestArray(t, root[1], "MenuAssets.assetArray")
 				menu := requireInt32TestArray(t, assets[0], "MenuAssets.assetArray[0]")
 				menu[0] = overflow
@@ -31,7 +30,7 @@ func TestPublicDecodersRejectCLRInt32Overflow(t *testing.T) {
 		})
 
 		t.Run("model", func(t *testing.T) {
-			wire := mutateCompressedInt32TestRoot(t, modelWire, func(root []interface{}) {
+			wire := mutateCompressedInt32TestRoot(t, modelWire, func(root []any) {
 				root[0] = overflow
 			})
 			_, err := DecodeModel(wire)
@@ -54,7 +53,7 @@ func TestPayloadDecoderRejectsCLRInt32Overflow(t *testing.T) {
 	}
 
 	for _, overflow := range []int64{int64(testMinInt32) - 1, int64(testMaxInt32) + 1} {
-		mutated := mutateCompressedInt32TestRoot(t, payload, func(root []interface{}) {
+		mutated := mutateCompressedInt32TestRoot(t, payload, func(root []any) {
 			root[0] = overflow
 		})
 		_, err := DecodeKCESPayload(AddLengthPrefix(mutated), ".dbconf")
@@ -62,13 +61,13 @@ func TestPayloadDecoderRejectsCLRInt32Overflow(t *testing.T) {
 	}
 }
 
-func mutateCompressedInt32TestRoot(t *testing.T, wire []byte, mutate func([]interface{})) []byte {
+func mutateCompressedInt32TestRoot(t *testing.T, wire []byte, mutate func([]any)) []byte {
 	t.Helper()
 	raw, err := msgpack.DecompressLz4BlockArray(wire)
 	if err != nil {
 		t.Fatalf("decompress Int32 test fixture: %v", err)
 	}
-	var root []interface{}
+	var root []any
 	if err := msgpack.DecodeMsgpack(raw, &root); err != nil {
 		t.Fatalf("decode Int32 test fixture: %v", err)
 	}
@@ -84,9 +83,9 @@ func mutateCompressedInt32TestRoot(t *testing.T, wire []byte, mutate func([]inte
 	return compressed
 }
 
-func requireInt32TestArray(t *testing.T, value interface{}, path string) []interface{} {
+func requireInt32TestArray(t *testing.T, value any, path string) []any {
 	t.Helper()
-	result, ok := value.([]interface{})
+	result, ok := value.([]any)
 	if !ok {
 		t.Fatalf("%s has type %T, want []interface{}", path, value)
 	}

@@ -127,7 +127,7 @@ func TestPartsColorRejectsMalformedGradientBytes(t *testing.T) {
 		{0, 0, 0, 0, 0xaa},
 	}
 	for _, gradient := range malformed {
-		root := []interface{}{int64(0), int64(0), int64(0), int64(0), int64(0), int64(0), int64(0), int64(0), int64(0), gradient}
+		root := []any{int64(0), int64(0), int64(0), int64(0), int64(0), int64(0), int64(0), int64(0), int64(0), gradient}
 		wire, err := msgpack.EncodeMsgpack(root)
 		if err != nil {
 			t.Fatal(err)

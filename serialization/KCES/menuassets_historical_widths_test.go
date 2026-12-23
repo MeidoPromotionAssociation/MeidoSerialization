@@ -104,7 +104,6 @@ var menuHistoricalWidths = []struct {
 // TestMenuHistoricalWidthsRoundTrip verifies that every known historical width encodes unchanged, decodes back, and preserves the value at that width's trailing key
 func TestMenuHistoricalWidthsRoundTrip(t *testing.T) {
 	for _, test := range menuHistoricalWidths {
-		test := test
 		t.Run(test.tailKey, func(t *testing.T) {
 			menu := NewMenu()
 			menu.SetMessagePackIndexedObjectWidth(int32(test.width))
@@ -174,7 +173,6 @@ func TestMenuHistoricalWidthsMapGameWireSlots(t *testing.T) {
 		},
 	}
 	for _, test := range tests {
-		test := test
 		t.Run(test.name, func(t *testing.T) {
 			decoded, err := DecodeMenuAssets(compressedMenuAssetsTestWire(t, gameMenuTestSlots(test.width)))
 			if err != nil {
@@ -205,52 +203,52 @@ func TestMenuRejectsUnobservedIndexedArrayWidth(t *testing.T) {
 
 // gameMenuTestSlots 按游戏线格式构造截断到指定宽度的 Menu 槽位数组
 // gameMenuTestSlots builds a Menu slot array in the game wire format truncated to the requested width
-func gameMenuTestSlots(width int) []interface{} {
-	slots := []interface{}{
-		int64(1003),                    // [0]  version
-		uint64(0x1122334455667788),     // [1]  guid
-		uint64(0x8877665544332211),     // [2]  id
-		"historical.menu",              // [3]  fileName
-		"Historical",                   // [4]  itemName
-		"historical_i_",                // [5]  iconFileName
-		"info",                         // [6]  infoText
-		int64(3),                       // [7]  priority
-		int64(0),                       // [8]  parentId
-		false,                          // [9]  isMan
-		false,                          // [10] isDiff
-		false,                          // [11] isDelete
-		[]interface{}{},                // [12] commandList
-		"hairr",                        // [13] categoryText
-		"haircolor",                    // [14] colorSetText
-		int64(10),                      // [15] defineTagNames
-		nil,                            // [16] preMulTexDatas
-		nil,                            // [17] colvariFileNameExp
-		nil,                            // [18] colvariInfo
-		uint64(3208329972),             // [19] srcFileHashCRC32
-		int64(2),                       // [20] defineFirst
-		[]interface{}{nil, int64(100)}, // [21] partsVer
-		false,                          // [22] isRecommendMan
-		int64(0),                       // [23] targetBodyType
-		nil,                            // [24] reserved
-		int64(1),                       // [25] attribute
-		false,                          // [26] hideInEdit
-		nil,                            // [27] toeLockSlotId
-		nil,                            // [28] exportModelFormTextureName
-		int64(1),                       // [29] isHarayureAvailable
-		int64(0),                       // [30] skirt_phys
-		nil,                            // [31] hairMake
+func gameMenuTestSlots(width int) []any {
+	slots := []any{
+		int64(1003),                // [0]  version
+		uint64(0x1122334455667788), // [1]  guid
+		uint64(0x8877665544332211), // [2]  id
+		"historical.menu",          // [3]  fileName
+		"Historical",               // [4]  itemName
+		"historical_i_",            // [5]  iconFileName
+		"info",                     // [6]  infoText
+		int64(3),                   // [7]  priority
+		int64(0),                   // [8]  parentId
+		false,                      // [9]  isMan
+		false,                      // [10] isDiff
+		false,                      // [11] isDelete
+		[]any{},                    // [12] commandList
+		"hairr",                    // [13] categoryText
+		"haircolor",                // [14] colorSetText
+		int64(10),                  // [15] defineTagNames
+		nil,                        // [16] preMulTexDatas
+		nil,                        // [17] colvariFileNameExp
+		nil,                        // [18] colvariInfo
+		uint64(3208329972),         // [19] srcFileHashCRC32
+		int64(2),                   // [20] defineFirst
+		[]any{nil, int64(100)},     // [21] partsVer
+		false,                      // [22] isRecommendMan
+		int64(0),                   // [23] targetBodyType
+		nil,                        // [24] reserved
+		int64(1),                   // [25] attribute
+		false,                      // [26] hideInEdit
+		nil,                        // [27] toeLockSlotId
+		nil,                        // [28] exportModelFormTextureName
+		int64(1),                   // [29] isHarayureAvailable
+		int64(0),                   // [30] skirt_phys
+		nil,                        // [31] hairMake
 	}
 	if width > len(slots) {
-		return append(slots, make([]interface{}, width-len(slots))...)
+		return append(slots, make([]any, width-len(slots))...)
 	}
 	return slots[:width]
 }
 
 // compressedMenuAssetsTestWire 将 Menu 槽位数组包装为 MenuAssets 容器并压缩为游戏线格式
 // compressedMenuAssetsTestWire wraps a Menu slot array in a MenuAssets container and compresses it into the game wire format
-func compressedMenuAssetsTestWire(t *testing.T, slots []interface{}) []byte {
+func compressedMenuAssetsTestWire(t *testing.T, slots []any) []byte {
 	t.Helper()
-	root := []interface{}{"historical.menuassets", []interface{}{slots}}
+	root := []any{"historical.menuassets", []any{slots}}
 	encoded, err := msgpack.EncodeMsgpack(root)
 	if err != nil {
 		t.Fatalf("EncodeMsgpack: %v", err)

@@ -13,7 +13,7 @@ func TestGameIndexedObjectWidths(t *testing.T) {
 	// Key(0). Sparse Menu/Cloth keys still occupy nil array slots.
 	tests := []struct {
 		name  string
-		value interface{}
+		value any
 		width int
 	}{
 		{name: "Material", value: &Material{}, width: 8},

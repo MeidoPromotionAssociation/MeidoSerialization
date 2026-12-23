@@ -456,7 +456,7 @@ func DecodeKCESPresetColorData(data []byte) (*KCESPresetColorData, error) {
 			return nil, fmt.Errorf("KCES preset legacy color partCount %d cannot fit in %d remaining bytes", partCount, r.r.Len())
 		}
 		result.LegacyParts = makeKCESCountedSliceForAppend[KCESPresetLegacyColor](uint64(partCount))
-		for index := int32(0); index < partCount; index++ {
+		for index := range partCount {
 			entry := KCESPresetLegacyColor{}
 			if entry.Use, err = r.br.ReadBool(); err != nil {
 				return nil, fmt.Errorf("read KCES preset legacyParts[%d].use: %w", index, err)

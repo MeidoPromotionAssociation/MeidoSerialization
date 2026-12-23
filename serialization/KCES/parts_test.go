@@ -11,10 +11,10 @@ import (
 )
 
 func TestPublicWireTypesRemainInKCESPackage(t *testing.T) {
-	wantPackage := reflect.TypeOf(Model{}).PkgPath()
+	wantPackage := reflect.TypeFor[Model]().PkgPath()
 	tests := []struct {
 		name  string
-		value interface{}
+		value any
 	}{
 		{name: "Vector3", value: Vector3{}},
 		{name: "PartsColor", value: PartsColor{}},
@@ -33,19 +33,19 @@ func TestPublicWireTypesRemainInKCESPackage(t *testing.T) {
 
 func TestPriorityMaterial_RoundTrip(t *testing.T) {
 	original := &PriorityMaterialAssets{
-		FileName: partsTestString("test.pmatassets"),
+		FileName: new("test.pmatassets"),
 		Assets: []*PriorityMaterial{
 			{
 				Version:     1000,
 				ID:          12345,
-				FileName:    partsTestString("test_mat.pmat"),
+				FileName:    new("test_mat.pmat"),
 				RenderQueue: 3000.5,
 				TargetID:    67890,
 			},
 			{
 				Version:     1000,
 				ID:          11111,
-				FileName:    partsTestString("another.pmat"),
+				FileName:    new("another.pmat"),
 				RenderQueue: 2000.0,
 				TargetID:    22222,
 			},
@@ -285,7 +285,8 @@ func TestPartsColorTypedGradaJSONRoundTrip(t *testing.T) {
 	}
 }
 
-func partsTestString(value string) *string { return &value }
+//go:fix inline
+func partsTestString(value string) *string { return new(value) }
 
 func partsTestStringsEqual(left, right *string) bool {
 	if left == nil || right == nil {

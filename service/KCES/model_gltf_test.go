@@ -204,7 +204,7 @@ func assertGeometryEquivalent(t *testing.T, original, rebuilt *aba.MeshGeometry)
 		t.Fatalf("bind pose count %d != %d", len(rebuilt.BindPoses), len(original.BindPoses))
 	}
 	for matrixIndex := range original.BindPoses {
-		for elementIndex := int64(0); elementIndex < 16; elementIndex++ {
+		for elementIndex := range 16 {
 			if !approxEqual(rebuilt.BindPoses[matrixIndex][elementIndex], original.BindPoses[matrixIndex][elementIndex], 1e-6) {
 				t.Fatalf("bind pose %d element %d differs", matrixIndex, elementIndex)
 			}
@@ -252,7 +252,7 @@ func assertMorphsEquivalent(t *testing.T, original, rebuilt *serializationKCES.M
 		}
 		wantDeltas, gotDeltas := dense(want), dense(got)
 		for vertexIndex := range wantDeltas {
-			for axis := int64(0); axis < 3; axis++ {
+			for axis := range 3 {
 				if !approxEqual(gotDeltas[vertexIndex][axis], wantDeltas[vertexIndex][axis], 1e-6) {
 					t.Fatalf("morph %q vertex %d axis %d delta %f != %f", *want.Name, vertexIndex, axis, gotDeltas[vertexIndex][axis], wantDeltas[vertexIndex][axis])
 				}
@@ -270,11 +270,11 @@ func TestConvertGLTFToModelSynthesizesSingleBoneSkin(t *testing.T) {
 		Name: "static",
 		Primitives: []*gltf.Primitive{{
 			Attributes: gltf.PrimitiveAttributes{gltf.POSITION: positions},
-			Indices:    gltf.Index(indices),
-			Material:   gltf.Index(0),
+			Indices:    new(indices),
+			Material:   new(0),
 		}},
 	}}
-	document.Nodes = []*gltf.Node{{Name: "static_root", Mesh: gltf.Index(0)}}
+	document.Nodes = []*gltf.Node{{Name: "static_root", Mesh: new(0)}}
 	document.Scenes[0].Nodes = []int{0}
 	inputPath := filepath.Join(t.TempDir(), "Static_Prop.gltf")
 	if err := gltf.Save(document, inputPath); err != nil {
@@ -318,12 +318,12 @@ func TestConvertGLTFToModelPreservesNestedMeshTransforms(t *testing.T) {
 			document.Materials = []*gltf.Material{{Name: "nested.mate"}}
 			document.Meshes = []*gltf.Mesh{{Primitives: []*gltf.Primitive{{
 				Attributes: attributes,
-				Indices:    gltf.Index(modeler.WriteIndices(document, []uint32{0, 1, 2})),
-				Material:   gltf.Index(0),
+				Indices:    new(modeler.WriteIndices(document, []uint32{0, 1, 2})),
+				Material:   new(0),
 			}}}}
 			document.Nodes = []*gltf.Node{
 				{Name: "Armature", Children: []int{1}, Translation: [3]float64{1, 2, 3}, Rotation: [4]float64{0, 0, 1, 0}, Scale: [3]float64{0.2, 0.3, 0.4}},
-				{Name: "nested_mesh", Mesh: gltf.Index(0), Children: []int{2}, Translation: [3]float64{4, 5, 6}, Scale: [3]float64{1, 2, 1}},
+				{Name: "nested_mesh", Mesh: new(0), Children: []int{2}, Translation: [3]float64{4, 5, 6}, Scale: [3]float64{1, 2, 1}},
 				{Name: "child_bone", Translation: [3]float64{0, 1, 0}},
 				{Name: "nested_mesh_Renderer"},
 			}
@@ -336,10 +336,10 @@ func TestConvertGLTFToModelPreservesNestedMeshTransforms(t *testing.T) {
 				identity := gltfMatrixFromUnity([16]float32{1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1})
 				document.Skins = []*gltf.Skin{{
 					Joints:              []int{1, 2},
-					InverseBindMatrices: gltf.Index(modeler.WriteAccessor(document, gltf.TargetNone, [][4][4]float32{identity, identity})),
+					InverseBindMatrices: new(modeler.WriteAccessor(document, gltf.TargetNone, [][4][4]float32{identity, identity})),
 				}}
-				document.Nodes[1].Skin = gltf.Index(0)
-				document.Extras = map[string]interface{}{KCESModelExtrasKey: &kcesModelExtras{Version: 1001, ModelName: "nested_mesh"}}
+				document.Nodes[1].Skin = new(0)
+				document.Extras = map[string]any{KCESModelExtrasKey: &kcesModelExtras{Version: 1001, ModelName: "nested_mesh"}}
 			}
 			inputPath := filepath.Join(t.TempDir(), "Nested.gltf")
 			if err := gltf.Save(document, inputPath); err != nil {
@@ -415,13 +415,13 @@ func TestConvertGLTFToModelZeroFillsMissingMorphDeltas(t *testing.T) {
 		Name: "static",
 		Primitives: []*gltf.Primitive{{
 			Attributes: gltf.PrimitiveAttributes{gltf.POSITION: positions},
-			Indices:    gltf.Index(indices),
-			Material:   gltf.Index(0),
+			Indices:    new(indices),
+			Material:   new(0),
 			Targets:    []gltf.PrimitiveAttributes{target, emptyTarget},
 		}},
-		Extras: map[string]interface{}{"targetNames": []string{"hara", "noop"}},
+		Extras: map[string]any{"targetNames": []string{"hara", "noop"}},
 	}}
-	document.Nodes = []*gltf.Node{{Name: "static_root", Mesh: gltf.Index(0)}}
+	document.Nodes = []*gltf.Node{{Name: "static_root", Mesh: new(0)}}
 	document.Scenes[0].Nodes = []int{0}
 	inputPath := filepath.Join(t.TempDir(), "Morphy.gltf")
 	if err := gltf.Save(document, inputPath); err != nil {
@@ -525,10 +525,10 @@ func TestConvertGLTFToModelRejectsUnnamedMaterial(t *testing.T) {
 		Name: "static",
 		Primitives: []*gltf.Primitive{{
 			Attributes: gltf.PrimitiveAttributes{gltf.POSITION: positions},
-			Indices:    gltf.Index(indices),
+			Indices:    new(indices),
 		}},
 	}}
-	document.Nodes = []*gltf.Node{{Name: "static_root", Mesh: gltf.Index(0)}}
+	document.Nodes = []*gltf.Node{{Name: "static_root", Mesh: new(0)}}
 	document.Scenes[0].Nodes = []int{0}
 	inputPath := filepath.Join(t.TempDir(), "unnamed.gltf")
 	if err := gltf.Save(document, inputPath); err != nil {

@@ -90,7 +90,7 @@ func AbaAssetResolver(files map[string]*AssetsFile) AssetResolver {
 		if relativeTo != nil {
 			depIdx := fileID - 1
 			if depIdx >= 0 && int64(depIdx) < int64(len(relativeTo.Metadata.ExternalFiles)) {
-				depName := normalizeAbaAssetPath(relativeTo.Metadata.ExternalFiles[int64(depIdx)].PathName)
+				depName := normalizeAbaAssetPath(relativeTo.Metadata.ExternalFiles[depIdx].PathName)
 				if depName != "" {
 					af, matched, err := lookupAbaAssetFile(files, depName)
 					if err != nil {
@@ -384,7 +384,7 @@ func WriteSpritePNGTo(sprite *SpriteExport, out io.Writer) error {
 	}
 
 	crop := spriteCropGeometry(sprite.Texture, sprite.Rect)
-	args := []string{}
+	var args []string
 	if isRawMagickInputFormat(inputFormat) {
 		args = append(args, "-size", fmt.Sprintf("%dx%d", sprite.Texture.Width, sprite.Texture.Height), "-depth", "8")
 	}
@@ -511,7 +511,7 @@ func readGUID(v *TypeTreeValue) ([4]uint32, bool) {
 	if v == nil || len(v.Children) < 4 {
 		return out, false
 	}
-	for i := 0; i < 4; i++ {
+	for i := range 4 {
 		n, ok := v.Children[i].Int64()
 		if !ok || n < 0 || n > math.MaxUint32 {
 			return out, false

@@ -107,11 +107,11 @@ func TestEncodeCatalog_PreservesVersionWithoutMutatingInput(t *testing.T) {
 }
 
 func TestCatalogDecodersRejectMalformedEntries(t *testing.T) {
-	malformedCatalog, err := msgpack.EncodeMsgpack([]interface{}{
+	malformedCatalog, err := msgpack.EncodeMsgpack([]any{
 		int64(1000), int64(CatalogTypeParts), int64(PackageTypePlugin), int64(0),
 		"bad", "", uint64(1), int64(0), false,
-		[]interface{}{"bad.aba"}, []interface{}{".menuassets"},
-		[]interface{}{[]interface{}{int64(0), "bad.menuassets", int64(-1)}},
+		[]any{"bad.aba"}, []any{".menuassets"},
+		[]any{[]any{int64(0), "bad.menuassets", int64(-1)}},
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -120,7 +120,7 @@ func TestCatalogDecodersRejectMalformedEntries(t *testing.T) {
 		t.Fatalf("malformed catalog item error got %v", err)
 	}
 
-	malformedList, err := msgpack.EncodeMsgpack([]interface{}{".menuassets", []interface{}{[]interface{}{"bad.menuassets", int64(-1)}}})
+	malformedList, err := msgpack.EncodeMsgpack([]any{".menuassets", []any{[]any{"bad.menuassets", int64(-1)}}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -139,13 +139,13 @@ func TestEncodeExtensionNameList_PreservesNamesAndHashes(t *testing.T) {
 	}
 	lists := []*ExtensionNameList{
 		{
-			Extension: catalogValidationStringPointer(".menuassets"),
+			Extension: new(".menuassets"),
 			Data: []*ExtensionNamePack{
-				{Name: catalogValidationStringPointer("test.menuassets"), Hash: HashStringIgnoreCase("test.menuassets") + 1},
-				{Name: catalogValidationStringPointer("test.menuassets"), Hash: 0},
+				{Name: new("test.menuassets"), Hash: HashStringIgnoreCase("test.menuassets") + 1},
+				{Name: new("test.menuassets"), Hash: 0},
 			},
 		},
-		{Extension: catalogValidationStringPointer(""), Data: nil},
+		{Extension: new(""), Data: nil},
 	}
 	for _, list := range lists {
 		encoded, err := EncodeExtensionNameList(list)
@@ -162,4 +162,5 @@ func TestEncodeExtensionNameList_PreservesNamesAndHashes(t *testing.T) {
 	}
 }
 
-func catalogValidationStringPointer(value string) *string { return &value }
+//go:fix inline
+func catalogValidationStringPointer(value string) *string { return new(value) }

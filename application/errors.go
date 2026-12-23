@@ -76,8 +76,7 @@ func CodeOf(err error) ErrorCode {
 	if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
 		return CodeCanceled
 	}
-	var target *OpError
-	if errors.As(err, &target) {
+	if target, ok := errors.AsType[*OpError](err); ok {
 		return target.Code
 	}
 	return CodeInternal

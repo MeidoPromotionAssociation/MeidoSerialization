@@ -52,7 +52,6 @@ func assertGeneratedCtJSONRouteSamples(t *testing.T, paths []string) {
 	service := &CtService{}
 	t.Run(".ct.json", func(t *testing.T) {
 		for _, path := range paths {
-			path := path
 			t.Run(filepath.Base(path)+".json", func(t *testing.T) {
 				jsonPath := filepath.Join(t.TempDir(), filepath.Base(path)+".json")
 				if err := service.ConvertCtToJson(TestConversionContext, path, jsonPath, TestConversionMaxOutput); err != nil {
@@ -73,7 +72,6 @@ func assertRoutePaths(t *testing.T, paths []string, group string, ok func(string
 	}
 	t.Run(group, func(t *testing.T) {
 		for _, path := range paths {
-			path := path
 			t.Run(filepath.Base(path), func(t *testing.T) {
 				if !ok(path) {
 					t.Fatalf("%s was not routed as supported: %s", group, path)

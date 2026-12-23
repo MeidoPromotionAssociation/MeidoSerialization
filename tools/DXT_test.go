@@ -48,7 +48,7 @@ func TestFlipDXT5BlockKeepsEndpointsAndReversesAlphaRows(t *testing.T) {
 	var data [16]byte
 	data[0], data[1] = 0x11, 0x22
 	alphaBits := uint64(0x001) | uint64(0x002)<<12 | uint64(0x004)<<24 | uint64(0x008)<<36
-	for i := 0; i < 6; i++ {
+	for i := range 6 {
 		data[2+i] = byte(alphaBits >> (8 * i))
 	}
 	data[8], data[9], data[10], data[11] = 0x33, 0x44, 0x55, 0x66
@@ -69,7 +69,7 @@ func TestFlipDXT5BlockKeepsEndpointsAndReversesAlphaRows(t *testing.T) {
 	}
 
 	var gotAlpha uint64
-	for i := 0; i < 6; i++ {
+	for i := range 6 {
 		gotAlpha |= uint64(flipped[2+i]) << (8 * i)
 	}
 	wantAlpha := uint64(0x008) | uint64(0x004)<<12 | uint64(0x002)<<24 | uint64(0x001)<<36

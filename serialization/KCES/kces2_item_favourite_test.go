@@ -55,7 +55,7 @@ func TestKCES2ItemFavouriteStateSettingRoundTripPreservesRawStates(t *testing.T)
 }
 
 func TestKCES2ItemFavouriteStateSettingRejectsUnknownEntryWidth(t *testing.T) {
-	wire, err := msgpack.EncodeMsgpack([]interface{}{[]interface{}{"hair_front.menu"}})
+	wire, err := msgpack.EncodeMsgpack([]any{[]any{"hair_front.menu"}})
 	if err != nil {
 		t.Fatal(err)
 	}

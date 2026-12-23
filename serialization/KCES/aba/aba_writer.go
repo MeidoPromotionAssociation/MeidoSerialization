@@ -310,10 +310,7 @@ func uncompressedAbaBlockInfos(totalDataSize int64) ([]BlockInfo, error) {
 	blocks := make([]BlockInfo, 0, blockCount)
 	remaining := totalDataSize
 	for blockIndex := int64(0); blockIndex < blockCount; blockIndex++ {
-		dataSize := remaining
-		if dataSize > blockSize {
-			dataSize = blockSize
-		}
+		dataSize := min(remaining, blockSize)
 		blocks = append(blocks, BlockInfo{
 			DecompressedSize: uint32(dataSize),
 			CompressedSize:   uint32(dataSize),
@@ -402,10 +399,7 @@ func writeAbaReaderAtEntry(out io.Writer, source io.ReaderAt, size int64) error 
 	const chunkSize int64 = 0x20000
 	buffer := make([]byte, chunkSize)
 	for offset := int64(0); offset < size; {
-		readSize := size - offset
-		if readSize > int64(len(buffer)) {
-			readSize = int64(len(buffer))
-		}
+		readSize := min(size-offset, int64(len(buffer)))
 		n, err := source.ReadAt(buffer[:readSize], offset)
 		if n < 0 || int64(n) > readSize {
 			return fmt.Errorf("ReaderAt returned invalid byte count %d for %d-byte range", n, readSize)
@@ -442,10 +436,7 @@ func (w *abaDataBlockWriter) Write(data []byte) (int, error) {
 	written := int64(0)
 	for written < int64(len(data)) {
 		space := int64(len(w.scratch)) - w.filled
-		copySize := int64(len(data)) - written
-		if copySize > space {
-			copySize = space
-		}
+		copySize := min(int64(len(data))-written, space)
 		copy(w.scratch[w.filled:w.filled+copySize], data[written:written+copySize])
 		w.filled += copySize
 		written += copySize

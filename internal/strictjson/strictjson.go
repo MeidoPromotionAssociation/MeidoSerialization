@@ -13,7 +13,7 @@ import (
 	"unicode/utf8"
 )
 
-var rawMessageType = reflect.TypeOf(json.RawMessage{})
+var rawMessageType = reflect.TypeFor[json.RawMessage]()
 
 // Decode 严格解码唯一 JSON 值，拒绝未知字段、尾随内容以及不能表示 null 的 Go 类型位置
 // Decode strictly decodes one JSON value and rejects unknown fields, trailing content, and null at Go type positions that cannot represent it

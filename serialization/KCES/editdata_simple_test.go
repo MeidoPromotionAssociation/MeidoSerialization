@@ -3,6 +3,7 @@ package KCES
 import (
 	"bytes"
 	"encoding/binary"
+	"maps"
 	"math"
 	"reflect"
 	"slices"
@@ -12,7 +13,7 @@ import (
 )
 
 func TestPresetPanelNameSaveDataRoundTripAndDeterministicWire(t *testing.T) {
-	original := &PresetPanelNameSaveData{BoxNameList: []*string{editDataString("BOX1"), nil, editDataString("日本語"), editDataString("")}}
+	original := &PresetPanelNameSaveData{BoxNameList: []*string{new("BOX1"), nil, new("日本語"), new("")}}
 	originalNames := append([]*string(nil), original.BoxNameList...)
 
 	encoded, err := EncodePresetPanelNameSaveData(original)
@@ -48,7 +49,7 @@ func TestPresetPanelNameSaveDataAllowsSchemaValidNonDefaultLengths(t *testing.T)
 	// PresetPanel currently creates ten names because PageCount is ten, but the
 	// source constructor accepts an arbitrary IReadOnlyList<string>. The list
 	// length is therefore a business default, not a MessagePack schema constant.
-	for _, names := range [][]*string{{}, {editDataString("only-one")}, make([]*string, 11)} {
+	for _, names := range [][]*string{{}, {new("only-one")}, make([]*string, 11)} {
 		encoded, err := EncodePresetPanelNameSaveData(&PresetPanelNameSaveData{BoxNameList: names})
 		if err != nil {
 			t.Fatalf("EncodePresetPanelNameSaveData(len=%d) error = %v", len(names), err)
@@ -67,7 +68,7 @@ func TestPresetPanelNameSaveDataCollectionAndStringHeaderBoundaries(t *testing.T
 	stringLengths := []int{0, 31, 32, 255, 256, 65535, 65536}
 	names := make([]*string, 0, len(stringLengths))
 	for _, length := range stringLengths {
-		names = append(names, editDataString(strings.Repeat("x", length)))
+		names = append(names, new(strings.Repeat("x", length)))
 	}
 	encoded, err := EncodePresetPanelNameSaveData(&PresetPanelNameSaveData{BoxNameList: names})
 	if err != nil {
@@ -124,7 +125,7 @@ func TestPresetPanelNameSaveDataUsesFixedIndexedObjectLayout(t *testing.T) {
 }
 
 func TestPresetPanelNameSaveDataRejectsMalformedWire(t *testing.T) {
-	valid := editDataPresetNamesWire([]*string{editDataString("BOX1")})
+	valid := editDataPresetNamesWire([]*string{new("BOX1")})
 	tests := map[string][]byte{
 		"empty":                    nil,
 		"top-level wrong type":     {0x80},
@@ -155,7 +156,7 @@ func TestPresetPanelNameSaveDataMatchesGameInvalidUTF8Replacement(t *testing.T) 
 	if err != nil {
 		t.Fatalf("EncodePresetPanelNameSaveData(replacement) error = %v", err)
 	}
-	if expected := editDataPresetNamesWire([]*string{editDataString("\uFFFD")}); !bytes.Equal(encoded, expected) {
+	if expected := editDataPresetNamesWire([]*string{new("\uFFFD")}); !bytes.Equal(encoded, expected) {
 		t.Fatalf("normalized wire = %x, want %x", encoded, expected)
 	}
 }
@@ -376,7 +377,7 @@ func TestPaletteColorSaveDataEncodeValidation(t *testing.T) {
 }
 
 func TestSimpleEditDataDecoderTruncationsNeverSucceedOrPanic(t *testing.T) {
-	preset := editDataPresetNamesWire([]*string{editDataString("BOX1"), nil, editDataString("BOX3")})
+	preset := editDataPresetNamesWire([]*string{new("BOX1"), nil, new("BOX3")})
 	palette := editDataPaletteWire(editDataNineColors(), 8, 1, true)
 	for name, test := range map[string]struct {
 		wire   []byte
@@ -466,14 +467,13 @@ func editDataNineColors() map[int32]int32 {
 
 func editDataCloneIntMap(src map[int32]int32) map[int32]int32 {
 	dst := make(map[int32]int32, len(src))
-	for key, value := range src {
-		dst[key] = value
-	}
+	maps.Copy(dst, src)
 	return dst
 }
 
+//go:fix inline
 func editDataString(value string) *string {
-	return &value
+	return new(value)
 }
 
 func editDataPresetNamesWire(names []*string) []byte {

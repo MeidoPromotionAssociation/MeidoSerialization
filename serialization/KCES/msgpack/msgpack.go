@@ -273,7 +273,7 @@ func decodeMsgpackInt(data []byte) (int64, int64, error) {
 // uint64ToInt64 将 UInt64 转换为 Int64，并保留调用方提供的已消费字节数
 // uint64ToInt64 converts a UInt64 to Int64 while preserving the caller-provided consumed-byte count
 func uint64ToInt64(value uint64, consumed int64) (int64, int64, error) {
-	if value > uint64(^uint64(0)>>1) {
+	if value > ^uint64(0)>>1 {
 		return 0, 0, fmt.Errorf("uint64 %d overflows int64", value)
 	}
 	return int64(value), consumed, nil
@@ -729,7 +729,7 @@ func newMsgpackEncoderHandle(allowRaw bool) *codec.MsgpackHandle {
 
 // DecodeMsgpack 解码唯一的完整 MessagePack 根值并拒绝任何尾部字节
 // DecodeMsgpack decodes the sole complete MessagePack root value and rejects any trailing bytes
-func DecodeMsgpack(data []byte, out interface{}) error {
+func DecodeMsgpack(data []byte, out any) error {
 	h := newMsgpackHandle()
 	dec := codec.NewDecoderBytes(data, h)
 	if err := dec.Decode(out); err != nil {
@@ -744,7 +744,7 @@ func DecodeMsgpack(data []byte, out interface{}) error {
 
 // EncodeMsgpack 使用不允许注入 codec.Raw 的当前 KCES 句柄编码普通 MessagePack 对象
 // EncodeMsgpack encodes an ordinary MessagePack object with the current KCES handle that does not allow codec.Raw injection
-func EncodeMsgpack(v interface{}) ([]byte, error) {
+func EncodeMsgpack(v any) ([]byte, error) {
 	h := newMsgpackEncoderHandle(false)
 	var out []byte
 	enc := codec.NewEncoderBytes(&out, h)

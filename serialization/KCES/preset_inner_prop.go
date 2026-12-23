@@ -34,7 +34,7 @@ func DecodeKCESPresetPropertyData(data []byte) (*KCESPresetPropertyList, error) 
 		Version:    version,
 		Properties: makeKCESCountedSliceForAppend[KCESPresetNamedProperty](uint64(count)),
 	}
-	for index := int64(0); index < count; index++ {
+	for index := range count {
 		path := fmt.Sprintf("KCES preset properties[%d]", index)
 		key, err := r.readString(path + ".key")
 		if err != nil {
@@ -98,7 +98,7 @@ func readKCESPresetProperty(r *kcesPresetInnerReader, path string) (KCESPresetPr
 		return value, err
 	}
 	value.MaterialProperties = makeKCESCountedSliceForAppend[KCESPresetMaterialPropertySlot](uint64(materialCount))
-	for index := int64(0); index < materialCount; index++ {
+	for index := range materialCount {
 		slotPath := fmt.Sprintf("%s.materialProperties[%d]", path, index)
 		slot, err := readKCESPresetMaterialSlot(r, slotPath, value.Version)
 		if err != nil {
@@ -133,7 +133,7 @@ func readKCESPresetMaterialSlot(r *kcesPresetInnerReader, path string, version i
 		return value, err
 	}
 	value.Properties = makeKCESCountedSliceForAppend[KCESPresetNamedMaterialProperty](uint64(count))
-	for index := int64(0); index < count; index++ {
+	for index := range count {
 		itemPath := fmt.Sprintf("%s.properties[%d]", path, index)
 		key, err := r.readString(itemPath + ".key")
 		if err != nil {
@@ -283,7 +283,7 @@ func readKCESPresetSavedTextureMap(r *kcesPresetInnerReader, path string, depth 
 		return nil, err
 	}
 	result := makeKCESCountedSliceForAppend[KCESPresetNamedSavedTexture](uint64(count))
-	for index := int64(0); index < count; index++ {
+	for index := range count {
 		itemPath := fmt.Sprintf("%s[%d]", path, index)
 		key, err := r.readString(itemPath + ".key")
 		if err != nil {
@@ -353,7 +353,7 @@ func readKCESPresetTextureMasks(r *kcesPresetInnerReader, path string) ([]KCESPr
 		return nil, err
 	}
 	result := makeKCESCountedSliceForAppend[KCESPresetTextureMask](uint64(count))
-	for index := int64(0); index < count; index++ {
+	for index := range count {
 		itemPath := fmt.Sprintf("%s[%d]", path, index)
 		entry := KCESPresetTextureMask{}
 		entry.Name, err = r.readNullableString(itemPath + ".name")
@@ -384,7 +384,7 @@ func readKCESPresetTextureTransforms(r *kcesPresetInnerReader, path string, dept
 		return nil, err
 	}
 	result := makeKCESCountedSliceForAppend[KCESPresetTextureTransform](uint64(count))
-	for index := int64(0); index < count; index++ {
+	for index := range count {
 		value, err := readKCESPresetTextureTransform(r, fmt.Sprintf("%s[%d]", path, index), depth+1)
 		if err != nil {
 			return nil, err
@@ -464,7 +464,7 @@ func readKCESPresetInfinityColor(r *kcesPresetInnerReader, path string, depth in
 			return value, err
 		}
 		value.PartColors = makeKCESCountedSliceForAppend[KCESPresetPartColorDef](uint64(count))
-		for index := int64(0); index < count; index++ {
+		for index := range count {
 			itemPath := fmt.Sprintf("%s.partColors[%d]", path, index)
 			entry, readErr := readKCESPresetPartColorDef(r, itemPath)
 			if readErr != nil {
@@ -511,7 +511,7 @@ func readKCESPresetInfinityPartsColor(r *kcesPresetInnerReader, path string) (KC
 	if count > 0 {
 		value.Gradation = makeKCESCountedSliceForAppend[KCESPresetInfinityPartsColorPoint](uint64(count))
 	}
-	for index := int64(0); index < count; index++ {
+	for index := range count {
 		point, err := readKCESPresetInfinityPoint(r, fmt.Sprintf("%s.gradation[%d]", path, index))
 		if err != nil {
 			return value, err
@@ -594,7 +594,7 @@ func readKCESPresetFloat32Array(r *kcesPresetInnerReader, path string) ([]float3
 		return nil, err
 	}
 	result := makeKCESCountedSliceForAppend[float32](uint64(count))
-	for index := int64(0); index < count; index++ {
+	for index := range count {
 		value, readErr := readKCESPresetFloat32(r, fmt.Sprintf("%s[%d]", path, index))
 		err = readErr
 		if err != nil {
@@ -620,7 +620,7 @@ func readKCESPresetVector4Array(r *kcesPresetInnerReader, path string) ([]Vector
 		return nil, err
 	}
 	result := makeKCESCountedSliceForAppend[Vector4](uint64(count))
-	for index := int64(0); index < count; index++ {
+	for index := range count {
 		value, readErr := readKCESPresetVector4(r, fmt.Sprintf("%s[%d]", path, index))
 		err = readErr
 		if err != nil {
@@ -669,7 +669,7 @@ func readKCESPresetPartHides(r *kcesPresetInnerReader, path string) ([]KCESPrese
 		return nil, err
 	}
 	result := makeKCESCountedSliceForAppend[KCESPresetPartHide](uint64(count))
-	for index := int64(0); index < count; index++ {
+	for index := range count {
 		itemPath := fmt.Sprintf("%s[%d]", path, index)
 		entry := KCESPresetPartHide{}
 		entry.PartName, err = r.readNullableString(itemPath + ".partName")
@@ -700,7 +700,7 @@ func readKCESPresetSavedAttachPositions(r *kcesPresetInnerReader, path string) (
 		return nil, err
 	}
 	result := makeKCESCountedSliceForAppend[SavedAttachData](uint64(count))
-	for index := int64(0); index < count; index++ {
+	for index := range count {
 		value, err := decodeSavedAttachItemWithSlotValidator(r.br, r.r, index, validateKCESPresetInnerString)
 		if err != nil {
 			return nil, fmt.Errorf("read %s[%d]: %w", path, index, err)
@@ -725,7 +725,7 @@ func readKCESPresetHairLengths(r *kcesPresetInnerReader, path string) ([]KCESPre
 		return nil, err
 	}
 	result := makeKCESCountedSliceForAppend[KCESPresetSavedHairLength](uint64(count))
-	for index := int64(0); index < count; index++ {
+	for index := range count {
 		itemPath := fmt.Sprintf("%s[%d]", path, index)
 		entry := KCESPresetSavedHairLength{}
 		entry.PartName, err = r.readNullableString(itemPath + ".partName")
@@ -756,7 +756,7 @@ func readKCESPresetSubProperties(r *kcesPresetInnerReader, path string, version 
 		return nil, err
 	}
 	result := makeKCESCountedSliceForAppend[*KCESPresetSubProperty](uint64(count))
-	for index := int64(0); index < count; index++ {
+	for index := range count {
 		itemPath := fmt.Sprintf("%s[%d]", path, index)
 		exists, err := r.br.ReadBool()
 		if err != nil {

@@ -161,12 +161,12 @@ func TestPartsServiceWritersRecalculateLookupFields(t *testing.T) {
 
 func TestPartsService_PriorityMaterialAssetsJSONRoundTrip(t *testing.T) {
 	assets := &serializationKCES.PriorityMaterialAssets{
-		FileName: testStringPointer("test.pmatassets"),
+		FileName: new("test.pmatassets"),
 		Assets: []*serializationKCES.PriorityMaterial{
 			{
 				Version:     1000,
 				ID:          12345,
-				FileName:    testStringPointer("test.pmat"),
+				FileName:    new("test.pmat"),
 				RenderQueue: 3000,
 				TargetID:    67890,
 			},
@@ -216,11 +216,8 @@ func TestPartsService_FixedSamplesJSONRoundTrip(t *testing.T) {
 	pathsByExt := fixedPartsServiceSamplesByExt(t)
 	service := &PartsService{}
 	for ext, paths := range pathsByExt {
-		ext := ext
-		paths := paths
 		t.Run(ext, func(t *testing.T) {
 			for _, sample := range paths {
-				sample := sample
 				t.Run(filepath.Base(sample), func(t *testing.T) {
 					tmpDir := t.TempDir()
 					name := filepath.Base(sample)
@@ -318,7 +315,7 @@ func TestIsKCESPartsJSONFileAcceptsModelWithOnlyMeshFileName(t *testing.T) {
 // A Menu without HairMake.ExportedGUID gets a fresh random GUID on every
 // encode, so both sides carry unequal non-zero GUIDs that must be checked
 // for regeneration and then cleared before the layout comparison.
-func assertRegeneratedMenuGUIDs(t *testing.T, value interface{}) {
+func assertRegeneratedMenuGUIDs(t *testing.T, value any) {
 	t.Helper()
 	assets, ok := value.(*serializationKCES.MenuAssets)
 	if !ok || assets == nil {
@@ -337,7 +334,7 @@ func assertRegeneratedMenuGUIDs(t *testing.T, value interface{}) {
 	}
 }
 
-func clearRegeneratedMenuGUIDs(value interface{}) {
+func clearRegeneratedMenuGUIDs(value any) {
 	assets, ok := value.(*serializationKCES.MenuAssets)
 	if !ok || assets == nil {
 		return
@@ -356,7 +353,7 @@ func clearRegeneratedMenuGUIDs(value interface{}) {
 // Compare the service's JSON route against a direct encoder route so both
 // sides undergo the same known-field MessagePack canonicalization. Neither
 // route invokes the game's version callback or rewrites stored versions.
-func canonicalizeExpectedParts(value interface{}) (interface{}, error) {
+func canonicalizeExpectedParts(value any) (any, error) {
 	switch typed := value.(type) {
 	case *serializationKCES.MenuAssets:
 		encoded, err := serializationKCES.EncodeMenuAssets(typed)

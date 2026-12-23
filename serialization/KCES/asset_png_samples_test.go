@@ -9,7 +9,6 @@ import (
 
 func TestKCESAssetPNGSamples(t *testing.T) {
 	for _, path := range assetSamplePathsBySuffix(t, ".png") {
-		path := path
 		t.Run(filepath.Base(path), func(t *testing.T) {
 			data := readAssetSampleFile(t, path)
 			cfg, err := png.DecodeConfig(bytes.NewReader(data))

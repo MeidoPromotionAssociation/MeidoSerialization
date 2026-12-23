@@ -183,7 +183,7 @@ func encodeNilKCESPayloadRoot(descriptor kcesPayloadDescriptor) ([]byte, error) 
 
 // decodeKCESMessagePackRoot 验证扩展名要求的长度前缀并解压、严格解码唯一的 MessagePack 根值
 // decodeKCESMessagePackRoot validates the extension's required length prefix, decompresses the payload, and strictly decodes its sole MessagePack root value
-func decodeKCESMessagePackRoot(data []byte, descriptor kcesPayloadDescriptor, out interface{}) error {
+func decodeKCESMessagePackRoot(data []byte, descriptor kcesPayloadDescriptor, out any) error {
 	payload := data
 	if descriptor.LengthPrefixed {
 		var prefixed bool

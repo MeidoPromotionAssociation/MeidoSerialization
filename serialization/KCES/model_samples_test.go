@@ -15,7 +15,6 @@ func TestModelSamples(t *testing.T) {
 
 func TestModelSamplesReferenceNativeMMeshAssets(t *testing.T) {
 	for _, path := range partsSamplePathsBySuffix(t, ".model") {
-		path := path
 		t.Run(filepath.Base(path), func(t *testing.T) {
 			data, err := os.ReadFile(path)
 			if err != nil {

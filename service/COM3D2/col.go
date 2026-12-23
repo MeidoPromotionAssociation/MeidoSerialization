@@ -74,8 +74,8 @@ func (m *ColService) ConvertColToJson(ctx context.Context, inputPath string, out
 	if err := checkConversionContext(ctx); err != nil {
 		return err
 	}
-	if strings.HasSuffix(outputPath, ".col") {
-		outputPath = strings.TrimSuffix(outputPath, ".col") + ".col.json"
+	if before, ok := strings.CutSuffix(outputPath, ".col"); ok {
+		outputPath = before + ".col.json"
 	}
 
 	colData, err := m.ReadColFile(inputPath)
@@ -94,8 +94,8 @@ func (m *ColService) ConvertColToJson(ctx context.Context, inputPath string, out
 
 // ConvertJsonToCol 接收输入文件路径和输出文件路径，将输入文件转换为 .col 文件
 func (m *ColService) ConvertJsonToCol(ctx context.Context, inputPath string, outputPath string, maxOutputBytes int64) error {
-	if strings.HasSuffix(outputPath, ".json") {
-		outputPath = strings.TrimSuffix(outputPath, ".json") + ".col"
+	if before, ok := strings.CutSuffix(outputPath, ".json"); ok {
+		outputPath = before + ".col"
 	}
 
 	var colData *COM3D2.Col

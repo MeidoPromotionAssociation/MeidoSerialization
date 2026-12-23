@@ -67,7 +67,7 @@ func DecodeMaidCollider(data []byte) (*MaidColliderFile, error) {
 	result := &MaidColliderFile{
 		Colliders: makeKCESCountedSliceForAppend[MaidCapsuleCollider](uint64(count)),
 	}
-	for i := int32(0); i < count; i++ {
+	for i := range count {
 		bonePath, err := reader.ReadString()
 		if err != nil {
 			return nil, fmt.Errorf("read maid collider[%d].bonePath: %w", i, err)

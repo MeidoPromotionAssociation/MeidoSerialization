@@ -93,7 +93,7 @@ func writeCorruptLZ4SerializedAba(t *testing.T) string {
 	t.Helper()
 	var info bytes.Buffer
 	info.Write(make([]byte, 16))
-	mustWriteBinary := func(value interface{}) {
+	mustWriteBinary := func(value any) {
 		t.Helper()
 		if err := binary.Write(&info, binary.BigEndian, value); err != nil {
 			t.Fatal(err)
@@ -117,7 +117,7 @@ func writeCorruptLZ4SerializedAba(t *testing.T) string {
 	file.WriteString("5.x.x\x00")
 	file.WriteString("2021.3.3f1\x00")
 	fsHeaderOffset := file.Len()
-	for _, value := range []interface{}{
+	for _, value := range []any{
 		int64(0),
 		uint32(info.Len()),
 		uint32(info.Len()),
@@ -271,7 +271,7 @@ func writeTypeTreelessTexture2DSerializedFile(t *testing.T, payload []byte) []by
 	var metadata bytes.Buffer
 	metadata.WriteString(defaultKCESUnityVersion)
 	metadata.WriteByte(0)
-	mustWriteLittle := func(value interface{}) {
+	mustWriteLittle := func(value any) {
 		t.Helper()
 		if err := binary.Write(&metadata, binary.LittleEndian, value); err != nil {
 			t.Fatal(err)
@@ -305,7 +305,7 @@ func writeTypeTreelessTexture2DSerializedFile(t *testing.T, payload []byte) []by
 	fileSize := dataOffset + int64(len(payload))
 
 	var file bytes.Buffer
-	mustWriteBig := func(value interface{}) {
+	mustWriteBig := func(value any) {
 		t.Helper()
 		if err := binary.Write(&file, binary.BigEndian, value); err != nil {
 			t.Fatal(err)

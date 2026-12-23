@@ -56,7 +56,6 @@ func TestKCES2PresetSamplesPreserveStoredVersions(t *testing.T) {
 		t.Skip("no KCES2 .preset samples")
 	}
 	for _, path := range paths {
-		path := path
 		t.Run(filepath.Base(path), func(t *testing.T) {
 			original, err := os.ReadFile(path)
 			if err != nil {

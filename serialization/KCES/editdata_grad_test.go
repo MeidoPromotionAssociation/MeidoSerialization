@@ -73,16 +73,16 @@ func TestGradPointsDataNullableRootAndCollections(t *testing.T) {
 }
 
 func TestGradPointsDataRejectsUnsupportedLayouts(t *testing.T) {
-	valid := []interface{}{[]interface{}{}, []interface{}{}, []interface{}{}, int64(0), []interface{}{}, []interface{}{}, int64(0)}
+	valid := []any{[]any{}, []any{}, []any{}, int64(0), []any{}, []any{}, int64(0)}
 	tests := []struct {
 		name string
-		root []interface{}
+		root []any
 		want string
 	}{
 		{name: "short", root: valid[:6], want: "indexed-array width 6, expected 7"},
-		{name: "high slot", root: append(append([]interface{}(nil), valid...), nil), want: "indexed-array width 8, expected 7"},
-		{name: "nil int32", root: []interface{}{[]interface{}{}, []interface{}{}, []interface{}{}, nil, []interface{}{}, []interface{}{}, int64(0)}, want: "editMpn"},
-		{name: "nil float element", root: []interface{}{[]interface{}{}, []interface{}{nil}, []interface{}{}, int64(0), []interface{}{}, []interface{}{}, int64(0)}, want: "number"},
+		{name: "high slot", root: append(append([]any(nil), valid...), nil), want: "indexed-array width 8, expected 7"},
+		{name: "nil int32", root: []any{[]any{}, []any{}, []any{}, nil, []any{}, []any{}, int64(0)}, want: "editMpn"},
+		{name: "nil float element", root: []any{[]any{}, []any{nil}, []any{}, int64(0), []any{}, []any{}, int64(0)}, want: "number"},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {

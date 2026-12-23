@@ -75,7 +75,6 @@ func TestIndependentPayloadServicesRoundTrip(t *testing.T) {
 	}
 
 	for _, test := range tests {
-		test := test
 		t.Run(test.extension, func(t *testing.T) {
 			dir := t.TempDir()
 			inputPath := filepath.Join(dir, "input"+test.extension)
@@ -189,7 +188,6 @@ func TestIndependentPartsServicesRoundTrip(t *testing.T) {
 	}
 
 	for _, test := range tests {
-		test := test
 		t.Run(test.name, func(t *testing.T) {
 			if _, err := os.Stat(test.samplePath); err != nil {
 				t.Fatalf("fixed sample missing: %v", err)
@@ -286,7 +284,6 @@ func TestIndependentMiscServicesRoundTrip(t *testing.T) {
 	}
 
 	for _, test := range tests {
-		test := test
 		t.Run(test.name, func(t *testing.T) {
 			dir := t.TempDir()
 			inputPath := filepath.Join(dir, "input"+test.extension)

@@ -247,7 +247,7 @@ func schemaAtPointer(root map[string]any, pointer string) any {
 		return nil
 	}
 	var current any = root
-	for _, raw := range strings.Split(strings.TrimPrefix(pointer, "#/"), "/") {
+	for raw := range strings.SplitSeq(strings.TrimPrefix(pointer, "#/"), "/") {
 		segment := unescapeJSONPointer(raw)
 		switch value := current.(type) {
 		case map[string]any:

@@ -221,7 +221,7 @@ func TestValueDecodeRejectsMalformedPayload(t *testing.T) {
 // TestValueDecodeRejectsDeepNesting verifies that nesting beyond the decoder depth limit is rejected
 func TestValueDecodeRejectsDeepNesting(t *testing.T) {
 	data := make([]byte, 0, 300)
-	for index := 0; index < 300; index++ {
+	for range 300 {
 		data = append(data, 0x91)
 	}
 	data = append(data, 0xc0)

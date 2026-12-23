@@ -9,8 +9,8 @@ import (
 )
 
 func TestDecodeClothParamsRejectsUnknownShortArray(t *testing.T) {
-	radius := []interface{}{float64(0.9), float64(0.8), true, float64(0.7), true}
-	msgpackData, err := msgpack.EncodeMsgpack([]interface{}{radius})
+	radius := []any{float64(0.9), float64(0.8), true, float64(0.7), true}
+	msgpackData, err := msgpack.EncodeMsgpack([]any{radius})
 	if err != nil {
 		t.Fatalf("EncodeMsgpack: %v", err)
 	}

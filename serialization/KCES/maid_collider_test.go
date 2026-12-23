@@ -24,7 +24,6 @@ func TestMaidColliderRealSystemABASamples(t *testing.T) {
 		t.Fatalf("found %d maid collider TextAssets, want %d: %v", len(samples), len(wantSizes), samples)
 	}
 	for name, data := range samples {
-		name, data := name, data
 		t.Run(name, func(t *testing.T) {
 			if len(data) != wantSizes[name] {
 				t.Fatalf("sample size = %d, want %d", len(data), wantSizes[name])

@@ -1080,8 +1080,8 @@ func writeCmdTestPNG(t *testing.T, path string, width int32, height int32) {
 	t.Helper()
 
 	img := image.NewNRGBA(image.Rect(0, 0, int(width), int(height)))
-	for y := int32(0); y < height; y++ {
-		for x := int32(0); x < width; x++ {
+	for y := range height {
+		for x := range width {
 			img.SetNRGBA(int(x), int(y), color.NRGBA{R: uint8(10 + x*40), G: uint8(20 + y*40), B: uint8(30 + x + y), A: 255})
 		}
 	}

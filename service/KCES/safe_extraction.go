@@ -169,7 +169,7 @@ func (r *extractionRoot) ensureParent(rel string) error {
 		return nil
 	}
 	var current string
-	for _, part := range strings.Split(parent, string(filepath.Separator)) {
+	for part := range strings.SplitSeq(parent, string(filepath.Separator)) {
 		if current == "" {
 			current = part
 		} else {
@@ -219,7 +219,7 @@ func (r *extractionRoot) rejectLinkedTarget(rel string) error {
 // newTempFile creates an unpredictable exclusively opened temporary file in the destination parent directory
 func (r *extractionRoot) newTempFile(rel string, perm fs.FileMode) (*os.File, string, error) {
 	parent := filepath.Dir(rel)
-	for attempt := 0; attempt < 20; attempt++ {
+	for range 20 {
 		var random [12]byte
 		if _, err := rand.Read(random[:]); err != nil {
 			return nil, "", fmt.Errorf("generate temporary output name: %w", err)

@@ -147,7 +147,7 @@ func ReadAnm(r io.Reader) (*Anm, error) {
 				return nil, err
 			}
 			kfs := makeCountedSliceForAppend[Keyframe](keyframeCount)
-			for i := int32(0); i < keyframeCount; i++ {
+			for range keyframeCount {
 				t, err := reader.ReadFloat32()
 				if err != nil {
 					return nil, fmt.Errorf("read keyframe time failed: %w", err)

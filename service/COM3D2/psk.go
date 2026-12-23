@@ -74,8 +74,8 @@ func (m *PskService) ConvertPskToJson(ctx context.Context, inputPath string, out
 	if err := checkConversionContext(ctx); err != nil {
 		return err
 	}
-	if strings.HasSuffix(outputPath, ".psk") {
-		outputPath = strings.TrimSuffix(outputPath, ".psk") + ".psk.json"
+	if before, ok := strings.CutSuffix(outputPath, ".psk"); ok {
+		outputPath = before + ".psk.json"
 	}
 
 	pskData, err := m.ReadPskFile(inputPath)
@@ -94,8 +94,8 @@ func (m *PskService) ConvertPskToJson(ctx context.Context, inputPath string, out
 
 // ConvertJsonToPsk 接收输入文件路径和输出文件路径，将输入文件转换为 .psk 文件
 func (m *PskService) ConvertJsonToPsk(ctx context.Context, inputPath string, outputPath string, maxOutputBytes int64) error {
-	if strings.HasSuffix(outputPath, ".json") {
-		outputPath = strings.TrimSuffix(outputPath, ".json") + ".psk"
+	if before, ok := strings.CutSuffix(outputPath, ".json"); ok {
+		outputPath = before + ".psk"
 	}
 
 	var pskData *COM3D2.Psk

@@ -84,7 +84,7 @@ func newInt32TestMaterialAssets() *MaterialAssets {
 	}}}
 }
 
-func mustMarshalInt32TestJSON(t *testing.T, value interface{}) []byte {
+func mustMarshalInt32TestJSON(t *testing.T, value any) []byte {
 	t.Helper()
 	data, err := json.Marshal(value)
 	if err != nil {
@@ -93,7 +93,7 @@ func mustMarshalInt32TestJSON(t *testing.T, value interface{}) []byte {
 	return data
 }
 
-func assertInt32TestEncoderDoesNotMutate(t *testing.T, name string, value interface{}, encode func() error) {
+func assertInt32TestEncoderDoesNotMutate(t *testing.T, name string, value any, encode func() error) {
 	t.Helper()
 	before := mustMarshalInt32TestJSON(t, value)
 	if err := encode(); err != nil {

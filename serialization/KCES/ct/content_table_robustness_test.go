@@ -51,7 +51,7 @@ func TestDecodeMsgpackFileReportsCorruptCompression(t *testing.T) {
 		Raw:   compressed,
 		Files: map[string]VirtualFile{"catalog": {Position: 0, Size: int32(len(compressed))}},
 	}
-	var out interface{}
+	var out any
 	err = table.DecodeMsgpackFile("catalog", &out)
 	if err == nil {
 		t.Fatal("truncated compressed file unexpectedly decoded")
@@ -62,7 +62,7 @@ func TestDecodeMsgpackFileReportsCorruptCompression(t *testing.T) {
 }
 
 func TestContentTableDecodeMsgpackFile_PropagatesRecognizedEnvelopeErrors(t *testing.T) {
-	raw, err := msgpack.EncodeMsgpack([]interface{}{int64(1000), "payload long enough to produce a compressed envelope"})
+	raw, err := msgpack.EncodeMsgpack([]any{int64(1000), "payload long enough to produce a compressed envelope"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -76,7 +76,7 @@ func TestContentTableDecodeMsgpackFile_PropagatesRecognizedEnvelopeErrors(t *tes
 		Raw:   corrupt,
 	}
 
-	var out []interface{}
+	var out []any
 	err = table.DecodeMsgpackFile("catalog", &out)
 	if err == nil {
 		t.Fatal("corrupt recognized LZ4 envelope unexpectedly decoded")
@@ -90,21 +90,21 @@ func TestDecodeVirtualDirectoryRejectsMalformedFilesInsteadOfDroppingThem(t *tes
 	tests := []struct {
 		name string
 		file string
-		data interface{}
+		data any
 		want string
 	}{
-		{name: "wrong_size_type", file: "bad.bin", data: []interface{}{int64(HeaderSize), "one"}, want: "position/size"},
-		{name: "non_string_map_key", file: "", data: map[interface{}]interface{}{int64(1): []interface{}{int64(HeaderSize), int64(1)}}, want: "map key must be string"},
+		{name: "wrong_size_type", file: "bad.bin", data: []any{int64(HeaderSize), "one"}, want: "position/size"},
+		{name: "non_string_map_key", file: "", data: map[any]any{int64(1): []any{int64(HeaderSize), int64(1)}}, want: "map key must be string"},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			var files interface{}
+			var files any
 			if tc.file == "" {
 				files = tc.data
 			} else {
-				files = map[string]interface{}{tc.file: tc.data}
+				files = map[string]any{tc.file: tc.data}
 			}
-			encoded, err := msgpack.EncodeMsgpack([]interface{}{int64(ctVersion), map[string]interface{}{}, files})
+			encoded, err := msgpack.EncodeMsgpack([]any{int64(ctVersion), map[string]any{}, files})
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -121,14 +121,14 @@ func TestDecodeVirtualDirectoryRejectsMalformedFilesInsteadOfDroppingThem(t *tes
 }
 
 func TestDecodeVirtualDirectoryRejectsHistoricalTwoSlotLayout(t *testing.T) {
-	value := []interface{}{
-		map[string]interface{}{
-			"nested": []interface{}{
-				map[string]interface{}{},
-				map[string]interface{}{"child.bin": []interface{}{int64(HeaderSize), int64(1)}},
+	value := []any{
+		map[string]any{
+			"nested": []any{
+				map[string]any{},
+				map[string]any{"child.bin": []any{int64(HeaderSize), int64(1)}},
 			},
 		},
-		map[string]interface{}{"root.bin": []interface{}{int64(HeaderSize + 1), int64(1)}},
+		map[string]any{"root.bin": []any{int64(HeaderSize + 1), int64(1)}},
 	}
 	encoded, err := msgpack.EncodeMsgpack(value)
 	if err != nil {

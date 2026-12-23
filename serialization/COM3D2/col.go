@@ -74,7 +74,7 @@ func ReadCol(r io.Reader) (*Col, error) {
 	// 4. 逐个读取 Collider
 	// 4. Read each Collider
 	file.Colliders = makeCountedSliceForAppend[ICollider](count)
-	for i := int32(0); i < count; i++ {
+	for i := range count {
 		typeName, err := reader.ReadString()
 		if err != nil {
 			return nil, fmt.Errorf("read collider type string failed at index %d: %w", i, err)
@@ -263,7 +263,7 @@ func (base *DynamicBoneColliderBase) Read(reader *stream.BinaryReader, version i
 
 	// 3. 局部位置
 	// 3. LocalPosition
-	for i := 0; i < 3; i++ {
+	for i := range 3 {
 		base.LocalPosition[i], err = reader.ReadFloat32()
 		if err != nil {
 			return fmt.Errorf("read localPosition[%d] failed: %w", i, err)
@@ -272,7 +272,7 @@ func (base *DynamicBoneColliderBase) Read(reader *stream.BinaryReader, version i
 
 	// 4. 局部旋转
 	// 4. LocalRotation
-	for i := 0; i < 4; i++ {
+	for i := range 4 {
 		base.LocalRotation[i], err = reader.ReadFloat32()
 		if err != nil {
 			return fmt.Errorf("read localRotation[%d] failed: %w", i, err)
@@ -281,7 +281,7 @@ func (base *DynamicBoneColliderBase) Read(reader *stream.BinaryReader, version i
 
 	// 5. 局部缩放
 	// 5. LocalScale
-	for i := 0; i < 3; i++ {
+	for i := range 3 {
 		base.LocalScale[i], err = reader.ReadFloat32()
 		if err != nil {
 			return fmt.Errorf("read localScale[%d] failed: %w", i, err)
@@ -297,7 +297,7 @@ func (base *DynamicBoneColliderBase) Read(reader *stream.BinaryReader, version i
 
 	// 7. 中心 (x,y,z)
 	// 7. Center (x,y,z)
-	for i := 0; i < 3; i++ {
+	for i := range 3 {
 		base.Center[i], err = reader.ReadFloat32()
 		if err != nil {
 			return fmt.Errorf("read center[%d] failed: %w", i, err)
@@ -330,7 +330,7 @@ func (base *DynamicBoneColliderBase) Write(writer *stream.BinaryWriter, version 
 
 	// 3. 局部位置
 	// 3. LocalPosition
-	for i := 0; i < 3; i++ {
+	for i := range 3 {
 		if err := writer.WriteFloat32(base.LocalPosition[i]); err != nil {
 			return fmt.Errorf("write localPosition[%d] failed: %w", i, err)
 		}
@@ -338,7 +338,7 @@ func (base *DynamicBoneColliderBase) Write(writer *stream.BinaryWriter, version 
 
 	// 4. 局部旋转
 	// 4. LocalRotation
-	for i := 0; i < 4; i++ {
+	for i := range 4 {
 		if err := writer.WriteFloat32(base.LocalRotation[i]); err != nil {
 			return fmt.Errorf("write localRotation[%d] failed: %w", i, err)
 		}
@@ -346,7 +346,7 @@ func (base *DynamicBoneColliderBase) Write(writer *stream.BinaryWriter, version 
 
 	// 5. 局部缩放
 	// 5. LocalScale
-	for i := 0; i < 3; i++ {
+	for i := range 3 {
 		if err := writer.WriteFloat32(base.LocalScale[i]); err != nil {
 			return fmt.Errorf("write localScale[%d] failed: %w", i, err)
 		}
@@ -360,7 +360,7 @@ func (base *DynamicBoneColliderBase) Write(writer *stream.BinaryWriter, version 
 
 	// 7. 中心
 	// 7. Center
-	for i := 0; i < 3; i++ {
+	for i := range 3 {
 		if err := writer.WriteFloat32(base.Center[i]); err != nil {
 			return fmt.Errorf("write center[%d] failed: %w", i, err)
 		}
@@ -538,7 +538,7 @@ func (c *DynamicBoneMuneCollider) Read(reader *stream.BinaryReader, version int3
 	c.ScaleRateMulMax = scaleRateMulMax
 
 	var centerRateMax [3]float32
-	for i := 0; i < 3; i++ {
+	for i := range 3 {
 		centerRateMax[i], err = reader.ReadFloat32()
 		if err != nil {
 			return fmt.Errorf("read m_CenterRateMax[%d] failed: %w", i, err)
@@ -576,7 +576,7 @@ func (c *DynamicBoneMuneCollider) Write(writer *stream.BinaryWriter, version int
 
 	// 写 3 个 Float32
 	// Write 3 Float32 values
-	for i := 0; i < 3; i++ {
+	for i := range 3 {
 		if err := writer.WriteFloat32(c.CenterRateMax[i]); err != nil {
 			return fmt.Errorf("write m_CenterRateMax[%d] failed: %w", i, err)
 		}

@@ -279,8 +279,8 @@ func KCESEditDataKindForPath(path string) KCESEditDataKind {
 		return ""
 	}
 	name := strings.TrimPrefix(path, kcesEditDataPrefix)
-	if strings.HasPrefix(name, "color_preset/") {
-		relative := strings.TrimPrefix(name, "color_preset/")
+	if after, ok := strings.CutPrefix(name, "color_preset/"); ok {
+		relative := after
 		if relative == "preset_orderlist" || strings.HasSuffix(relative, "/preset_orderlist") {
 			return KCESEditDataPresetOrderList
 		}
@@ -527,7 +527,7 @@ func validateSystemVirtualPath(path string) error {
 	if filepath.IsAbs(path) || filepath.VolumeName(path) != "" || strings.Contains(path, "\\") {
 		return fmt.Errorf("virtual path must be a relative forward-slash path")
 	}
-	for _, segment := range strings.Split(path, "/") {
+	for segment := range strings.SplitSeq(path, "/") {
 		if segment == "" || segment == "." || segment == ".." {
 			return fmt.Errorf("virtual path contains unsafe segment %q", segment)
 		}

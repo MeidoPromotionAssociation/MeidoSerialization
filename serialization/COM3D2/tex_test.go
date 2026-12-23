@@ -104,7 +104,7 @@ func TestFlipBlockCompressedTextureVerticallyDXT5(t *testing.T) {
 			(uint64(rows[2]) << 24) |
 			(uint64(rows[3]) << 36)
 		out := make([]byte, 6)
-		for i := 0; i < 6; i++ {
+		for i := range 6 {
 			out[i] = byte(bits >> (8 * i))
 		}
 		return out
@@ -126,7 +126,7 @@ func TestFlipBlockCompressedTextureVerticallyDXT5(t *testing.T) {
 		copy(out[:2], block[:2])
 
 		var alphaBits uint64
-		for i := 0; i < 6; i++ {
+		for i := range 6 {
 			alphaBits |= uint64(block[2+i]) << (8 * i)
 		}
 		rows := [4]uint16{
@@ -257,8 +257,8 @@ func TestConvertImageToTexCompressedStoresFlippedDXTPayload(t *testing.T) {
 
 func writeDirectionalJPEG(path string, width, height int) error {
 	img := image.NewRGBA(image.Rect(0, 0, width, height))
-	for y := 0; y < height; y++ {
-		for x := 0; x < width; x++ {
+	for y := range height {
+		for x := range width {
 			if y < height/2 {
 				img.Set(x, y, color.RGBA{
 					R: uint8(240 - (x % 17)),
@@ -288,8 +288,8 @@ func writeDirectionalJPEG(path string, width, height int) error {
 
 func writeDirectionalPNG(path string, width, height int) error {
 	img := image.NewNRGBA(image.Rect(0, 0, width, height))
-	for y := 0; y < height; y++ {
-		for x := 0; x < width; x++ {
+	for y := range height {
+		for x := range width {
 			if y < height/2 {
 				img.Set(x, y, color.NRGBA{
 					R: uint8(250 - (x % 31)),

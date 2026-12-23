@@ -75,8 +75,8 @@ func (s *PMatService) ConvertPMatToJson(ctx context.Context, inputPath string, o
 	if err := checkConversionContext(ctx); err != nil {
 		return err
 	}
-	if strings.HasSuffix(outputPath, ".pmat") {
-		outputPath = strings.TrimSuffix(outputPath, ".pmat") + ".pmat.json"
+	if before, ok := strings.CutSuffix(outputPath, ".pmat"); ok {
+		outputPath = before + ".pmat.json"
 	}
 
 	pmatData, err := s.ReadPMatFile(inputPath)
@@ -95,8 +95,8 @@ func (s *PMatService) ConvertPMatToJson(ctx context.Context, inputPath string, o
 
 // ConvertJsonToPMat 接收输入文件路径和输出文件路径，将输入文件转换为 .pmat 文件
 func (s *PMatService) ConvertJsonToPMat(ctx context.Context, inputPath string, outputPath string, maxOutputBytes int64) error {
-	if strings.HasSuffix(outputPath, ".json") {
-		outputPath = strings.TrimSuffix(outputPath, ".json") + ".pmat"
+	if before, ok := strings.CutSuffix(outputPath, ".json"); ok {
+		outputPath = before + ".pmat"
 	}
 
 	var pmatData *COM3D2.PMat

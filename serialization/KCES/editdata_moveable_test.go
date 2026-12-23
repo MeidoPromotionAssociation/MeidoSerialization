@@ -65,21 +65,21 @@ func TestMoveablePanelSaveDataNullableRootListsAndNames(t *testing.T) {
 }
 
 func TestMoveablePanelSaveDataRejectsUnsupportedLayouts(t *testing.T) {
-	validPosition := []interface{}{nil, []interface{}{float32(1), float32(2), float32(3)}}
-	validActive := []interface{}{nil, true}
+	validPosition := []any{nil, []any{float32(1), float32(2), float32(3)}}
+	validActive := []any{nil, true}
 	tests := []struct {
 		name string
-		root interface{}
+		root any
 		want string
 	}{
-		{name: "short root", root: []interface{}{[]interface{}{}}, want: "indexed-array width 1, expected 2"},
-		{name: "high root slot", root: []interface{}{[]interface{}{}, []interface{}{}, nil}, want: "indexed-array width 3, expected 2"},
-		{name: "short position pair", root: []interface{}{[]interface{}{[]interface{}{nil}}, []interface{}{}}, want: "array(2)"},
-		{name: "long position pair", root: []interface{}{[]interface{}{append(validPosition, nil)}, []interface{}{}}, want: "array(2)"},
-		{name: "short vector", root: []interface{}{[]interface{}{[]interface{}{nil, []interface{}{float32(1), float32(2)}}}, []interface{}{}}, want: "Vector3 indexed-array width 2, expected 3"},
-		{name: "long vector", root: []interface{}{[]interface{}{[]interface{}{nil, []interface{}{float32(1), float32(2), float32(3), float32(4)}}}, []interface{}{}}, want: "Vector3 indexed-array width 4, expected 3"},
-		{name: "nil vector coordinate", root: []interface{}{[]interface{}{[]interface{}{nil, []interface{}{nil, float32(2), float32(3)}}}, []interface{}{}}, want: "number"},
-		{name: "long active pair", root: []interface{}{[]interface{}{}, []interface{}{append(validActive, nil)}}, want: "array(2)"},
+		{name: "short root", root: []any{[]any{}}, want: "indexed-array width 1, expected 2"},
+		{name: "high root slot", root: []any{[]any{}, []any{}, nil}, want: "indexed-array width 3, expected 2"},
+		{name: "short position pair", root: []any{[]any{[]any{nil}}, []any{}}, want: "array(2)"},
+		{name: "long position pair", root: []any{[]any{append(validPosition, nil)}, []any{}}, want: "array(2)"},
+		{name: "short vector", root: []any{[]any{[]any{nil, []any{float32(1), float32(2)}}}, []any{}}, want: "Vector3 indexed-array width 2, expected 3"},
+		{name: "long vector", root: []any{[]any{[]any{nil, []any{float32(1), float32(2), float32(3), float32(4)}}}, []any{}}, want: "Vector3 indexed-array width 4, expected 3"},
+		{name: "nil vector coordinate", root: []any{[]any{[]any{nil, []any{nil, float32(2), float32(3)}}}, []any{}}, want: "number"},
+		{name: "long active pair", root: []any{[]any{}, []any{append(validActive, nil)}}, want: "array(2)"},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {

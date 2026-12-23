@@ -72,7 +72,7 @@ func TestGetTexture2DData_Sample(t *testing.T) {
 }
 
 func TestReadStreamingInfoRejectsUnrepresentableRanges(t *testing.T) {
-	field := func(name string, value interface{}) *TypeTreeValue {
+	field := func(name string, value any) *TypeTreeValue {
 		return &TypeTreeValue{Name: name, Value: value}
 	}
 	stream := &TypeTreeValue{Children: []*TypeTreeValue{

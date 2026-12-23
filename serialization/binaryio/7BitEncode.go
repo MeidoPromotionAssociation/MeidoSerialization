@@ -9,7 +9,7 @@ import (
 // 匹配 .NET 4.8 的实现逻辑
 func Read7BitEncodedInt(reader io.Reader) (int32, error) {
 	var count uint32
-	for byteIndex := 0; byteIndex < 5; byteIndex++ {
+	for byteIndex := range 5 {
 		// 读取一个字节
 		b, err := ReadByte(reader)
 		if err != nil {

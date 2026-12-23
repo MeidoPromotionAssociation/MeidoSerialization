@@ -47,7 +47,7 @@ func ReadDanceObjectData(r io.Reader) (*DanceObjectData, error) {
 		Entries: makeCountedSliceForAppend[DanceObjectEntry](count),
 	}
 
-	for i := int32(0); i < count; i++ {
+	for i := range count {
 		var entry DanceObjectEntry
 
 		entry.TargetMaidNo, err = reader.ReadInt32()
@@ -83,7 +83,7 @@ func ReadDanceObjectData(r io.Reader) (*DanceObjectData, error) {
 		}
 
 		entry.ObjectReferenceTrackIDList = makeCountedSliceForAppend[int32](refCount)
-		for j := int32(0); j < refCount; j++ {
+		for j := range refCount {
 			trackID, err := reader.ReadInt32()
 			if err != nil {
 				return nil, fmt.Errorf("read entry[%d].trackID[%d] failed: %w", i, j, err)
@@ -417,7 +417,7 @@ func (t *PropertyTrack) read(reader *stream.BinaryReader) error {
 			return err
 		}
 		t.IntValArray = makeCountedSliceForAppend[int32](valCount)
-		for i := int32(0); i < valCount; i++ {
+		for range valCount {
 			value, err := reader.ReadInt32()
 			if err != nil {
 				return err
@@ -432,7 +432,7 @@ func (t *PropertyTrack) read(reader *stream.BinaryReader) error {
 			return err
 		}
 		t.FloatValArray = makeCountedSliceForAppend[float32](valCount)
-		for i := int32(0); i < valCount; i++ {
+		for range valCount {
 			value, err := reader.ReadFloat32()
 			if err != nil {
 				return err
@@ -447,7 +447,7 @@ func (t *PropertyTrack) read(reader *stream.BinaryReader) error {
 			return err
 		}
 		t.Vec3ValArray = makeCountedSliceForAppend[Vector3](valCount)
-		for i := int32(0); i < valCount; i++ {
+		for range valCount {
 			var value Vector3
 			value.X, err = reader.ReadFloat32()
 			if err != nil {
@@ -471,7 +471,7 @@ func (t *PropertyTrack) read(reader *stream.BinaryReader) error {
 			return err
 		}
 		t.ColorValArray = makeCountedSliceForAppend[Color](valCount)
-		for i := int32(0); i < valCount; i++ {
+		for range valCount {
 			var value Color
 			value.A, err = reader.ReadFloat32()
 			if err != nil {
@@ -501,7 +501,7 @@ func (t *PropertyTrack) read(reader *stream.BinaryReader) error {
 		return err
 	}
 	t.IndexArray = makeCountedSliceForAppend[KeyValuePairInt](indexCount)
-	for i := int32(0); i < indexCount; i++ {
+	for range indexCount {
 		var pair KeyValuePairInt
 		pair.Key, err = reader.ReadInt32()
 		if err != nil {
@@ -671,7 +671,7 @@ func readEventParameterDepth(reader *stream.BinaryReader, depth int64) (EventPar
 			return p, err
 		}
 		p.Array = makeCountedSliceForAppend[EventParameter](count)
-		for i := int32(0); i < count; i++ {
+		for range count {
 			item, err := readEventParameterDepth(reader, depth+1)
 			if err != nil {
 				return p, err
@@ -917,7 +917,7 @@ func (t *EventTrack) read(reader *stream.BinaryReader) error {
 	}
 
 	t.MethodDataArray = makeCountedSliceForAppend[MethodData](methodCount)
-	for i := int32(0); i < methodCount; i++ {
+	for i := range methodCount {
 		var md MethodData
 		md.StartFrame, err = reader.ReadInt32()
 		if err != nil {
@@ -945,7 +945,7 @@ func (t *EventTrack) read(reader *stream.BinaryReader) error {
 				return err
 			}
 			md.Params = makeCountedSliceForAppend[EventParameter](paramCount)
-			for j := int32(0); j < paramCount; j++ {
+			for range paramCount {
 				parameter, err := readEventParameter(reader)
 				if err != nil {
 					return err

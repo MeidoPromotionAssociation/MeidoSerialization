@@ -108,7 +108,7 @@ func DecodeSavedAttach(data []byte) (*SavedAttachFile, error) {
 	}
 
 	items := makeKCESCountedSliceForAppend[SavedAttachData](uint64(count))
-	for i := int32(0); i < count; i++ {
+	for i := range count {
 		item, decodeErr := decodeSavedAttachItem(br, r, int64(i))
 		if decodeErr != nil {
 			return nil, decodeErr
@@ -452,7 +452,7 @@ func readSavedAttachInt32Slice(br *stream.BinaryReader, remaining *bytes.Reader,
 		return nil, fmt.Errorf("%s count %d cannot fit in %d remaining bytes", path, count, remaining.Len())
 	}
 	values := makeKCESCountedSliceForAppend[int32](uint64(count))
-	for i := int32(0); i < count; i++ {
+	for i := range count {
 		value, readErr := br.ReadInt32()
 		if readErr != nil {
 			return nil, fmt.Errorf("read %s[%d]: %w", path, i, readErr)
@@ -571,7 +571,7 @@ func readSavedAttachHierarchy(br *stream.BinaryReader, remaining *bytes.Reader, 
 		return nil, fmt.Errorf("%s count %d cannot fit in %d remaining bytes", path, count, remaining.Len())
 	}
 	values := makeKCESCountedMap[string, SavedAttachPosRotScale](uint64(count))
-	for i := int32(0); i < count; i++ {
+	for i := range count {
 		name, readErr := readSavedAttachString(br, fmt.Sprintf("%s[%d] name", path, i))
 		if readErr != nil {
 			return nil, readErr

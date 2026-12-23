@@ -10,19 +10,13 @@ const kcesInitialCollectionCapacity = 1024
 // makeKCESCountedSliceForAppend 创建容量受限但可继续追加的切片
 // makeKCESCountedSliceForAppend creates an appendable slice with a capped initial capacity
 func makeKCESCountedSliceForAppend[T any](count uint64) []T {
-	capacity := count
-	if capacity > kcesInitialCollectionCapacity {
-		capacity = kcesInitialCollectionCapacity
-	}
+	capacity := min(count, kcesInitialCollectionCapacity)
 	return make([]T, 0, capacity)
 }
 
 // makeKCESCountedMap 创建容量受限的映射表
 // makeKCESCountedMap creates a map with a capped initial capacity
 func makeKCESCountedMap[K comparable, V any](count uint64) map[K]V {
-	capacity := count
-	if capacity > kcesInitialCollectionCapacity {
-		capacity = kcesInitialCollectionCapacity
-	}
+	capacity := min(count, kcesInitialCollectionCapacity)
 	return make(map[K]V, capacity)
 }

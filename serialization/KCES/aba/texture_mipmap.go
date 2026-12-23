@@ -18,10 +18,7 @@ func MaxMipCount(width int64, height int64) int32 {
 	if width <= 0 || height <= 0 {
 		return 0
 	}
-	largest := width
-	if height > largest {
-		largest = height
-	}
+	largest := max(height, width)
 	count := int32(1)
 	for largest > 1 {
 		largest >>= 1
@@ -82,7 +79,7 @@ func TextureLevelSize(format int32, width int64, height int64, level int32) int6
 // TextureChainSize returns the total byte count of a whole mip chain for the given texture format, that is the sum of every level
 func TextureChainSize(format int32, width int64, height int64, levelCount int32) int64 {
 	total := int64(0)
-	for level := int32(0); level < levelCount; level++ {
+	for level := range levelCount {
 		total += TextureLevelSize(format, width, height, level)
 	}
 	return total
@@ -155,13 +152,13 @@ const maxMipDimension int64 = 1 << 20
 // downsampleBoxRGBA32 area-averages an RGBA32 image down to the target size, splitting the source region evenly per destination pixel so both halving and non-integer ratios cover the whole source
 func downsampleBoxRGBA32(sourceWidth int64, sourceHeight int64, source []byte, targetWidth int64, targetHeight int64) []byte {
 	target := make([]byte, targetWidth*targetHeight*4)
-	for targetY := int64(0); targetY < targetHeight; targetY++ {
+	for targetY := range targetHeight {
 		sourceYStart := targetY * sourceHeight / targetHeight
 		sourceYEnd := (targetY + 1) * sourceHeight / targetHeight
 		if sourceYEnd <= sourceYStart {
 			sourceYEnd = sourceYStart + 1
 		}
-		for targetX := int64(0); targetX < targetWidth; targetX++ {
+		for targetX := range targetWidth {
 			sourceXStart := targetX * sourceWidth / targetWidth
 			sourceXEnd := (targetX + 1) * sourceWidth / targetWidth
 			if sourceXEnd <= sourceXStart {

@@ -8,9 +8,9 @@ func TestModelNameSelectsExactlyOneTransform(t *testing.T) {
 		modelName *string
 		transData []*TransData
 	}{
-		{name: "missing selector", transData: []*TransData{{Name: modelValidationString("root"), ParentNo: -1}}},
-		{name: "unknown selector", modelName: modelValidationString("missing"), transData: []*TransData{{Name: modelValidationString("root"), ParentNo: -1}}},
-		{name: "ambiguous selector", modelName: modelValidationString("root"), transData: []*TransData{{Name: modelValidationString("root"), ParentNo: -1}, {Name: modelValidationString("root"), ParentNo: -1}}},
+		{name: "missing selector", transData: []*TransData{{Name: new("root"), ParentNo: -1}}},
+		{name: "unknown selector", modelName: new("missing"), transData: []*TransData{{Name: new("root"), ParentNo: -1}}},
+		{name: "ambiguous selector", modelName: new("root"), transData: []*TransData{{Name: new("root"), ParentNo: -1}, {Name: new("root"), ParentNo: -1}}},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
@@ -21,7 +21,7 @@ func TestModelNameSelectsExactlyOneTransform(t *testing.T) {
 		})
 	}
 
-	if _, err := EncodeModel(&Model{ModelName: modelValidationString("root"), TransData: []*TransData{{Name: modelValidationString("root"), ParentNo: -1}}}); err != nil {
+	if _, err := EncodeModel(&Model{ModelName: new("root"), TransData: []*TransData{{Name: new("root"), ParentNo: -1}}}); err != nil {
 		t.Fatalf("EncodeModel rejected a unique modelName selector: %v", err)
 	}
 	if _, err := EncodeModel(&Model{}); err != nil {
@@ -32,7 +32,7 @@ func TestModelNameSelectsExactlyOneTransform(t *testing.T) {
 func TestModelEncodersPreserveRuntimeUnsafeButRepresentableStructures(t *testing.T) {
 	validMorph := func() *BlendData {
 		return &BlendData{
-			Name:   modelValidationString("morph"),
+			Name:   new("morph"),
 			VIndex: []int32{0},
 			Vert:   []Vector3{{}},
 			Norm:   []Vector3{{}},
@@ -44,7 +44,7 @@ func TestModelEncodersPreserveRuntimeUnsafeButRepresentableStructures(t *testing
 			Use: true,
 			Groups: map[string]*ThicknessGroup{
 				"group": {
-					GroupName: modelValidationString("group"),
+					GroupName: new("group"),
 					Points:    []*ThicknessPoint{point},
 				},
 			},
@@ -52,7 +52,7 @@ func TestModelEncodersPreserveRuntimeUnsafeButRepresentableStructures(t *testing
 	}
 	validSkinPoint := func() *ThicknessPoint {
 		return &ThicknessPoint{
-			TargetBoneName:   modelValidationString("root"),
+			TargetBoneName:   new("root"),
 			DistanceParAngle: []*ThicknessDefPerAngle{{AngleDegree: 0, VertexIndex: 0}},
 		}
 	}
@@ -93,8 +93,8 @@ func TestModelEncodersPreserveRuntimeUnsafeButRepresentableStructures(t *testing
 			name: "parent cycle",
 			model: func() Model {
 				model := validModelForStructureTest()
-				model.TransData = []*TransData{{Name: modelValidationString("a"), ParentNo: 1}, {Name: modelValidationString("b"), ParentNo: 0}}
-				model.ModelName = modelValidationString("a")
+				model.TransData = []*TransData{{Name: new("a"), ParentNo: 1}, {Name: new("b"), ParentNo: 0}}
+				model.ModelName = new("a")
 				return model
 			},
 			want: "cycle",
@@ -209,7 +209,7 @@ func TestModelEncodersPreserveRuntimeUnsafeButRepresentableStructures(t *testing
 			name: "nil skin points",
 			model: func() Model {
 				model := validModelForStructureTest()
-				model.SkinThick = &SkinThickness{Use: true, Groups: map[string]*ThicknessGroup{"group": {GroupName: modelValidationString("group")}}}
+				model.SkinThick = &SkinThickness{Use: true, Groups: map[string]*ThicknessGroup{"group": {GroupName: new("group")}}}
 				return model
 			},
 			want: "skinThick.groups[\"group\"].points",
@@ -218,7 +218,7 @@ func TestModelEncodersPreserveRuntimeUnsafeButRepresentableStructures(t *testing
 			name: "empty skin points",
 			model: func() Model {
 				model := validModelForStructureTest()
-				model.SkinThick = &SkinThickness{Use: true, Groups: map[string]*ThicknessGroup{"group": {GroupName: modelValidationString("group"), Points: []*ThicknessPoint{}}}}
+				model.SkinThick = &SkinThickness{Use: true, Groups: map[string]*ThicknessGroup{"group": {GroupName: new("group"), Points: []*ThicknessPoint{}}}}
 				return model
 			},
 			want: "skinThick.groups[\"group\"].points",
@@ -281,7 +281,7 @@ func TestModelEncodersPreserveRuntimeUnsafeButRepresentableStructures(t *testing
 func TestEncodeModelDoesNotGuessExternalMeshVertexUpperBound(t *testing.T) {
 	model := validModelForStructureTest()
 	model.Morphs = []*BlendData{{
-		Name:   modelValidationString("external-mesh-bound"),
+		Name:   new("external-mesh-bound"),
 		VIndex: []int32{1 << 30},
 		Vert:   []Vector3{{}},
 		Norm:   []Vector3{{}},
@@ -294,8 +294,8 @@ func TestEncodeModelDoesNotGuessExternalMeshVertexUpperBound(t *testing.T) {
 
 func validModelForStructureTest() Model {
 	return Model{
-		ModelName:        modelValidationString("root"),
-		TransData:        []*TransData{{Name: modelValidationString("root"), ParentNo: -1}},
+		ModelName:        new("root"),
+		TransData:        []*TransData{{Name: new("root"), ParentNo: -1}},
 		BoneNames:        []*string{},
 		MaterialFileName: []*string{},
 		Morphs:           []*BlendData{},
@@ -303,4 +303,5 @@ func validModelForStructureTest() Model {
 	}
 }
 
-func modelValidationString(value string) *string { return &value }
+//go:fix inline
+func modelValidationString(value string) *string { return new(value) }

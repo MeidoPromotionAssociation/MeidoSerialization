@@ -260,7 +260,7 @@ func splitKCESPresetEditRoot(data []byte, name string) (root []byte, rootNil boo
 
 // decodeKCESPresetEditWire 解码一个必须占满根值的 EditCustomizeData 线格式对象
 // decodeKCESPresetEditWire decodes an EditCustomizeData wire object that must consume the complete root value
-func decodeKCESPresetEditWire(root []byte, out interface{}, name string) error {
+func decodeKCESPresetEditWire(root []byte, out any, name string) error {
 	if err := msgpack.DecodeMsgpack(root, out); err != nil {
 		return fmt.Errorf("decode %s MessagePack: %w", name, err)
 	}

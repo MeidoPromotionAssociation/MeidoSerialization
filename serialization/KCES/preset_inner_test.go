@@ -11,7 +11,8 @@ import (
 	"github.com/MeidoPromotionAssociation/MeidoSerialization/v2/serialization/binaryio/stream"
 )
 
-func presetInnerString(value string) *string { return &value }
+//go:fix inline
+func presetInnerString(value string) *string { return new(value) }
 
 func minimalKCESPresetPropBase() KCESPresetPropBase {
 	return KCESPresetPropBase{
@@ -35,7 +36,7 @@ func fullKCESPresetPropertyList() *KCESPresetPropertyList {
 	base.Index = 777 // The wire value is retained; the game later derives idx from MPN.
 	base.Type = "Object"
 	base.SubType = "Texture"
-	base.FileName = presetInnerString("menu.menu")
+	base.FileName = new("menu.menu")
 	base.FileNameRID = math.MaxUint64
 	base.Enabled = true
 	base.BeforeFileNameRID = 2
@@ -79,7 +80,7 @@ func fullKCESPresetPropertyList() *KCESPresetPropertyList {
 					PatternRot:   4,
 				}},
 				Gradation: &KCESPresetGradationColorDef{
-					NotUse:     presetInnerString("opaque-name"),
+					NotUse:     new("opaque-name"),
 					PointCount: 2,
 					Rates:      []float32{0.25, 0.75},
 					Ranges:     []Vector4{{X: 1, W: 2}},
@@ -145,7 +146,7 @@ func fullKCESPresetPropertyList() *KCESPresetPropertyList {
 			Version:      -33,
 			PositionX:    1.25,
 			PositionY:    -2.5,
-			WarpointName: presetInnerString("future-warpoint"),
+			WarpointName: new("future-warpoint"),
 		},
 		SavedDefaultHokuroTattooRID: math.MaxUint64,
 		Base:                        minimalKCESPresetPropBase(),
@@ -294,7 +295,7 @@ func TestKCESPresetPropertyDataStructuralFailures(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for cut := 0; cut < len(valid); cut++ {
+	for cut := range valid {
 		if _, err := DecodeKCESPresetPropertyData(valid[:cut]); err == nil {
 			t.Fatalf("truncated property wire at %d/%d was accepted", cut, len(valid))
 		}

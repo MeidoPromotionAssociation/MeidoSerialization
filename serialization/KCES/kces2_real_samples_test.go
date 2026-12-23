@@ -51,7 +51,6 @@ func TestKCES2AbaTextAssetCodecsPreserveRealLayouts(t *testing.T) {
 	menuKCES2Count := 0
 	materialKCES2Count := 0
 	for _, path := range paths {
-		path := path
 		t.Run(filepath.Base(path), func(t *testing.T) {
 			visitKCES2TextAssets(t, path, func(name string, data []byte) error {
 				switch strings.ToLower(filepath.Ext(name)) {

@@ -251,21 +251,17 @@ func ConvertImageToImage(inputPath string, outputFormat string) ([]byte, error) 
 	)
 
 	// 捕获 stdout
-	wg.Add(1)
-	go func() {
-		defer wg.Done()
+	wg.Go(func() {
 		stdoutData, readErr = io.ReadAll(stdoutPipe)
 		if readErr != nil {
 			readErr = fmt.Errorf("stdout read failed: %w", readErr)
 		}
-	}()
+	})
 
 	// 捕获 stderr
-	wg.Add(1)
-	go func() {
-		defer wg.Done()
+	wg.Go(func() {
 		stderrData, _ = io.ReadAll(stderrPipe) // 错误通过 cmd.Wait() 处理
-	}()
+	})
 
 	// 等待数据读取完成
 	wg.Wait()

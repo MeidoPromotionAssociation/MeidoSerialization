@@ -6,10 +6,10 @@ import (
 )
 
 func TestColliderPayloadRejectsUnknownUnionTag(t *testing.T) {
-	data := lengthPrefixedIndexedTestValue(t, []interface{}{
+	data := lengthPrefixedIndexedTestValue(t, []any{
 		int64(1000),
-		[]interface{}{
-			[]interface{}{int64(255), []interface{}{}},
+		[]any{
+			[]any{int64(255), []any{}},
 		},
 		nil,
 	})
@@ -19,10 +19,10 @@ func TestColliderPayloadRejectsUnknownUnionTag(t *testing.T) {
 }
 
 func TestColliderPayloadRejectsSparseRawFallback(t *testing.T) {
-	data := lengthPrefixedIndexedTestValue(t, []interface{}{
+	data := lengthPrefixedIndexedTestValue(t, []any{
 		int64(1000),
-		[]interface{}{
-			[]interface{}{int64(1000), int64(0), []interface{}{}},
+		[]any{
+			[]any{int64(1000), int64(0), []any{}},
 		},
 	})
 	if _, err := DecodeKCESPayload(data, ".limbcol"); err == nil {

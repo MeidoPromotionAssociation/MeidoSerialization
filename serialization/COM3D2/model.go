@@ -290,7 +290,7 @@ func ReadModel(r io.Reader) (*Model, error) {
 	}
 
 	model.Bones = makeCountedSliceForAppend[*Bone](boneCount)
-	for i := int32(0); i < boneCount; i++ {
+	for range boneCount {
 		bone := &Bone{}
 
 		bone.Name, err = reader.ReadString()
@@ -309,7 +309,7 @@ func ReadModel(r io.Reader) (*Model, error) {
 
 	// 读取骨骼父子关系
 	// Read the bone hierarchy
-	for i := int32(0); i < boneCount; i++ {
+	for i := range boneCount {
 		parentIndex, err := reader.ReadInt32()
 		if err != nil {
 			return nil, fmt.Errorf("failed to read bone parent index: %w", err)
@@ -319,7 +319,7 @@ func ReadModel(r io.Reader) (*Model, error) {
 
 	// 读取骨骼变换信息
 	// Read bone transforms
-	for i := int32(0); i < boneCount; i++ {
+	for i := range boneCount {
 		bone := model.Bones[i]
 
 		// 位置
@@ -632,7 +632,7 @@ func ReadModel(r io.Reader) (*Model, error) {
 
 	if tangentCount > 0 {
 		model.Tangents = makeCountedSliceForAppend[Quaternion](tangentCount)
-		for i := int32(0); i < tangentCount; i++ {
+		for range tangentCount {
 			x, err := reader.ReadFloat32()
 			if err != nil {
 				return nil, fmt.Errorf("failed to read tangent X: %w", err)
@@ -714,7 +714,7 @@ func ReadModel(r io.Reader) (*Model, error) {
 		}
 
 		triangles := makeCountedSliceForAppend[int32](triCount)
-		for j := int32(0); j < triCount; j++ {
+		for range triCount {
 			index, err := reader.ReadUInt16()
 			if err != nil {
 				return nil, fmt.Errorf("failed to read submesh triangle index: %w", err)
@@ -734,7 +734,7 @@ func ReadModel(r io.Reader) (*Model, error) {
 		return nil, err
 	}
 	model.Materials = makeCountedSliceForAppend[*Material](materialCount)
-	for i := int32(0); i < materialCount; i++ {
+	for range materialCount {
 		material, err := readMaterial(reader)
 		if err != nil {
 			return nil, fmt.Errorf("failed to read material: %w", err)
@@ -824,7 +824,7 @@ func ReadMorphData(reader *stream.BinaryReader, version int32) (*MorphData, erro
 		}
 	}
 
-	for i := int32(0); i < vertCount; i++ {
+	for range vertCount {
 		index, err := reader.ReadUInt16()
 		if err != nil {
 			return nil, fmt.Errorf("failed to read the morph vertex index.: %w", err)
@@ -934,7 +934,7 @@ func ReadSkinThickness(reader *stream.BinaryReader) (*SkinThickness, error) {
 
 	// 读取每个组
 	// Read each group
-	for i := int32(0); i < groupCount; i++ {
+	for range groupCount {
 		key, err := reader.ReadString()
 		if err != nil {
 			return nil, fmt.Errorf("failed to read skin thickness group key: %w", err)
@@ -1002,7 +1002,7 @@ func readThickGroup(reader *stream.BinaryReader, group *ThickGroup) error {
 	// 读取每个点
 	// Read each point
 	group.Points = makeCountedSliceForAppend[*ThickPoint](pointCount)
-	for i := int32(0); i < pointCount; i++ {
+	for range pointCount {
 		point := &ThickPoint{}
 		err = readThickPoint(reader, point)
 		if err != nil {
@@ -1046,7 +1046,7 @@ func readThickPoint(reader *stream.BinaryReader, point *ThickPoint) error {
 	// 读取每个角度定义
 	// Read each angle definition
 	point.DistanceParAngle = makeCountedSliceForAppend[*ThickDefPerAngle](angleDefCount)
-	for i := int32(0); i < angleDefCount; i++ {
+	for range angleDefCount {
 		angleDef := &ThickDefPerAngle{}
 		err = readThickDefPerAngle(reader, angleDef)
 		if err != nil {
@@ -1149,7 +1149,7 @@ func ReadModelMetadata(r io.Reader) (*ModelMetadata, error) {
 
 	// 骨骼信息 (不得不读，因为有变长的 Name)
 	// Bone information must be read because Name has variable length
-	for i := int32(0); i < boneCount; i++ {
+	for range boneCount {
 		// 骨骼名称
 		// Bone Name
 		_, err = reader.ReadString()
@@ -1173,7 +1173,7 @@ func ReadModelMetadata(r io.Reader) (*ModelMetadata, error) {
 
 	// 跳过骨骼变换信息
 	// Skip bone transforms
-	for i := int32(0); i < boneCount; i++ {
+	for range boneCount {
 		// 位置(12) + 旋转(16) = 28
 		// Position(12) + Rotation(16) = 28
 		skipLen := int64(28)
@@ -1224,7 +1224,7 @@ func ReadModelMetadata(r io.Reader) (*ModelMetadata, error) {
 
 	// 读取网格关联的骨骼名称 (不得不读)
 	// Read the mesh bone names because they have variable length
-	for i := int32(0); i < meshBoneCount; i++ {
+	for range meshBoneCount {
 		_, err := reader.ReadString()
 		if err != nil {
 			return nil, fmt.Errorf("failed to read bone name (at bone index): %w", err)
@@ -1325,7 +1325,7 @@ func ReadModelMetadata(r io.Reader) (*ModelMetadata, error) {
 
 	// 跳过子网格数据
 	// Skip submesh data
-	for i := int32(0); i < subMeshCount; i++ {
+	for i := range subMeshCount {
 		triCount, err := reader.ReadInt32()
 		if err != nil {
 			return nil, err
@@ -1351,7 +1351,7 @@ func ReadModelMetadata(r io.Reader) (*ModelMetadata, error) {
 	}
 
 	metadata.Materials = makeCountedSliceForAppend[*Material](materialCount)
-	for i := int32(0); i < materialCount; i++ {
+	for i := range materialCount {
 		material, err := readMaterial(reader)
 		if err != nil {
 			return nil, fmt.Errorf("failed to read material %d: %w", i, err)

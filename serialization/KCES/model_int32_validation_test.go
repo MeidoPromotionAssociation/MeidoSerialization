@@ -41,9 +41,9 @@ func TestModelEncodersAcceptInt32BoundariesWithoutMutation(t *testing.T) {
 }
 
 func validModelForInt32Test() Model {
-	root := modelInt32String("root")
-	morph := modelInt32String("morph")
-	groupName := modelInt32String("group")
+	root := new("root")
+	morph := new("morph")
+	groupName := new("group")
 	return Model{
 		Version:          modelFixVersion,
 		ModelName:        root,
@@ -78,9 +78,10 @@ func validModelForInt32Test() Model {
 	}
 }
 
-func modelInt32String(value string) *string { return &value }
+//go:fix inline
+func modelInt32String(value string) *string { return new(value) }
 
-func mustMarshalModelInt32Test(t *testing.T, value interface{}) []byte {
+func mustMarshalModelInt32Test(t *testing.T, value any) []byte {
 	t.Helper()
 	data, err := json.Marshal(value)
 	if err != nil {

@@ -31,7 +31,7 @@ type RawUnityTypeTreeEnvelope struct {
 type TypeTreeJSONValue struct {
 	TypeName string               `json:"typeName,omitempty"` // Unity 类型名 / Unity type name
 	Name     string               `json:"name,omitempty"`     // 字段名或节点名 / Field or node name
-	Value    interface{}          `json:"value,omitempty"`    // 标量值 / Scalar value
+	Value    any                  `json:"value,omitempty"`    // 标量值 / Scalar value
 	Bytes    *TypeTreeJSONBytes   `json:"bytes,omitempty"`    // 字节数组摘要或内联数据 / Byte-array summary or inline data
 	Children []*TypeTreeJSONValue `json:"children,omitempty"` // 子节点列表 / Child node list
 }
@@ -116,7 +116,7 @@ func editableTypeTreeJSONValue(value *aba.TypeTreeValue) *TypeTreeJSONValue {
 // typeTreeJSONScalar converts a TypeTree scalar into a value that encoding/json can represent
 // JSON has no literal for non-finite numbers while an empty Unity MinMaxAABB writes positive infinity into m_Min and negative infinity into m_Max, which is exactly what m_BonesAABB holds in official Mesh objects
 // Non-finite floating values are therefore written in the C# invariant-culture spelling, which Go's strconv.ParseFloat accepts as well
-func typeTreeJSONScalar(value interface{}) interface{} {
+func typeTreeJSONScalar(value any) any {
 	switch typed := value.(type) {
 	case float32:
 		if number := float64(typed); math.IsInf(number, 0) || math.IsNaN(number) {
@@ -186,7 +186,7 @@ func editableTypeTreeValueFromJSON(value *TypeTreeJSONValue) (*aba.TypeTreeValue
 
 // editableTypeTreeScalarFromJSON 按 TypeTree 标量类型恢复 encoding/json 解码后的值
 // editableTypeTreeScalarFromJSON restores a value decoded by encoding/json according to its TypeTree scalar type
-func editableTypeTreeScalarFromJSON(typeName string, value interface{}) (interface{}, error) {
+func editableTypeTreeScalarFromJSON(typeName string, value any) (any, error) {
 	switch typeName {
 	case "string":
 		text, ok := value.(string)
@@ -232,7 +232,7 @@ func editableTypeTreeScalarFromJSON(typeName string, value interface{}) (interfa
 
 // editableJSONSignedInteger 将 JSON 数字或十进制字符串转换为指定范围内的 Int64
 // editableJSONSignedInteger converts a JSON number or decimal string to an Int64 inside the requested range
-func editableJSONSignedInteger(value interface{}, minimum int64, maximum int64) (int64, error) {
+func editableJSONSignedInteger(value any, minimum int64, maximum int64) (int64, error) {
 	var number int64
 	switch typed := value.(type) {
 	case string:
@@ -263,7 +263,7 @@ func editableJSONSignedInteger(value interface{}, minimum int64, maximum int64) 
 
 // editableJSONUnsignedInteger 将 JSON 数字或十进制字符串转换为指定范围内的 UInt64
 // editableJSONUnsignedInteger converts a JSON number or decimal string to a UInt64 inside the requested range
-func editableJSONUnsignedInteger(value interface{}, maximum uint64) (uint64, error) {
+func editableJSONUnsignedInteger(value any, maximum uint64) (uint64, error) {
 	var number uint64
 	switch typed := value.(type) {
 	case string:
@@ -294,7 +294,7 @@ func editableJSONUnsignedInteger(value interface{}, maximum uint64) (uint64, err
 
 // editableJSONFloat64 将 JSON 数字或十进制字符串恢复为 Float64，字符串写法同时承载 Infinity、-Infinity 与 NaN
 // editableJSONFloat64 restores a JSON number or decimal string as a Float64, with the string form also carrying Infinity, -Infinity, and NaN
-func editableJSONFloat64(value interface{}) (float64, error) {
+func editableJSONFloat64(value any) (float64, error) {
 	switch typed := value.(type) {
 	case string:
 		return strconv.ParseFloat(typed, 64)
@@ -319,10 +319,7 @@ func typeTreeJSONBytes(data []byte) *TypeTreeJSONBytes {
 		out.DataBase64 = base64.StdEncoding.EncodeToString(data)
 		return out
 	}
-	previewLen := typeTreeBytePreviewMax
-	if len(data) < previewLen {
-		previewLen = len(data)
-	}
+	previewLen := min(len(data), typeTreeBytePreviewMax)
 	out.PreviewBase64 = base64.StdEncoding.EncodeToString(data[:previewLen])
 	out.Truncated = true
 	return out

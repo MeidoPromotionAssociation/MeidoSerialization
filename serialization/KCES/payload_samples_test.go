@@ -12,11 +12,8 @@ import (
 func TestDecodeKCESPayload_FromTestdataSamples(t *testing.T) {
 	pathsByExt := groupPayloadSamplesByExt(t)
 	for ext, paths := range pathsByExt {
-		ext := ext
-		paths := paths
 		t.Run(ext, func(t *testing.T) {
 			for _, path := range paths {
-				path := path
 				t.Run(filepath.Base(path), func(t *testing.T) {
 					assertPayloadSampleRoundTripDeepEqual(t, path)
 				})

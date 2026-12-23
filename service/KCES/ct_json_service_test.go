@@ -190,7 +190,6 @@ func TestCtService_FixedSamplesJSONRoundTrip(t *testing.T) {
 
 	service := &CtService{}
 	for _, sample := range samples {
-		sample := sample
 		t.Run(sample.file, func(t *testing.T) {
 			inputPath := filepath.Join("..", "..", "testdata", "KCES", sample.file)
 			envelope, err := service.ReadCtEnvelope(inputPath)

@@ -70,7 +70,6 @@ func TestCatalogItemsResolveToAbaAssets(t *testing.T) {
 	}
 
 	for _, sample := range cases {
-		sample := sample
 		t.Run(sample.name, func(t *testing.T) {
 			resourceAssets := make([]map[uint64]int32, len(sample.resources))
 			for i, resourcePath := range sample.resources {

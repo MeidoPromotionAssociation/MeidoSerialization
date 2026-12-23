@@ -204,7 +204,6 @@ func TestGeneratedKCESPayloadSchemasBindDeclaredRootsAndRejectRemovedEnvelope(t 
 				"msgpackRootNil", "dynamicBoneStatus", "colliderPackage",
 				"limbColliderPackage", "ikColliderPackage", "clothParams", "json",
 			} {
-				property := property
 				t.Run("reject removed envelope property "+property, func(t *testing.T) {
 					instance := jsonObject(t, native)
 					instance[property] = nil

@@ -34,7 +34,6 @@ func assertPartsSamplesForSuffixRoundTrip[T any](
 ) {
 	t.Helper()
 	for _, path := range partsSamplePathsBySuffix(t, suffix) {
-		path := path
 		t.Run(filepath.Base(path), func(t *testing.T) {
 			assertPartsSampleRoundTripDeepEqual(t, path, decode, encode, normalizeExpected...)
 		})

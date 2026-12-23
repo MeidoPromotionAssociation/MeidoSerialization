@@ -924,7 +924,7 @@ func inspectPackOutputTarget(root *os.Root, name string) error {
 // stagePackOutput 在输出目录中创建并同步一个唯一临时文件
 // stagePackOutput creates and synchronizes one unique temporary file in the output directory
 func stagePackOutput(root *os.Root, output *packOutputState) error {
-	for attempt := int64(0); attempt < 32; attempt++ {
+	for range 32 {
 		name, err := randomPackWorkName("tmp")
 		if err != nil {
 			return err
@@ -975,7 +975,7 @@ func randomPackWorkName(kind string) (string, error) {
 // unusedPackBackupName 在输出根目录中寻找尚未占用的随机备份名
 // unusedPackBackupName finds an unused random backup name inside the output root
 func unusedPackBackupName(root *os.Root) (string, error) {
-	for attempt := int64(0); attempt < 32; attempt++ {
+	for range 32 {
 		name, err := randomPackWorkName("backup")
 		if err != nil {
 			return "", err
@@ -1133,8 +1133,8 @@ func unityRawClassIDForKind(kind string) (int32, bool) {
 	case "font":
 		return aba.ClassIDFont, true
 	default:
-		if strings.HasPrefix(kind, "type_") {
-			id, err := strconv.ParseInt(strings.TrimPrefix(kind, "type_"), 10, 32)
+		if after, ok := strings.CutPrefix(kind, "type_"); ok {
+			id, err := strconv.ParseInt(after, 10, 32)
 			if err == nil && id > 0 {
 				return int32(id), true
 			}

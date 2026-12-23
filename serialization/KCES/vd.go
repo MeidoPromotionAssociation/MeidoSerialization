@@ -201,7 +201,7 @@ func decodeKCESBridgeSessionData(data []byte) (*KCESBridgeSessionData, error) {
 			return nil, err
 		}
 		result.HideMenuFileIDs = makeKCESCountedSliceForAppend[uint64](uint64(setCount))
-		for i := int64(0); i < setCount; i++ {
+		for i := range setCount {
 			id, readErr := readKCESBridgeSessionUInt64(&reader, fmt.Sprintf("EditBridgeSessionData.hideMenuFileIds[%d]", i))
 			if readErr != nil {
 				return nil, readErr

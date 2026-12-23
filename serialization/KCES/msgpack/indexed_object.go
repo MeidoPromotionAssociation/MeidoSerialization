@@ -3,6 +3,7 @@ package msgpack
 import (
 	"fmt"
 	"reflect"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -27,7 +28,7 @@ type indexedObjectLayout struct {
 }
 
 var (
-	codecRawType = reflect.TypeOf(codec.Raw{})
+	codecRawType = reflect.TypeFor[codec.Raw]()
 	// indexedObjectLayouts 按 reflect.Type 缓存已验证布局
 	// indexedObjectLayouts caches validated layouts by reflect.Type
 	indexedObjectLayouts sync.Map
@@ -37,7 +38,7 @@ const csharpInt32Min int64 = -1 << 31
 
 // toInt32 将 MessagePack 整数转换为 C# int 使用的 wire 宽度并执行 Int32 范围校验
 // toInt32 converts a MessagePack integer to the wire width used by C# int and enforces the Int32 range
-func toInt32(value interface{}) (int32, bool) {
+func toInt32(value any) (int32, bool) {
 	switch number := value.(type) {
 	case int64:
 		if number < csharpInt32Min || number > csharpInt32Max {
@@ -69,7 +70,7 @@ type IndexedObjectLayoutState interface {
 
 // EncodeIndexedObjectSelf 按当前支持的固定 int-key 布局编码 MessagePack 对象，稀疏 Key 始终写为 nil
 // EncodeIndexedObjectSelf encodes a MessagePack object using the currently supported fixed int-key layout and always writes sparse keys as nil
-func EncodeIndexedObjectSelf(e *codec.Encoder, value interface{}) {
+func EncodeIndexedObjectSelf(e *codec.Encoder, value any) {
 	rv, layout, err := indexedObjectValue(value)
 	if err != nil {
 		panic(err)
@@ -95,7 +96,7 @@ func EncodeIndexedObjectSelf(e *codec.Encoder, value interface{}) {
 		}
 	}
 
-	values := make([]interface{}, width)
+	values := make([]any, width)
 	for slot := range layout.fields {
 		if slot >= width {
 			break
@@ -112,7 +113,7 @@ func EncodeIndexedObjectSelf(e *codec.Encoder, value interface{}) {
 
 // DecodeIndexedObjectSelf 按当前支持的固定 int-key 布局解码对象，并拒绝短数组、高位 Key、非 nil 稀疏槽以及值类型中的 nil
 // DecodeIndexedObjectSelf decodes an object using the currently supported fixed int-key layout and rejects short arrays, high keys, non-nil sparse slots, and nil in value-typed positions
-func DecodeIndexedObjectSelf(d *codec.Decoder, value interface{}) {
+func DecodeIndexedObjectSelf(d *codec.Decoder, value any) {
 	rv, layout, err := indexedObjectValue(value)
 	if err != nil {
 		panic(err)
@@ -168,12 +169,7 @@ func DecodeIndexedObjectSelf(d *codec.Decoder, value interface{}) {
 // supportsDecodeWidth 判断数组宽度是否属于游戏中已知且完整建模的布局
 // supportsDecodeWidth reports whether an array width is a known game layout that is fully modeled
 func (layout *indexedObjectLayout) supportsDecodeWidth(width int) bool {
-	for _, supported := range layout.decodeWidths {
-		if width == supported {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(layout.decodeWidths, width)
 }
 
 // formatIndexedObjectWidths 格式化受支持宽度列表供严格解码错误使用
@@ -238,7 +234,7 @@ func decodeMessagePackInt32(raw []byte) (int32, error) {
 	if isRawMessagePackNil(raw) {
 		return 0, nil
 	}
-	var value interface{}
+	var value any
 	if err := DecodeMsgpack(raw, &value); err != nil {
 		return 0, err
 	}
@@ -255,7 +251,7 @@ func decodeMessagePackSingle(raw []byte) (float32, error) {
 	if isRawMessagePackNil(raw) {
 		return 0, nil
 	}
-	var value interface{}
+	var value any
 	if err := DecodeMsgpack(raw, &value); err != nil {
 		return 0, err
 	}
@@ -287,9 +283,9 @@ func decodeMessagePackSingle(raw []byte) (float32, error) {
 
 // indexedObjectValue 验证输入为非 nil 结构体指针并返回值及缓存布局
 // indexedObjectValue verifies that input is a non-nil struct pointer and returns its value and cached layout
-func indexedObjectValue(value interface{}) (reflect.Value, *indexedObjectLayout, error) {
+func indexedObjectValue(value any) (reflect.Value, *indexedObjectLayout, error) {
 	rv := reflect.ValueOf(value)
-	if !rv.IsValid() || rv.Kind() != reflect.Ptr || rv.IsNil() {
+	if !rv.IsValid() || rv.Kind() != reflect.Pointer || rv.IsNil() {
 		return reflect.Value{}, nil, fmt.Errorf("indexed MessagePack object must be a non-nil pointer, got %T", value)
 	}
 	rv = rv.Elem()
@@ -373,7 +369,7 @@ func parseIndexedObjectLayoutTag(tag, label string) ([]int64, []int, error) {
 	}
 	var sparseSlots []int64
 	var decodeWidths []int
-	for _, directive := range strings.Split(tag, ";") {
+	for directive := range strings.SplitSeq(tag, ";") {
 		name, value, found := strings.Cut(directive, "=")
 		if !found || value == "" {
 			return nil, nil, fmt.Errorf("%s has unsupported kces layout directive %q", label, directive)
@@ -381,7 +377,7 @@ func parseIndexedObjectLayoutTag(tag, label string) ([]int64, []int, error) {
 		switch name {
 		case "nil":
 			seen := make(map[int64]struct{})
-			for _, part := range strings.Split(value, ",") {
+			for part := range strings.SplitSeq(value, ",") {
 				slot, err := strconv.ParseInt(part, 10, 32)
 				if err != nil || slot < 0 {
 					return nil, nil, fmt.Errorf("%s has invalid sparse key %q", label, part)
@@ -394,7 +390,7 @@ func parseIndexedObjectLayoutTag(tag, label string) ([]int64, []int, error) {
 			}
 		case "widths":
 			seen := make(map[int]struct{})
-			for _, part := range strings.Split(value, ",") {
+			for part := range strings.SplitSeq(value, ",") {
 				width64, err := strconv.ParseInt(part, 10, 32)
 				if err != nil || width64 <= 0 {
 					return nil, nil, fmt.Errorf("%s has invalid indexed-array width %q", label, part)
@@ -410,7 +406,7 @@ func parseIndexedObjectLayoutTag(tag, label string) ([]int64, []int, error) {
 			return nil, nil, fmt.Errorf("%s has unsupported kces layout directive %q", label, directive)
 		}
 	}
-	sort.Slice(sparseSlots, func(i, j int) bool { return sparseSlots[i] < sparseSlots[j] })
+	slices.Sort(sparseSlots)
 	sort.Ints(decodeWidths)
 	return sparseSlots, decodeWidths, nil
 }
@@ -464,7 +460,7 @@ func arrangeSparseIndexedObjectFields(layout *indexedObjectLayout) error {
 	}
 	arranged := make([]indexedObjectField, 0, total)
 	ordinaryIndex := int64(0)
-	for slot := int64(0); slot < total; slot++ {
+	for slot := range total {
 		if _, ok := sparseSet[slot]; ok {
 			arranged = append(arranged, indexedObjectField{name: fmt.Sprintf("sparse key %d", slot), sparse: true})
 			continue
@@ -511,7 +507,7 @@ func indexedObjectInlineFields(typ reflect.Type, prefix []int, label string) ([]
 // indexedObjectJSONFieldName returns the JSON field name used in errors and falls back to the Go name when absent
 func indexedObjectJSONFieldName(field reflect.StructField) string {
 	name := field.Name
-	if jsonName := strings.Split(field.Tag.Get("json"), ",")[0]; jsonName != "" && jsonName != "-" {
+	if jsonName, _, _ := strings.Cut(field.Tag.Get("json"), ","); jsonName != "" && jsonName != "-" {
 		name = jsonName
 	}
 	return name
@@ -521,12 +517,7 @@ func indexedObjectJSONFieldName(field reflect.StructField) string {
 // codecTagHasOption reports whether a codec tag contains the requested option after its primary name
 func codecTagHasOption(tag, option string) bool {
 	parts := strings.Split(tag, ",")
-	for _, part := range parts[1:] {
-		if part == option {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(parts[1:], option)
 }
 
 // rejectIndexedObjectNestedNulls 拒绝值类型集合元素或映射值中的 MessagePack nil
@@ -578,7 +569,7 @@ func rejectIndexedObjectNestedNulls(slot int64, raw []byte, fieldType reflect.Ty
 // typeCanRepresentNil reports whether a Go type can represent nil directly
 func typeCanRepresentNil(typ reflect.Type) bool {
 	switch typ.Kind() {
-	case reflect.Chan, reflect.Func, reflect.Interface, reflect.Map, reflect.Ptr, reflect.Slice:
+	case reflect.Chan, reflect.Func, reflect.Interface, reflect.Map, reflect.Pointer, reflect.Slice:
 		return true
 	default:
 		return false

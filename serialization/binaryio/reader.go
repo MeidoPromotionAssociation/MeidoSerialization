@@ -178,7 +178,7 @@ func ReadString(r io.Reader) (string, error) {
 
 func ReadFloat2(r io.Reader) ([2]float32, error) {
 	var arr [2]float32
-	for i := 0; i < 2; i++ {
+	for i := range 2 {
 		f, err := ReadFloat32(r)
 		if err != nil {
 			return arr, err
@@ -190,7 +190,7 @@ func ReadFloat2(r io.Reader) ([2]float32, error) {
 
 func ReadFloat3(r io.Reader) ([3]float32, error) {
 	var arr [3]float32
-	for i := 0; i < 3; i++ {
+	for i := range 3 {
 		f, err := ReadFloat32(r)
 		if err != nil {
 			return arr, err
@@ -202,7 +202,7 @@ func ReadFloat3(r io.Reader) ([3]float32, error) {
 
 func ReadFloat4(r io.Reader) ([4]float32, error) {
 	var arr [4]float32
-	for i := 0; i < 4; i++ {
+	for i := range 4 {
 		f, err := ReadFloat32(r)
 		if err != nil {
 			return arr, err
@@ -214,7 +214,7 @@ func ReadFloat4(r io.Reader) ([4]float32, error) {
 
 func ReadFloat4x4(r io.Reader) ([16]float32, error) {
 	var arr [16]float32
-	for i := 0; i < 16; i++ {
+	for i := range 16 {
 		f, err := ReadFloat32(r)
 		if err != nil {
 			return arr, err

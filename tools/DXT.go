@@ -34,10 +34,10 @@ func FlipDXTBlocksVertically(data []byte, width int32, height int32, blockBytes 
 
 	flipped := make([]byte, len(data))
 	rowStride := blocksWide * blockBytes
-	for blockY := int64(0); blockY < blocksHigh; blockY++ {
+	for blockY := range blocksHigh {
 		srcRowOffset := blockY * rowStride
 		dstRowOffset := (blocksHigh - 1 - blockY) * rowStride
-		for blockX := int64(0); blockX < blocksWide; blockX++ {
+		for blockX := range blocksWide {
 			srcBlock := data[srcRowOffset+blockX*blockBytes : srcRowOffset+blockX*blockBytes+blockBytes]
 			dstBlock := flipped[dstRowOffset+blockX*blockBytes : dstRowOffset+blockX*blockBytes+blockBytes]
 			if blockBytes == 8 {
@@ -73,12 +73,12 @@ func flipDXT5Block(dst []byte, src []byte) {
 	// 十六个 3 位 Alpha 索引紧凑存放，每行四个索引占十二位，跨字节边界因此先拼成一个大整数再按行切分
 	// The sixteen 3-bit alpha indices are packed tightly with one row of four indices per twelve bits, so they straddle byte boundaries and are reassembled into one integer before being split by row
 	var alphaBits uint64
-	for i := int64(0); i < 6; i++ {
+	for i := range 6 {
 		alphaBits |= uint64(src[2+i]) << (8 * i)
 	}
 
 	var rows [4]uint16
-	for row := int64(0); row < 4; row++ {
+	for row := range 4 {
 		rows[row] = uint16((alphaBits >> (12 * row)) & 0x0FFF)
 	}
 
@@ -86,7 +86,7 @@ func flipDXT5Block(dst []byte, src []byte) {
 		(uint64(rows[2]) << 12) |
 		(uint64(rows[1]) << 24) |
 		(uint64(rows[0]) << 36)
-	for i := int64(0); i < 6; i++ {
+	for i := range 6 {
 		dst[2+i] = byte(flippedAlphaBits >> (8 * i))
 	}
 

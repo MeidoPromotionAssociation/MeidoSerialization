@@ -113,7 +113,7 @@ func validateMeshGeometryForBuild(name string, geometry *MeshGeometry) error {
 			return fmt.Errorf("Mesh %s count %d does not match vertex count %d", attribute.name, attribute.count, vertexCount)
 		}
 	}
-	for setIndex := int64(0); setIndex < MeshTexCoordSetCount; setIndex++ {
+	for setIndex := range MeshTexCoordSetCount {
 		if count := int64(len(geometry.TexCoords[setIndex])); count != 0 && count != vertexCount {
 			return fmt.Errorf("Mesh UV%d count %d does not match vertex count %d", setIndex, count, vertexCount)
 		}
@@ -237,7 +237,7 @@ type meshAABBBounds struct {
 // expand 将一个点并入包围盒
 // expand merges one point into the bounding box
 func (b *meshAABBBounds) expand(point [3]float32, first bool) {
-	for axis := int64(0); axis < 3; axis++ {
+	for axis := range 3 {
 		if first || point[axis] < b.Min[axis] {
 			b.Min[axis] = point[axis]
 		}
@@ -315,7 +315,7 @@ func fillMeshBindPoses(tree *TypeTreeType, root *TypeTreeValue, geometry *MeshGe
 		if len(element.Children) != 16 {
 			return fmt.Errorf("Mesh bind pose element skeleton has %d children instead of sixteen", len(element.Children))
 		}
-		for elementIndex := int64(0); elementIndex < 16; elementIndex++ {
+		for elementIndex := range 16 {
 			element.Children[elementIndex].Value = matrix[elementIndex]
 		}
 		bindPose.Children = append(bindPose.Children, element)
@@ -349,7 +349,7 @@ func fillMeshBonesAABB(tree *TypeTreeType, root *TypeTreeValue, geometry *MeshGe
 	if err != nil {
 		return err
 	}
-	for boneIndex := int64(0); boneIndex < boneCount; boneIndex++ {
+	for boneIndex := range boneCount {
 		element, err := newMeshArrayElement(tree, bonesAABB, int(boneIndex))
 		if err != nil {
 			return err
@@ -369,7 +369,7 @@ func fillMeshBonesAABB(tree *TypeTreeType, root *TypeTreeValue, geometry *MeshGe
 // meshTransformPoint transforms one point with an e00 through e33 row-major matrix
 func meshTransformPoint(matrix [16]float32, point [3]float32) [3]float32 {
 	var result [3]float32
-	for row := int64(0); row < 3; row++ {
+	for row := range 3 {
 		result[row] = matrix[row*4]*point[0] + matrix[row*4+1]*point[1] + matrix[row*4+2]*point[2] + matrix[row*4+3]
 	}
 	return result
@@ -421,10 +421,7 @@ func fillMeshVariableBoneWeights(root *TypeTreeValue, geometry *MeshGeometry) er
 			if entryIndex == largest {
 				continue
 			}
-			scaled := int64(math.Round(float64(geometry.SkinWeights[entryIndex]) / sum * 65535))
-			if scaled > remainder {
-				scaled = remainder
-			}
+			scaled := min(int64(math.Round(float64(geometry.SkinWeights[entryIndex])/sum*65535)), remainder)
 			packed[entryIndex-cursor] = scaled
 			remainder -= scaled
 		}
@@ -468,7 +465,7 @@ func buildMeshFixedSkin(geometry *MeshGeometry) (*meshFixedSkin, error) {
 	}
 	cursor := int64(0)
 	singleBone := vertexCount != 0
-	for vertexIndex := int64(0); vertexIndex < vertexCount; vertexIndex++ {
+	for vertexIndex := range vertexCount {
 		count := int64(geometry.SkinCounts[vertexIndex])
 		if count > 4 {
 			fixed.Variable = true
@@ -483,7 +480,7 @@ func buildMeshFixedSkin(geometry *MeshGeometry) (*meshFixedSkin, error) {
 			bone   uint32
 		}
 		influences := make([]influence, count)
-		for entryIndex := int64(0); entryIndex < count; entryIndex++ {
+		for entryIndex := range count {
 			influences[entryIndex] = influence{weight: geometry.SkinWeights[cursor+entryIndex], bone: geometry.SkinIndices[cursor+entryIndex]}
 		}
 		cursor += count
@@ -492,12 +489,9 @@ func buildMeshFixedSkin(geometry *MeshGeometry) (*meshFixedSkin, error) {
 				influences[inner], influences[inner-1] = influences[inner-1], influences[inner]
 			}
 		}
-		top := count
-		if top > 4 {
-			top = 4
-		}
+		top := min(count, 4)
 		var topSum float32
-		for entryIndex := int64(0); entryIndex < top; entryIndex++ {
+		for entryIndex := range top {
 			topSum += influences[entryIndex].weight
 		}
 		if topSum <= 0 {
@@ -510,10 +504,7 @@ func buildMeshFixedSkin(geometry *MeshGeometry) (*meshFixedSkin, error) {
 			if entryIndex == 0 {
 				fixed.Weights16[vertexIndex][entryIndex] = uint16(remainder)
 			} else {
-				scaled := int64(math.Round(float64(influences[entryIndex].weight) / float64(topSum) * 65535))
-				if scaled > remainder {
-					scaled = remainder
-				}
+				scaled := min(int64(math.Round(float64(influences[entryIndex].weight)/float64(topSum)*65535)), remainder)
 				fixed.Weights16[vertexIndex][entryIndex] = uint16(scaled)
 				remainder -= scaled
 			}
@@ -550,7 +541,7 @@ func buildMeshChannels(geometry *MeshGeometry, skin *meshFixedSkin) []meshBuildC
 		channels = append(channels, meshBuildChannel{Slot: meshChannelColor, Format: 0, Dimension: 4, ComponentSize: 4, Put: putFloat4(geometry.Colors)})
 	}
 	uvStream := false
-	for setIndex := int64(0); setIndex < MeshTexCoordSetCount; setIndex++ {
+	for setIndex := range int64(MeshTexCoordSetCount) {
 		if len(geometry.TexCoords[setIndex]) == 0 {
 			continue
 		}
@@ -632,7 +623,7 @@ func fillMeshVertexData(tree *TypeTreeType, root *TypeTreeValue, geometry *MeshG
 	for sourceIndex, source := range sources {
 		base := streamOffsets[source.Stream] + int64(offsets[sourceIndex])
 		stride := strides[source.Stream]
-		for vertexIndex := int64(0); vertexIndex < vertexCount; vertexIndex++ {
+		for vertexIndex := range vertexCount {
 			at := base + vertexIndex*stride
 			for componentIndex := int64(0); componentIndex < int64(source.Dimension); componentIndex++ {
 				source.Put(vertexIndex, componentIndex, buffer[at+componentIndex*source.ComponentSize:])
@@ -648,7 +639,7 @@ func fillMeshVertexData(tree *TypeTreeType, root *TypeTreeValue, geometry *MeshG
 	for sourceIndex := range sources {
 		sourceBySlot[sources[sourceIndex].Slot] = int64(sourceIndex)
 	}
-	for slot := int64(0); slot < 14; slot++ {
+	for slot := range int64(14) {
 		element, err := newMeshArrayElement(tree, channelsValue, int(slot))
 		if err != nil {
 			return err
@@ -725,7 +716,7 @@ func newTypeTreeValueSkeleton(tt *TypeTreeType, idx int64) (*TypeTreeValue, int6
 
 // defaultTypeTreeScalar 返回标量类型的零值，其表示与解码器产生的值类型一致
 // defaultTypeTreeScalar returns a scalar type's zero value with the same representation the decoder produces
-func defaultTypeTreeScalar(typeName string) (interface{}, error) {
+func defaultTypeTreeScalar(typeName string) (any, error) {
 	switch typeName {
 	case "bool":
 		return false, nil
@@ -796,7 +787,7 @@ func meshValueField(value *TypeTreeValue, path ...string) (*TypeTreeValue, error
 
 // setMeshValue 设置路径末端标量字段的值
 // setMeshValue sets the value of the scalar field at the end of a path
-func setMeshValue(value *TypeTreeValue, scalar interface{}, path ...string) error {
+func setMeshValue(value *TypeTreeValue, scalar any, path ...string) error {
 	field, err := meshValueField(value, path...)
 	if err != nil {
 		return err
@@ -838,7 +829,7 @@ func setMeshAABB(field *TypeTreeValue, bounds meshAABBBounds) error {
 		return fmt.Errorf("nil AABB field")
 	}
 	var center, extent [3]float32
-	for axis := int64(0); axis < 3; axis++ {
+	for axis := range 3 {
 		center[axis] = (bounds.Min[axis] + bounds.Max[axis]) / 2
 		extent[axis] = (bounds.Max[axis] - bounds.Min[axis]) / 2
 	}

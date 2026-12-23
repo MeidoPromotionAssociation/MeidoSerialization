@@ -572,7 +572,7 @@ func encodeColliderStatusSlot(status ColliderStatusUnion, name string) (codec.Ra
 	if err != nil {
 		return nil, fmt.Errorf("encode %s: %w", name, err)
 	}
-	return codec.Raw(encoded), nil
+	return encoded, nil
 }
 
 // newColliderStatusForType 为已知 union 类型标记创建零值具体碰撞体

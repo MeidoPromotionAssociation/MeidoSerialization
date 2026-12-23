@@ -75,8 +75,8 @@ func (m *AnmService) ConvertAnmToJson(ctx context.Context, inputPath string, out
 	if err := checkConversionContext(ctx); err != nil {
 		return err
 	}
-	if strings.HasSuffix(outputPath, ".anm") {
-		outputPath = strings.TrimSuffix(outputPath, ".anm") + ".anm.json"
+	if before, ok := strings.CutSuffix(outputPath, ".anm"); ok {
+		outputPath = before + ".anm.json"
 	}
 
 	anmData, err := m.ReadAnmFile(inputPath)
@@ -95,8 +95,8 @@ func (m *AnmService) ConvertAnmToJson(ctx context.Context, inputPath string, out
 
 // ConvertJsonToAnm 接收输入文件路径和输出文件路径，将输入文件转换为 .anm 文件
 func (m *AnmService) ConvertJsonToAnm(ctx context.Context, inputPath string, outputPath string, maxOutputBytes int64) error {
-	if strings.HasSuffix(outputPath, ".json") {
-		outputPath = strings.TrimSuffix(outputPath, ".json") + ".anm"
+	if before, ok := strings.CutSuffix(outputPath, ".json"); ok {
+		outputPath = before + ".anm"
 	}
 
 	var anmData *COM3D2.Anm

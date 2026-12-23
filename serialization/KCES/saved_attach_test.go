@@ -11,7 +11,8 @@ import (
 	"github.com/MeidoPromotionAssociation/MeidoSerialization/v2/serialization/binaryio/stream"
 )
 
-func savedAttachString(value string) *string { return &value }
+//go:fix inline
+func savedAttachString(value string) *string { return new(value) }
 
 func TestSavedAttachHierarchyWritesCanonicalOrder(t *testing.T) {
 	values := map[string]SavedAttachPosRotScale{
@@ -52,14 +53,14 @@ func TestSavedAttachCurrentRoundTripPreservesVersionsAndDoesNotMutate(t *testing
 		Items: []SavedAttachData{
 			{
 				Version:                SavedAttachRecordVersion,
-				PartName:               savedAttachString("HatPoint"),
+				PartName:               new("HatPoint"),
 				Enabled:                true,
 				MyRID:                  math.MaxUint64,
 				MySlotID:               "accHat",
 				TargetRID:              42,
 				TargetSlotID:           "body",
 				TargetSlotNo:           math.MaxInt32,
-				TargetAttachPointName:  savedAttachString("Bip01 Head"),
+				TargetAttachPointName:  new("Bip01 Head"),
 				TargetVertexCount:      math.MaxInt32,
 				TargetVertexIndex:      math.MinInt32,
 				NewAttachVertexIndices: []int32{math.MinInt32, 0, math.MaxInt32},
@@ -148,7 +149,7 @@ func TestSavedAttachLegacy2000RecordNormalizesToExplicitLayout(t *testing.T) {
 		Version:   SavedAttachFileVersion,
 		Items: []SavedAttachData{{
 			Version:           SavedAttachFileVersion,
-			PartName:          savedAttachString("legacy-part"),
+			PartName:          new("legacy-part"),
 			Enabled:           true,
 			MySlotID:          "accHat",
 			TargetSlotID:      "body",
@@ -220,14 +221,14 @@ func TestSavedAttachLegacy2000RecordNormalizesToExplicitLayout(t *testing.T) {
 func TestSavedAttachRejectsMalformedAndGameIncompatibleData(t *testing.T) {
 	valid, err := EncodeSavedAttach(&SavedAttachFile{Signature: SavedAttachSignature, Version: SavedAttachFileVersion, Items: []SavedAttachData{{
 		Version:      SavedAttachRecordVersion,
-		PartName:     savedAttachString("part"),
+		PartName:     new("part"),
 		MySlotID:     "accHat",
 		TargetSlotID: "body",
 	}}})
 	if err != nil {
 		t.Fatal(err)
 	}
-	for cut := 0; cut < len(valid); cut++ {
+	for cut := range valid {
 		if _, err := DecodeSavedAttach(valid[:cut]); err == nil {
 			t.Fatalf("truncated wire at %d/%d bytes was accepted", cut, len(valid))
 		}
@@ -280,7 +281,7 @@ func TestSavedAttachRejectsMalformedAndGameIncompatibleData(t *testing.T) {
 		t.Fatalf("encode unsupported record version error=%v", err)
 	}
 
-	badSlot := &SavedAttachFile{Signature: SavedAttachSignature, Version: SavedAttachFileVersion, Items: []SavedAttachData{{Version: SavedAttachRecordVersion, PartName: savedAttachString("part"), MySlotID: "acchat", TargetSlotID: "body"}}}
+	badSlot := &SavedAttachFile{Signature: SavedAttachSignature, Version: SavedAttachFileVersion, Items: []SavedAttachData{{Version: SavedAttachRecordVersion, PartName: new("part"), MySlotID: "acchat", TargetSlotID: "body"}}}
 	wire, err := EncodeSavedAttach(badSlot)
 	if err != nil {
 		t.Fatalf("opaque SlotID encode error=%v", err)
@@ -289,7 +290,7 @@ func TestSavedAttachRejectsMalformedAndGameIncompatibleData(t *testing.T) {
 	if err != nil || decodedSlot.Items[0].MySlotID != "acchat" {
 		t.Fatalf("opaque SlotID round trip=%+v err=%v", decodedSlot, err)
 	}
-	for _, partName := range []*string{nil, savedAttachString("")} {
+	for _, partName := range []*string{nil, new("")} {
 		versionedLegacy := &SavedAttachFile{Signature: SavedAttachSignature, Version: SavedAttachFileVersion, Items: []SavedAttachData{{Version: 2000, PartName: partName, MySlotID: "body", TargetSlotID: "body"}}}
 		wire, err := EncodeSavedAttach(versionedLegacy)
 		if err != nil {
@@ -322,7 +323,7 @@ func TestSavedAttachRejectsMalformedAndGameIncompatibleData(t *testing.T) {
 	}
 
 	unrepresentable := &SavedAttachFile{Signature: SavedAttachSignature, Version: SavedAttachFileVersion, Items: []SavedAttachData{{
-		Version: 2000, PartName: savedAttachString("part"), MySlotID: "body", TargetSlotID: "body", TargetSlotNo: 1,
+		Version: 2000, PartName: new("part"), MySlotID: "body", TargetSlotID: "body", TargetSlotNo: 1,
 	}}}
 	if _, err := EncodeSavedAttach(unrepresentable); err == nil || !strings.Contains(err.Error(), "targetSlotNo") {
 		t.Fatalf("legacy record silently discarded targetSlotNo: %v", err)
@@ -353,7 +354,7 @@ func TestSavedAttachRejectsNegativeBoneHierarchyCount(t *testing.T) {
 
 func TestSavedAttachSlotIDStringsAreOpaque(t *testing.T) {
 	for _, value := range []string{"", "body", "accHat", "none", "accAcc73", "Body", "acchat", "2147483648", "body,1", "future-slot"} {
-		input := &SavedAttachFile{Signature: SavedAttachSignature, Version: SavedAttachFileVersion, Items: []SavedAttachData{{Version: SavedAttachRecordVersion, PartName: savedAttachString("part"), MySlotID: value, TargetSlotID: value}}}
+		input := &SavedAttachFile{Signature: SavedAttachSignature, Version: SavedAttachFileVersion, Items: []SavedAttachData{{Version: SavedAttachRecordVersion, PartName: new("part"), MySlotID: value, TargetSlotID: value}}}
 		wire, err := EncodeSavedAttach(input)
 		if err != nil {
 			t.Fatalf("EncodeSavedAttach(%q): %v", value, err)
@@ -452,7 +453,7 @@ func manualCurrentSavedAttach(t *testing.T, mySlot, targetSlot string, recordVer
 	if duplicateHierarchy {
 		mustWrite(bw.WriteBool(true))
 		mustWrite(bw.WriteInt32(2))
-		for i := 0; i < 2; i++ {
+		for range 2 {
 			mustWrite(bw.WriteString("same"))
 			mustWrite(bw.WriteFloat3([3]float32{}))
 			mustWrite(bw.WriteFloat3([3]float32{}))

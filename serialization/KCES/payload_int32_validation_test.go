@@ -12,7 +12,6 @@ func TestEncodeKCESPayloadAcceptsCLRInt32Boundaries(t *testing.T) {
 	}
 
 	for _, boundary := range boundaries {
-		boundary := boundary
 		t.Run(boundary.name+"/dynamic_bone", func(t *testing.T) {
 			status := NewDynamicBoneStatus()
 			status.Version = boundary.value
@@ -100,7 +99,6 @@ func TestEncodeKCESPayloadRejectsMismatchedRootType(t *testing.T) {
 	}
 
 	for _, test := range tests {
-		test := test
 		t.Run(test.name, func(t *testing.T) {
 			if _, err := EncodeKCESPayload(test.value, test.extension); err == nil {
 				t.Fatal("EncodeKCESPayload accepted a root type the extension does not declare")

@@ -8,7 +8,7 @@ import (
 )
 
 func TestDecodeDynamicBoneStatusRejectsUnknownShortArray(t *testing.T) {
-	msgpackData, err := msgpack.EncodeMsgpack([]interface{}{int64(999)})
+	msgpackData, err := msgpack.EncodeMsgpack([]any{int64(999)})
 	if err != nil {
 		t.Fatalf("EncodeMsgpack: %v", err)
 	}

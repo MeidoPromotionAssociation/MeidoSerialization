@@ -74,8 +74,8 @@ func (s *MenuService) ConvertMenuToJson(ctx context.Context, inputPath string, o
 	if err := checkConversionContext(ctx); err != nil {
 		return err
 	}
-	if strings.HasSuffix(outputPath, ".menu") {
-		outputPath = strings.TrimSuffix(outputPath, ".menu") + ".menu.json"
+	if before, ok := strings.CutSuffix(outputPath, ".menu"); ok {
+		outputPath = before + ".menu.json"
 	}
 
 	menuData, err := s.ReadMenuFile(inputPath)
@@ -93,8 +93,8 @@ func (s *MenuService) ConvertMenuToJson(ctx context.Context, inputPath string, o
 
 // ConvertJsonToMenu 接收输入文件路径和输出文件路径，将输入文件转换为 .menu 文件
 func (s *MenuService) ConvertJsonToMenu(ctx context.Context, inputPath string, outputPath string, maxOutputBytes int64) error {
-	if strings.HasSuffix(outputPath, ".json") {
-		outputPath = strings.TrimSuffix(outputPath, ".json") + ".menu"
+	if before, ok := strings.CutSuffix(outputPath, ".json"); ok {
+		outputPath = before + ".menu"
 	}
 
 	var menuData *COM3D2.Menu

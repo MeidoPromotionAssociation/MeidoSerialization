@@ -91,13 +91,13 @@ func (v *indexedObjectTestSparse) CodecDecodeSelf(d *codec.Decoder) {
 }
 
 func TestIndexedObjectSelferRoundTripsCurrentNestedLayout(t *testing.T) {
-	wire, err := EncodeMsgpack([]interface{}{
-		[]interface{}{
-			[]interface{}{int64(7), "first"},
-			[]interface{}{int64(8), "second"},
+	wire, err := EncodeMsgpack([]any{
+		[]any{
+			[]any{int64(7), "first"},
+			[]any{int64(8), "second"},
 		},
-		map[string]interface{}{
-			"full": []interface{}{int64(9), "map"},
+		map[string]any{
+			"full": []any{int64(9), "map"},
 		},
 	})
 	if err != nil {
@@ -124,7 +124,7 @@ func TestIndexedObjectSelferRoundTripsCurrentNestedLayout(t *testing.T) {
 }
 
 func TestIndexedObjectSelferRejectsWrongWidths(t *testing.T) {
-	for _, fields := range [][]interface{}{
+	for _, fields := range [][]any{
 		{int64(7)},
 		{int64(7), "text", true},
 	} {
@@ -140,7 +140,7 @@ func TestIndexedObjectSelferRejectsWrongWidths(t *testing.T) {
 }
 
 func TestIndexedObjectSelferRejectsNonNilSparseSlot(t *testing.T) {
-	wire, err := EncodeMsgpack([]interface{}{int64(7), true, "text"})
+	wire, err := EncodeMsgpack([]any{int64(7), true, "text"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -151,10 +151,10 @@ func TestIndexedObjectSelferRejectsNonNilSparseSlot(t *testing.T) {
 }
 
 func TestIndexedObjectSelferRejectsNilInValuePositions(t *testing.T) {
-	for name, wireValue := range map[string]interface{}{
-		"scalar": []interface{}{nil, "text"},
-		"slice":  []interface{}{[]interface{}{nil}, map[string]interface{}{}},
-		"map":    []interface{}{[]interface{}{}, map[string]interface{}{"null": nil}},
+	for name, wireValue := range map[string]any{
+		"scalar": []any{nil, "text"},
+		"slice":  []any{[]any{nil}, map[string]any{}},
+		"map":    []any{[]any{}, map[string]any{"null": nil}},
 	} {
 		t.Run(name, func(t *testing.T) {
 			wire, err := EncodeMsgpack(wireValue)
@@ -177,7 +177,7 @@ func TestIndexedObjectSelferRejectsNilInValuePositions(t *testing.T) {
 }
 
 func TestIndexedObjectSelferFlattensExplicitInlineBase(t *testing.T) {
-	wire, err := EncodeMsgpack([]interface{}{int64(7), "base", true})
+	wire, err := EncodeMsgpack([]any{int64(7), "base", true})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -196,7 +196,7 @@ func TestIndexedObjectSelferFlattensExplicitInlineBase(t *testing.T) {
 		t.Fatalf("inline wire changed: got % x, want % x", reencoded, wire)
 	}
 
-	shortWire, err := EncodeMsgpack([]interface{}{int64(8)})
+	shortWire, err := EncodeMsgpack([]any{int64(8)})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -206,9 +206,9 @@ func TestIndexedObjectSelferFlattensExplicitInlineBase(t *testing.T) {
 }
 
 func TestIndexedObjectSelferUsesMessagePackReadSingleConversions(t *testing.T) {
-	wire, err := EncodeMsgpack([]interface{}{
+	wire, err := EncodeMsgpack([]any{
 		math.MaxFloat64,
-		[]interface{}{math.NaN(), math.Inf(-1), int64(-7), uint64(9)},
+		[]any{math.NaN(), math.Inf(-1), int64(-7), uint64(9)},
 	})
 	if err != nil {
 		t.Fatal(err)

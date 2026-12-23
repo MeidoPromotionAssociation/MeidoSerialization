@@ -1,7 +1,8 @@
 package KCES
 
+//go:fix inline
 func testStringPointer(value string) *string {
-	return &value
+	return new(value)
 }
 
 func testStringValue(value *string) string {

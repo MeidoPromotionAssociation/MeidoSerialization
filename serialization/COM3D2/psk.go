@@ -109,7 +109,7 @@ func ReadPsk(r io.Reader) (*Psk, error) {
 
 		if groupCount > 0 {
 			psk.PanierRadiusDistribGroups = makeCountedSliceForAppend[PanierRadiusGroup](groupCount)
-			for i := int32(0); i < groupCount; i++ {
+			for range groupCount {
 				boneName, err := reader.ReadString()
 				if err != nil {
 					return nil, fmt.Errorf("read bone name failed: %w", err)
@@ -248,7 +248,7 @@ func ReadPsk(r io.Reader) (*Psk, error) {
 
 	// 19. 读取硬度值数组
 	// 19. Read the hardness value array
-	for i := 0; i < 4; i++ {
+	for i := range 4 {
 		hardValue, err := reader.ReadFloat32()
 		if err != nil {
 			return nil, fmt.Errorf("read hard value %d failed: %w", i, err)
@@ -299,7 +299,7 @@ func (p Psk) Dump(w io.Writer) error {
 			return fmt.Errorf("write panier radius group count failed: %w", err)
 		}
 
-		for i := int32(0); i < groupCount; i++ {
+		for i := range groupCount {
 			group := p.PanierRadiusDistribGroups[i]
 			if err := writer.WriteString(group.BoneName); err != nil {
 				return fmt.Errorf("write bone name failed: %w", err)
@@ -401,7 +401,7 @@ func (p Psk) Dump(w io.Writer) error {
 
 	// 19. 写硬度值数组
 	// 19. Write the hardness value array
-	for i := 0; i < 4; i++ {
+	for i := range 4 {
 		if err := writer.WriteFloat32(p.HardValues[i]); err != nil {
 			return fmt.Errorf("write hard value %d failed: %w", i, err)
 		}

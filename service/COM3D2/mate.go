@@ -75,8 +75,8 @@ func (m *MateService) ConvertMateToJson(ctx context.Context, inputPath string, o
 	if err := checkConversionContext(ctx); err != nil {
 		return err
 	}
-	if strings.HasSuffix(outputPath, ".mate") {
-		outputPath = strings.TrimSuffix(outputPath, ".mate") + ".mate.json"
+	if before, ok := strings.CutSuffix(outputPath, ".mate"); ok {
+		outputPath = before + ".mate.json"
 	}
 
 	mateData, err := m.ReadMateFile(inputPath)
@@ -95,8 +95,8 @@ func (m *MateService) ConvertMateToJson(ctx context.Context, inputPath string, o
 
 // ConvertJsonToMate 接收输入文件路径和输出文件路径，将输入文件转换为 .mate 文件
 func (m *MateService) ConvertJsonToMate(ctx context.Context, inputPath string, outputPath string, maxOutputBytes int64) error {
-	if strings.HasSuffix(outputPath, ".json") {
-		outputPath = strings.TrimSuffix(outputPath, ".json") + ".mate"
+	if before, ok := strings.CutSuffix(outputPath, ".json"); ok {
+		outputPath = before + ".mate"
 	}
 
 	var mateData *COM3D2.Mate

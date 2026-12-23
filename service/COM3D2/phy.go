@@ -74,8 +74,8 @@ func (m *PhyService) ConvertPhyToJson(ctx context.Context, inputPath string, out
 	if err := checkConversionContext(ctx); err != nil {
 		return err
 	}
-	if strings.HasSuffix(outputPath, ".phy") {
-		outputPath = strings.TrimSuffix(outputPath, ".phy") + ".phy.json"
+	if before, ok := strings.CutSuffix(outputPath, ".phy"); ok {
+		outputPath = before + ".phy.json"
 	}
 
 	phyData, err := m.ReadPhyFile(inputPath)
@@ -94,8 +94,8 @@ func (m *PhyService) ConvertPhyToJson(ctx context.Context, inputPath string, out
 
 // ConvertJsonToPhy 接收输入文件路径和输出文件路径，将输入文件转换为 .phy 文件
 func (m *PhyService) ConvertJsonToPhy(ctx context.Context, inputPath string, outputPath string, maxOutputBytes int64) error {
-	if strings.HasSuffix(outputPath, ".json") {
-		outputPath = strings.TrimSuffix(outputPath, ".json") + ".phy"
+	if before, ok := strings.CutSuffix(outputPath, ".json"); ok {
+		outputPath = before + ".phy"
 	}
 
 	var phyData *COM3D2.Phy

@@ -9,7 +9,7 @@ import (
 )
 
 func TestDecodeCompressedMsgpack_PropagatesRecognizedEnvelopeErrors(t *testing.T) {
-	raw, err := msgpack.EncodeMsgpack([]interface{}{int64(1000), "payload long enough to produce a compressed envelope"})
+	raw, err := msgpack.EncodeMsgpack([]any{int64(1000), "payload long enough to produce a compressed envelope"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -21,7 +21,7 @@ func TestDecodeCompressedMsgpack_PropagatesRecognizedEnvelopeErrors(t *testing.T
 		t.Fatalf("compressed envelope too short: %d", len(compressed))
 	}
 
-	var out []interface{}
+	var out []any
 	err = decodeCompressedMsgpack(compressed[:len(compressed)-1], &out, "test value")
 	if err == nil {
 		t.Fatal("corrupt recognized LZ4 envelope unexpectedly decoded")
@@ -47,11 +47,11 @@ func TestNumericHelpersPreserveCLRFloatConversionsAndRejectNegativeUnsignedValue
 }
 
 func TestDecodeCompressedMsgpack_AllowsOrdinaryMessagePack(t *testing.T) {
-	raw, err := msgpack.EncodeMsgpack([]interface{}{int64(1000), "plain"})
+	raw, err := msgpack.EncodeMsgpack([]any{int64(1000), "plain"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	var out []interface{}
+	var out []any
 	if err := decodeCompressedMsgpack(raw, &out, "plain value"); err != nil {
 		t.Fatalf("ordinary MessagePack rejected: %v", err)
 	}

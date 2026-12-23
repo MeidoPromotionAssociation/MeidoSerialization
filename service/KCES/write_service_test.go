@@ -66,12 +66,12 @@ func TestKCESDirectWritersMatchNativeEncoders(t *testing.T) {
 	hitCheck.Entries = []serializationKCES.HitCheckEntry{}
 	jsonText := json.RawMessage(`{"version":1000,"ids":[1,2]}`)
 	undressData := &serializationKCES.UndressArchiveTarget{
-		Format:    writeServiceTestString("1.2.2"),
-		DataGroup: &[]serializationKCES.UndressGroup{{Label: writeServiceTestString("Group_0000"), Indices: &[]int32{7, 11}}},
+		Format:    new("1.2.2"),
+		DataGroup: &[]serializationKCES.UndressGroup{{Label: new("Group_0000"), Indices: &[]int32{7, 11}}},
 	}
 	undressPartsData := &serializationKCES.UndressPrecomputeTarget{
 		OneGroupLooker: &serializationKCES.UndressGroupLooker{
-			Targets: &[]serializationKCES.UndressGroupKey{{Lyr: writeServiceTestInt32(0), Lbl: writeServiceTestString("Group_0000")}},
+			Targets: &[]serializationKCES.UndressGroupKey{{Lyr: writeServiceTestInt32(0), Lbl: new("Group_0000")}},
 		},
 	}
 	psk := &serializationCOM3D2.Psk{Signature: "CM3D21_PSK", Version: 217}
@@ -345,8 +345,12 @@ func TestKCESDirectWritersValidateBeforeCreatingOutput(t *testing.T) {
 
 // writeServiceTestString 返回指向给定字符串的指针，供 Unity JsonUtility 文档的可选成员使用
 // writeServiceTestString returns a pointer to the given string for the optional members of Unity JsonUtility documents
-func writeServiceTestString(value string) *string { return &value }
+//
+//go:fix inline
+func writeServiceTestString(value string) *string { return new(value) }
 
 // writeServiceTestInt32 返回指向给定整数的指针，供 Unity JsonUtility 文档的可选成员使用
 // writeServiceTestInt32 returns a pointer to the given integer for the optional members of Unity JsonUtility documents
-func writeServiceTestInt32(value int32) *int32 { return &value }
+//
+//go:fix inline
+func writeServiceTestInt32(value int32) *int32 { return new(value) }

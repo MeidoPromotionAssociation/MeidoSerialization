@@ -114,7 +114,7 @@ func TestMiscService_NSONRoundTrip(t *testing.T) {
 	if err := json.Unmarshal(mustReadTestFile(t, jsonPath), &document); err != nil {
 		t.Fatalf("unmarshal editing document: %v", err)
 	}
-	var gotDocument, wantDocument interface{}
+	var gotDocument, wantDocument any
 	if err := json.Unmarshal(document, &gotDocument); err != nil {
 		t.Fatalf("unmarshal editing document body: %v", err)
 	}
@@ -141,11 +141,8 @@ func TestMiscService_FixedSamplesJSONRoundTrip(t *testing.T) {
 	pathsByExt := fixedMiscServiceSamplesByExt(t)
 	service := &MiscService{}
 	for ext, paths := range pathsByExt {
-		ext := ext
-		paths := paths
 		t.Run(ext, func(t *testing.T) {
 			for _, sample := range paths {
-				sample := sample
 				t.Run(filepath.Base(sample), func(t *testing.T) {
 					name := filepath.Base(sample)
 					tmpDir := t.TempDir()

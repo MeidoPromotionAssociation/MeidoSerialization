@@ -53,7 +53,7 @@ func TestTextureChainSizeMatchesLevelSum(t *testing.T) {
 	const width, height = int64(1024), int64(1024)
 	levelCount := MaxMipCount(width, height)
 	sum := int64(0)
-	for level := int32(0); level < levelCount; level++ {
+	for level := range levelCount {
 		sum += TextureLevelSize(TextureFormatRGBA32, width, height, level)
 	}
 	if got := TextureChainSize(TextureFormatRGBA32, width, height, levelCount); got != sum {

@@ -62,7 +62,7 @@ func DecodeGradPointsData(data []byte) (*GradPointsData, error) {
 		return nil, fmt.Errorf("unsupported GradPointsData indexed-array width %d, expected 7", fieldCount)
 	}
 	value := &GradPointsData{}
-	for field := int64(0); field < 7; field++ {
+	for field := range 7 {
 		switch field {
 		case 0:
 			value.GradPointParam, err = reader.readColorMapList("gradPointParam")
@@ -304,7 +304,7 @@ func (r *gradPointsMessagePackReader) readColorMapList(context string) ([]map[in
 		return nil, err
 	}
 	values := makeKCESCountedSliceForAppend[map[int32]int32](uint64(count))
-	for index := int64(0); index < count; index++ {
+	for index := range count {
 		entryContext := fmt.Sprintf("%s[%d]", context, index)
 		if r.tryReadNil() {
 			values = append(values, nil)
@@ -315,7 +315,7 @@ func (r *gradPointsMessagePackReader) readColorMapList(context string) ([]map[in
 			return nil, err
 		}
 		entry := makeKCESCountedMap[int32, int32](uint64(entryCount))
-		for pair := int64(0); pair < entryCount; pair++ {
+		for pair := range entryCount {
 			key, err := r.readInt32(fmt.Sprintf("%s key[%d]", entryContext, pair))
 			if err != nil {
 				return nil, err
@@ -345,7 +345,7 @@ func (r *gradPointsMessagePackReader) readFloat32List(context string) ([]float32
 		return nil, err
 	}
 	values := makeKCESCountedSliceForAppend[float32](uint64(count))
-	for index := int64(0); index < count; index++ {
+	for index := range count {
 		value, err := r.readSingle(fmt.Sprintf("%s[%d]", context, index))
 		if err != nil {
 			return nil, err

@@ -18,8 +18,8 @@ func writeTestPNG(t *testing.T, path string, width int32, height int32) []byte {
 	t.Helper()
 	img := image.NewNRGBA(image.Rect(0, 0, int(width), int(height)))
 	want := make([]byte, 0, int(width)*int(height)*4)
-	for y := int32(0); y < height; y++ {
-		for x := int32(0); x < width; x++ {
+	for y := range height {
+		for x := range width {
 			pixel := color.NRGBA{R: uint8(10 + x*40), G: uint8(20 + y*40), B: uint8(30 + x + y), A: 255}
 			img.SetNRGBA(int(x), int(y), pixel)
 			want = append(want, pixel.R, pixel.G, pixel.B, pixel.A)
@@ -162,8 +162,8 @@ func readTestMipCount(t *testing.T, path string) int32 {
 func writeTestPNGWithAlpha(t *testing.T, path string, width int32, height int32, alpha uint8) {
 	t.Helper()
 	img := image.NewNRGBA(image.Rect(0, 0, int(width), int(height)))
-	for y := int32(0); y < height; y++ {
-		for x := int32(0); x < width; x++ {
+	for y := range height {
+		for x := range width {
 			img.SetNRGBA(int(x), int(y), color.NRGBA{R: uint8(10 + x*40), G: uint8(20 + y*40), B: uint8(30 + x + y), A: alpha})
 		}
 	}

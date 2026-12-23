@@ -118,7 +118,7 @@ func TestGP03BridgeServiceStrictJSONAndRouting(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var object map[string]interface{}
+	var object map[string]any
 	if err := json.Unmarshal(validJSON, &object); err != nil {
 		t.Fatal(err)
 	}

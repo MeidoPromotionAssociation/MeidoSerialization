@@ -37,7 +37,7 @@ func TestIndexedObjectsRejectTrailingRootData(t *testing.T) {
 
 func TestSparseSlotsRejectNonNilValues(t *testing.T) {
 	// MenuAssets key 24 is a fixed sparse slot in the game's current layout
-	menu := make([]interface{}, 31)
+	menu := make([]any, 31)
 	menu[0] = int64(1005)
 	menu[1] = uint64(1)
 	menu[2] = uint64(2)
@@ -46,9 +46,9 @@ func TestSparseSlotsRejectNonNilValues(t *testing.T) {
 	menu[9] = false
 	menu[10] = false
 	menu[11] = false
-	menu[12] = []interface{}{}
+	menu[12] = []any{}
 	menu[15] = uint64(0)
-	menu[16] = map[uint64]interface{}{}
+	menu[16] = map[uint64]any{}
 	menu[19] = uint64(0)
 	menu[20] = uint64(0)
 	menu[22] = false
@@ -58,7 +58,7 @@ func TestSparseSlotsRejectNonNilValues(t *testing.T) {
 	menu[26] = false
 	menu[29] = int64(0)
 	menu[30] = int64(0)
-	wire := compressIndexedTestValue(t, []interface{}{"menuassets", []interface{}{menu}})
+	wire := compressIndexedTestValue(t, []any{"menuassets", []any{menu}})
 	if _, err := DecodeMenuAssets(wire); err == nil || !strings.Contains(err.Error(), "sparse slot") {
 		t.Fatalf("DecodeMenuAssets() error = %v, want sparse-slot rejection", err)
 	}
@@ -66,10 +66,10 @@ func TestSparseSlotsRejectNonNilValues(t *testing.T) {
 
 func TestUnknownColliderTagIsRejected(t *testing.T) {
 	// The first slot is the discriminator used by the collider union
-	data := lengthPrefixedIndexedTestValue(t, []interface{}{
+	data := lengthPrefixedIndexedTestValue(t, []any{
 		int64(1000),
-		[]interface{}{
-			[]interface{}{int64(99), []interface{}{}},
+		[]any{
+			[]any{int64(99), []any{}},
 		},
 		nil,
 	})
@@ -78,7 +78,7 @@ func TestUnknownColliderTagIsRejected(t *testing.T) {
 	}
 }
 
-func compressIndexedTestValue(t *testing.T, value interface{}) []byte {
+func compressIndexedTestValue(t *testing.T, value any) []byte {
 	t.Helper()
 	h := &codec.MsgpackHandle{}
 	h.Raw = true
@@ -94,7 +94,7 @@ func compressIndexedTestValue(t *testing.T, value interface{}) []byte {
 	return compressed
 }
 
-func lengthPrefixedIndexedTestValue(t *testing.T, value interface{}) []byte {
+func lengthPrefixedIndexedTestValue(t *testing.T, value any) []byte {
 	t.Helper()
 	return AddLengthPrefix(compressIndexedTestValue(t, value))
 }
@@ -146,26 +146,26 @@ func assertRawNil(t *testing.T, raw codec.Raw, label string) {
 	}
 }
 
-func colliderCapsuleIndexedTestValue(version int32) []interface{} {
-	return []interface{}{
+func colliderCapsuleIndexedTestValue(version int32) []any {
+	return []any{
 		int64(version), "parent", "name",
-		[]interface{}{float32(0), float32(0), float32(0)},
-		[]interface{}{float32(0), float32(0), float32(0), float32(1)},
-		[]interface{}{float32(1), float32(1), float32(1)},
-		[]interface{}{float32(0), float32(0), float32(0)},
+		[]any{float32(0), float32(0), float32(0)},
+		[]any{float32(0), float32(0), float32(0), float32(1)},
+		[]any{float32(1), float32(1), float32(1)},
+		[]any{float32(0), float32(0), float32(0)},
 		int64(0), int64(VectorTypeY), false,
 		float32(0.5), float32(0.5), float32(0),
 	}
 }
 
-func colliderMaidPropIndexedTestValue(version int32) []interface{} {
-	value := append([]interface{}(nil), colliderCapsuleIndexedTestValue(version)...)
+func colliderMaidPropIndexedTestValue(version int32) []any {
+	value := append([]any(nil), colliderCapsuleIndexedTestValue(version)...)
 	value = append(value, nil, nil, nil)
 	return append(value,
-		[]interface{}{},
-		[]interface{}{float32(0), float32(0), float32(0)},
-		[]interface{}{}, float32(1),
-		[]interface{}{}, float32(1),
-		[]interface{}{}, []interface{}{}, []interface{}{},
+		[]any{},
+		[]any{float32(0), float32(0), float32(0)},
+		[]any{}, float32(1),
+		[]any{}, float32(1),
+		[]any{}, []any{}, []any{},
 	)
 }

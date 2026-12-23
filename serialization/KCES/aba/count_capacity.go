@@ -9,19 +9,13 @@ const abaInitialCollectionCapacity = 1024
 // makeABACountedSliceForAppend 创建按线格式计数追加元素且限制初始容量的切片
 // makeABACountedSliceForAppend creates a slice for appending a wire-counted collection with capped initial capacity
 func makeABACountedSliceForAppend[T any](count int64) []T {
-	capacity := count
-	if capacity > abaInitialCollectionCapacity {
-		capacity = abaInitialCollectionCapacity
-	}
+	capacity := min(count, abaInitialCollectionCapacity)
 	return make([]T, 0, capacity)
 }
 
 // makeABACountedMap 创建按线格式计数填充且限制初始容量的映射
 // makeABACountedMap creates a map for a wire-counted collection with capped initial capacity
 func makeABACountedMap[K comparable, V any](count int64) map[K]V {
-	capacity := count
-	if capacity > abaInitialCollectionCapacity {
-		capacity = abaInitialCollectionCapacity
-	}
+	capacity := min(count, abaInitialCollectionCapacity)
 	return make(map[K]V, capacity)
 }

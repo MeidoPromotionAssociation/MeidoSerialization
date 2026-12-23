@@ -103,8 +103,8 @@ func (s *PresetService) ConvertPresetToJson(ctx context.Context, inputPath strin
 	if err := checkConversionContext(ctx); err != nil {
 		return err
 	}
-	if strings.HasSuffix(outputPath, ".preset") {
-		outputPath = strings.TrimSuffix(outputPath, ".preset") + ".preset.json"
+	if before, ok := strings.CutSuffix(outputPath, ".preset"); ok {
+		outputPath = before + ".preset.json"
 	}
 
 	presetData, err := s.ReadPresetFile(inputPath)
@@ -123,8 +123,8 @@ func (s *PresetService) ConvertPresetToJson(ctx context.Context, inputPath strin
 
 // ConvertJsonToPreset 接收输入文件路径和输出文件路径，将输入文件转换为 .preset 文件
 func (s *PresetService) ConvertJsonToPreset(ctx context.Context, inputPath string, outputPath string, maxOutputBytes int64) error {
-	if strings.HasSuffix(outputPath, ".json") {
-		outputPath = strings.TrimSuffix(outputPath, ".json") + ".preset"
+	if before, ok := strings.CutSuffix(outputPath, ".json"); ok {
+		outputPath = before + ".preset"
 	}
 
 	var presetData *COM3D2.Preset

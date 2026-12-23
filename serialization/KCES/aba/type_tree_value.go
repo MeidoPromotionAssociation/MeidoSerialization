@@ -13,7 +13,7 @@ import (
 type TypeTreeValue struct {
 	TypeName   string           // Unity 类型名 / Unity type name
 	Name       string           // 字段名或节点名 / Field or node name
-	Value      interface{}      // 原始标量值或字节数组 / Raw scalar value or byte array
+	Value      any              // 原始标量值或字节数组 / Raw scalar value or byte array
 	Children   []*TypeTreeValue // 子节点列表 / Child node list
 	NodeIndex  int64            // 对应 TypeTree 节点索引 / Corresponding TypeTree node index
 	ByteOffset int64            // 值在对象数据中的起始偏移 / Start offset of the value in object data
@@ -280,7 +280,7 @@ func readArrayValue(tt *TypeTreeType, r *binaryio.EndianReader, idx int64, v *Ty
 	}
 
 	v.Children = makeABACountedSliceForAppend[*TypeTreeValue](size)
-	for i := int64(0); i < size; i++ {
+	for i := range size {
 		before := r.Pos()
 		child, _, err := readTypeTreeValue(tt, r, dataNodeIdx)
 		if err != nil {

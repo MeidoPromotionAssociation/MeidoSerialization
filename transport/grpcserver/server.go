@@ -425,7 +425,7 @@ func (s *Server) resolveInput(ctx context.Context, input *serializationv1.Artifa
 
 // resolveInputLocation 将内联数据、直接路径、受限文件引用或 blob 引用转换为应用输入源
 // resolveInputLocation converts inline data, a direct path, a confined file reference, or a blob reference into an application source
-func (s *Server) resolveInputLocation(name string, location interface{}) (application.Source, error) {
+func (s *Server) resolveInputLocation(name string, location any) (application.Source, error) {
 	switch location := location.(type) {
 	case *serializationv1.ArtifactInput_InlineData:
 		return s.resolveInlineInput(name, location.InlineData)

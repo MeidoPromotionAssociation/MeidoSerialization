@@ -13,7 +13,6 @@ import (
 
 func TestKCESExportedNeiSamples(t *testing.T) {
 	for _, path := range kcesExportedAssetSamplePaths(t, ".nei") {
-		path := path
 		t.Run(filepath.Base(path), func(t *testing.T) {
 			data := readKCESExportedAssetSample(t, path)
 			nei, err := ReadNei(bytes.NewReader(data), nil)
@@ -37,7 +36,6 @@ func TestKCESExportedNeiSamples(t *testing.T) {
 
 func TestKCESExportedPskSamples(t *testing.T) {
 	for _, path := range kcesExportedAssetSamplePaths(t, ".psk") {
-		path := path
 		t.Run(filepath.Base(path), func(t *testing.T) {
 			data := readKCESExportedAssetSample(t, path)
 			psk, err := ReadPsk(bytes.NewReader(data))

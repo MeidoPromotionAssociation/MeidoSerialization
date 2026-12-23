@@ -133,7 +133,6 @@ func TestKCES2PartServicesDeriveLookupFieldsFromDestinationPath(t *testing.T) {
 	parts := &PartsService{}
 	fileTypeService := &FileTypeService{}
 	for _, test := range tests {
-		test := test
 		t.Run(test.name, func(t *testing.T) {
 			dir := t.TempDir()
 			outputPath := filepath.Join(dir, test.outputName)

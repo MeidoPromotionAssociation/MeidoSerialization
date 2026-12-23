@@ -139,7 +139,7 @@ func Read(r io.Reader, key []byte) (*Table, error) {
 	// Read the offset and length of every cell
 	offsets := make([]uint32, totalCells)
 	lengths := make([]uint32, totalCells)
-	for i := int64(0); i < totalCells; i++ {
+	for i := range totalCells {
 
 		// 该单元格内容在字符串数据区中的起始偏移，以 0 为该数据区起点
 		// 该值用于随机访问，解析器稍后按它定位单元格
@@ -180,7 +180,7 @@ func Read(r io.Reader, key []byte) (*Table, error) {
 	// Cells cannot be assumed to be stored contiguously in index order
 	// Encoding detection needs whole-table information, so all raw bytes are collected before decoding
 	rawCells := make([][]byte, totalCells)
-	for i := int64(0); i < totalCells; i++ {
+	for i := range totalCells {
 		offset := uint64(offsets[i])
 		length := uint64(lengths[i])
 
@@ -195,7 +195,7 @@ func Read(r io.Reader, key []byte) (*Table, error) {
 
 	encoding := DetectTextEncoding(rawCells)
 
-	for i := int64(0); i < totalCells; i++ {
+	for i := range totalCells {
 		if rawCells[i] == nil {
 			continue
 		}
@@ -486,7 +486,7 @@ func generateIV(ivSeed []byte) []byte {
 
 	// 线性反馈移位寄存器算法
 	// Linear-feedback shift-register algorithm
-	for i := int64(0); i < 4; i++ {
+	for range 4 {
 		n := seed[0] ^ (seed[0] << 11)
 		seed[0] = seed[1]
 		seed[1] = seed[2]

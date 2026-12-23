@@ -172,10 +172,7 @@ func makeCountedSliceForAppend[T any](count int32) []T {
 		return make([]T, 0)
 	}
 	const maxInitialCapacity = 1024
-	capacity := count
-	if capacity > maxInitialCapacity {
-		capacity = maxInitialCapacity
-	}
+	capacity := min(count, maxInitialCapacity)
 	return make([]T, 0, capacity)
 }
 
@@ -211,7 +208,7 @@ func ReadAnimationCurve(reader *stream.BinaryReader) (AnimationCurve, error) {
 		return AnimationCurve{}, nil
 	}
 	keyframes := makeCountedSliceForAppend[Keyframe](n)
-	for i := int32(0); i < n; i++ {
+	for range n {
 		// 读取关键帧时间
 		// Read the keyframe time
 		t, err := reader.ReadFloat32()

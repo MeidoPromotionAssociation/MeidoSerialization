@@ -369,22 +369,23 @@ func (arc *Arc) CopyFile(srcPath string, dstPath string) error {
 func globToRegex(glob string) (*regexp.Regexp, error) {
 	// 仅执行简单转换，将星号替换为任意字符串、问号替换为任意字符，并转义正则元字符
 	// Perform a simple translation of * to .*, ? to ., and escape regular-expression metacharacters
-	rx := "^"
+	var rx strings.Builder
+	rx.WriteString("^")
 	for i := 0; i < len(glob); i++ {
 		c := glob[i]
 		switch c {
 		case '*':
-			rx += ".*"
+			rx.WriteString(".*")
 		case '?':
-			rx += "."
+			rx.WriteString(".")
 		case '.', '+', '(', ')', '[', ']', '{', '}', '^', '$', '|', '\\':
-			rx += "\\" + string(c)
+			rx.WriteString("\\" + string(c))
 		default:
-			rx += string(c)
+			rx.WriteString(string(c))
 		}
 	}
-	rx += "$"
-	r, err := regexp.Compile(rx)
+	rx.WriteString("$")
+	r, err := regexp.Compile(rx.String())
 	if err != nil {
 		return nil, fmt.Errorf("invalid glob pattern: %s", glob)
 	}

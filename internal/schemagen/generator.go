@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"reflect"
 	"sort"
 	"strconv"
@@ -39,7 +40,7 @@ type spec struct {
 	customize func(*jsonschema.Schema) error
 }
 
-func typeOf[T any]() reflect.Type { return reflect.TypeOf((*T)(nil)).Elem() }
+func typeOf[T any]() reflect.Type { return reflect.TypeFor[T]() }
 
 func Specs() []string {
 	result := make([]string, 0, len(formatSpecs()))
@@ -89,9 +90,7 @@ func Generate(formatID string) (Document, error) {
 		if root.Defs == nil {
 			root.Defs = make(map[string]*jsonschema.Schema)
 		}
-		for name, value := range definitions {
-			root.Defs[name] = value
-		}
+		maps.Copy(root.Defs, definitions)
 	}
 	if err := applyKnowledgeAnnotations(id, root); err != nil {
 		return Document{}, fmt.Errorf("apply knowledge annotations %s: %w", id, err)
@@ -227,7 +226,8 @@ func forbidProperties(names ...string) []*jsonschema.Schema {
 	return result
 }
 
-func anyPtr(value any) *any { return &value }
+//go:fix inline
+func anyPtr(value any) *any { return new(value) }
 
 func falseSchema() *jsonschema.Schema { return &jsonschema.Schema{Not: &jsonschema.Schema{}} }
 

@@ -58,7 +58,7 @@ const priorityMaterialFixVersion = 1000
 
 // DecodePriorityMaterial 从 MessagePack indexed array 解码单个 PriorityMaterial
 // DecodePriorityMaterial decodes one PriorityMaterial from a MessagePack indexed array
-func DecodePriorityMaterial(arr []interface{}) (*PriorityMaterial, error) {
+func DecodePriorityMaterial(arr []any) (*PriorityMaterial, error) {
 	pm := &PriorityMaterial{}
 	if err := decodeRawMsgpackArray(arr, pm, "PriorityMaterial"); err != nil {
 		return nil, err
@@ -70,11 +70,11 @@ func DecodePriorityMaterial(arr []interface{}) (*PriorityMaterial, error) {
 // 此兼容辅助函数没有 error 返回值，因此无法报告超出 Int32 的 Version，需检查游戏线格式时应使用 EncodePriorityMaterialAssets
 // EncodePriorityMaterial encodes PriorityMaterial as a MessagePack indexed array
 // This compatibility helper has no error return and cannot report an out-of-Int32 Version, so use EncodePriorityMaterialAssets for checked game wire
-func EncodePriorityMaterial(pm *PriorityMaterial) []interface{} {
+func EncodePriorityMaterial(pm *PriorityMaterial) []any {
 	if pm == nil {
 		return nil
 	}
-	return []interface{}{
+	return []any{
 		int64(pm.Version),
 		pm.ID,
 		pm.FileName,

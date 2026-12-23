@@ -256,7 +256,7 @@ func TestJSONStringPayloadRejectsInvalidInnerJSON(t *testing.T) {
 }
 
 func TestKCESPayloadRejectsUnknownExtension(t *testing.T) {
-	msgpackData, err := msgpack.EncodeMsgpack([]interface{}{int64(1000), []interface{}{"union-like", uint64(42)}})
+	msgpackData, err := msgpack.EncodeMsgpack([]any{int64(1000), []any{"union-like", uint64(42)}})
 	if err != nil {
 		t.Fatalf("EncodeMsgpack: %v", err)
 	}
@@ -364,20 +364,18 @@ func TestColliderPackagePayloadRoundTrip(t *testing.T) {
 			{
 				Type: 1,
 				Collider: &ColliderCapsule{
-					ColliderObject: ColliderObject{
-						Version:       1000,
-						ParentName:    payloadTestString("Bip01 Head"),
-						SelfName:      payloadTestString("Collider"),
-						LocalPosition: Vector3{X: 1},
-						LocalRotation: Vector4{W: 1},
-						LocalScale:    Vector3{X: 1, Y: 1, Z: 1},
-						Center:        Vector3{Y: 0.5},
-						Bound:         ColliderBoundOutside,
-					},
-					Direction:   VectorTypeY,
-					StartRadius: 0.1,
-					EndRadius:   0.1,
-					Height:      0.2,
+					Version:       1000,
+					ParentName:    new("Bip01 Head"),
+					SelfName:      new("Collider"),
+					LocalPosition: Vector3{X: 1},
+					LocalRotation: Vector4{W: 1},
+					LocalScale:    Vector3{X: 1, Y: 1, Z: 1},
+					Center:        Vector3{Y: 0.5},
+					Bound:         ColliderBoundOutside,
+					Direction:     VectorTypeY,
+					StartRadius:   0.1,
+					EndRadius:     0.1,
+					Height:        0.2,
 				},
 			},
 		},
@@ -441,9 +439,9 @@ func TestColliderPayloadPreservesCLRNonFiniteSingleConversions(t *testing.T) {
 	collider[10] = math.MaxFloat64
 	collider[11] = math.NaN()
 	collider[12] = math.Inf(-1)
-	raw := []interface{}{
+	raw := []any{
 		int64(0),
-		[]interface{}{[]interface{}{int64(ColliderTypeCapsule), collider}},
+		[]any{[]any{int64(ColliderTypeCapsule), collider}},
 		nil,
 	}
 	msgpackData, err := msgpack.EncodeMsgpack(raw)
@@ -500,18 +498,16 @@ func TestGroupedColliderPayloadRoundTrip(t *testing.T) {
 					Version: 1000,
 					Target:  0,
 					Collider: &ColliderMaidProp{
-						ColliderObject: ColliderObject{
-							Version:       1002,
-							ParentName:    payloadTestString("Bip01 L UpperArm"),
-							SelfName:      payloadTestString("Arm"),
-							LocalRotation: Vector4{W: 1},
-							LocalScale:    Vector3{X: 1, Y: 1, Z: 1},
-							Bound:         ColliderBoundOutside,
-						},
-						Direction:   VectorTypeX,
-						StartRadius: 0.1,
-						EndRadius:   0.05,
-						Height:      0.2,
+						Version:       1002,
+						ParentName:    new("Bip01 L UpperArm"),
+						SelfName:      new("Arm"),
+						LocalRotation: Vector4{W: 1},
+						LocalScale:    Vector3{X: 1, Y: 1, Z: 1},
+						Bound:         ColliderBoundOutside,
+						Direction:     VectorTypeX,
+						StartRadius:   0.1,
+						EndRadius:     0.05,
+						Height:        0.2,
 					},
 				}},
 			},
@@ -527,15 +523,13 @@ func TestGroupedColliderPayloadRoundTrip(t *testing.T) {
 					Colliders: []*ColliderRef{{
 						Type: 2,
 						Collider: &ColliderSphere{
-							ColliderObject: ColliderObject{
-								Version:       1000,
-								ParentName:    payloadTestString("Bip01 R Hand"),
-								SelfName:      payloadTestString("ColliderObject"),
-								LocalRotation: Vector4{W: 1},
-								LocalScale:    Vector3{X: 1, Y: 1, Z: 1},
-								Bound:         ColliderBoundInside,
-							},
-							Radius: 0.02,
+							Version:       1000,
+							ParentName:    new("Bip01 R Hand"),
+							SelfName:      new("ColliderObject"),
+							LocalRotation: Vector4{W: 1},
+							LocalScale:    Vector3{X: 1, Y: 1, Z: 1},
+							Bound:         ColliderBoundInside,
+							Radius:        0.02,
 						},
 					}},
 				}},
@@ -562,13 +556,13 @@ func TestColliderMaidPropVersionEncodingLayout(t *testing.T) {
 	// A newly constructed object uses the current declared Key(0)..Key(24)
 	// shape regardless of the opaque stored version value.
 	value := &ColliderMaidProp{
-		ColliderObject:         ColliderObject{Version: 1001},
+		Version:                1001,
 		CenterMpnList:          []int32{7},
 		StartRadiusMpnList:     []int32{40, 41},
 		EndRadiusMpnList:       []int32{42, 43},
-		CenterMpnNameList:      []*string{payloadTestString("center")},
-		StartRadiusMpnNameList: []*string{payloadTestString("start")},
-		EndRadiusMpnNameList:   []*string{payloadTestString("end")},
+		CenterMpnNameList:      []*string{new("center")},
+		StartRadiusMpnNameList: []*string{new("start")},
+		EndRadiusMpnNameList:   []*string{new("end")},
 	}
 	pkg := &LimbColliderPackage{Items: []*LimbColliderItem{{
 		Collider: value,
@@ -696,7 +690,6 @@ var payloadKindsForRootTypeChecks = []string{
 
 func TestEncodeKCESPayloadEnforcesExtensionRootTypeContract(t *testing.T) {
 	for _, descriptor := range kcesPayloadDescriptors {
-		descriptor := descriptor
 		t.Run(strings.TrimPrefix(descriptor.Extension, "."), func(t *testing.T) {
 			if _, err := EncodeKCESPayload(newPayloadRootForKind(descriptor.Kind), descriptor.Extension); err != nil {
 				t.Fatalf("declared payload root was rejected: %v", err)
@@ -762,10 +755,11 @@ func payloadRootIsNil(value any) bool {
 		return true
 	}
 	reflected := reflect.ValueOf(value)
-	return reflected.Kind() == reflect.Ptr && reflected.IsNil()
+	return reflected.Kind() == reflect.Pointer && reflected.IsNil()
 }
 
-func payloadTestString(value string) *string { return &value }
+//go:fix inline
+func payloadTestString(value string) *string { return new(value) }
 
 func TestKCESJSONTextDescriptorsCoverExtensions(t *testing.T) {
 	expected := []string{

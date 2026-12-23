@@ -235,7 +235,7 @@ func writePresetPropertyPrefix(t *testing.T, w *stream.BinaryWriter, version int
 	testWrite(t, w.WriteInt32(version))
 	testWrite(t, w.WriteInt32(0))
 	testWrite(t, w.WriteString("body"))
-	for i := 0; i < 3; i++ {
+	for range 3 {
 		testWrite(t, w.WriteInt32(0))
 	}
 	if version >= 101 {
@@ -366,9 +366,9 @@ func TestReadMultiColorPreservesOnlyWireEntries(t *testing.T) {
 	testWrite(t, w.WriteString(MultiColorSignature))
 	testWrite(t, w.WriteInt32(100))
 	testWrite(t, w.WriteInt32(7))
-	for i := 0; i < 7; i++ {
+	for range 7 {
 		testWrite(t, w.WriteBool(false))
-		for j := 0; j < 9; j++ {
+		for range 9 {
 			testWrite(t, w.WriteInt32(0))
 		}
 	}
@@ -686,7 +686,7 @@ func TestPresetPropertyListRejectsInvalidExtensionLengths(t *testing.T) {
 
 func writeTestPositionRotationScale(t *testing.T, w *stream.BinaryWriter, start float32) {
 	t.Helper()
-	for i := 0; i < 10; i++ {
+	for i := range 10 {
 		testWrite(t, w.WriteFloat32(start+float32(i)))
 	}
 }

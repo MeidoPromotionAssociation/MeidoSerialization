@@ -490,7 +490,7 @@ func (b *Aba) parseBlockAndDirInfo(data []byte) error {
 	}
 
 	parsed.BlockInfos = makeABACountedSliceForAppend[BlockInfo](blockCount)
-	for i := int64(0); i < blockCount; i++ {
+	for i := range blockCount {
 		decompressedSize, err := r.ReadUInt32()
 		if err != nil {
 			return fmt.Errorf("read block info %d decompressed size: %w", i, err)
@@ -542,7 +542,7 @@ func (b *Aba) parseBlockAndDirInfo(data []byte) error {
 	}
 
 	parsed.DirectoryInfos = makeABACountedSliceForAppend[DirectoryInfo](dirCount)
-	for i := int64(0); i < dirCount; i++ {
+	for i := range dirCount {
 		offset, err := r.ReadInt64()
 		if err != nil {
 			return fmt.Errorf("read directory info %d offset: %w", i, err)

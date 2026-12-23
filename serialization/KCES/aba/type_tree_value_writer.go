@@ -175,7 +175,7 @@ func writeTypeTreeArrayValue(tt *TypeTreeType, w *binaryio.EndianWriter, idx int
 		if err := w.WriteInt32(int32(count)); err != nil {
 			return elemNext, err
 		}
-		for elementIndex := int64(0); elementIndex < count; elementIndex++ {
+		for elementIndex := range count {
 			if _, err := writeTypeTreeValue(tt, w, dataNodeIdx, value.Children[elementIndex]); err != nil {
 				return dataNodeIdx, fmt.Errorf("write %s[%d]: %w", value.Name, elementIndex, err)
 			}
@@ -192,7 +192,7 @@ func writeTypeTreeArrayValue(tt *TypeTreeType, w *binaryio.EndianWriter, idx int
 
 // writePrimitiveTypeTreeValue 按 TypeTree 标量类型写入单个值
 // writePrimitiveTypeTreeValue writes one value using a TypeTree scalar type
-func writePrimitiveTypeTreeValue(w *binaryio.EndianWriter, typeName string, value interface{}) error {
+func writePrimitiveTypeTreeValue(w *binaryio.EndianWriter, typeName string, value any) error {
 	switch typeName {
 	case "":
 		return nil
@@ -287,7 +287,7 @@ func writePrimitiveTypeTreeValue(w *binaryio.EndianWriter, typeName string, valu
 
 // signedTypeTreeInteger 将受支持的 TypeTree 整数值转换为 Int64
 // signedTypeTreeInteger converts a supported TypeTree integer value to Int64
-func signedTypeTreeInteger(value interface{}) (int64, bool) {
+func signedTypeTreeInteger(value any) (int64, bool) {
 	switch n := value.(type) {
 	case int64:
 		return n, true
@@ -305,7 +305,7 @@ func signedTypeTreeInteger(value interface{}) (int64, bool) {
 
 // unsignedTypeTreeInteger 将受支持的非负 TypeTree 整数值转换为 UInt64
 // unsignedTypeTreeInteger converts a supported non-negative TypeTree integer value to UInt64
-func unsignedTypeTreeInteger(value interface{}) (uint64, bool) {
+func unsignedTypeTreeInteger(value any) (uint64, bool) {
 	switch n := value.(type) {
 	case uint64:
 		return n, true
@@ -323,7 +323,7 @@ func unsignedTypeTreeInteger(value interface{}) (uint64, bool) {
 
 // typeTreeFloat32 将受支持的 TypeTree 浮点值转换为 Float32
 // typeTreeFloat32 converts a supported TypeTree floating-point value to Float32
-func typeTreeFloat32(value interface{}) (float32, bool) {
+func typeTreeFloat32(value any) (float32, bool) {
 	switch f := value.(type) {
 	case float32:
 		return f, true
@@ -336,7 +336,7 @@ func typeTreeFloat32(value interface{}) (float32, bool) {
 
 // typeTreeFloat64 将受支持的 TypeTree 浮点值转换为 Float64
 // typeTreeFloat64 converts a supported TypeTree floating-point value to Float64
-func typeTreeFloat64(value interface{}) (float64, bool) {
+func typeTreeFloat64(value any) (float64, bool) {
 	switch f := value.(type) {
 	case float64:
 		return f, true

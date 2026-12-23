@@ -90,7 +90,6 @@ func TestCanonicalAbaAllReadableSamplesPureDirectoryRoundTrip(t *testing.T) {
 		t.Logf("full round trip completed for %d readable ABA files; %d encrypted files were rejected", readable, encrypted)
 	})
 	for _, sample := range samples {
-		sample := sample
 		t.Run(filepath.Base(sample), func(t *testing.T) {
 			sampleInfo, err := os.Stat(sample)
 			if err != nil {
@@ -613,7 +612,7 @@ func assertTypeTreeValuesEquivalent(t *testing.T, path string, want *aba.TypeTre
 	}
 }
 
-func typeTreeScalarEqual(want interface{}, got interface{}) bool {
+func typeTreeScalarEqual(want any, got any) bool {
 	switch value := want.(type) {
 	case float32:
 		other, ok := got.(float32)

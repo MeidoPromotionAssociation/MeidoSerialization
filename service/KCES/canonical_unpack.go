@@ -8,6 +8,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 
@@ -185,7 +186,7 @@ func buildCanonicalUnpackContext(abaf *aba.Aba) (*canonicalUnpackContext, error)
 	for directoryIndex := range ctx.Serialized {
 		serializedIndexes = append(serializedIndexes, directoryIndex)
 	}
-	sort.Slice(serializedIndexes, func(i, j int) bool { return serializedIndexes[i] < serializedIndexes[j] })
+	slices.Sort(serializedIndexes)
 	for _, directoryIndex := range serializedIndexes {
 		af := ctx.Serialized[directoryIndex]
 		dir := abaf.BlockInfo.DirectoryInfos[directoryIndex]
@@ -632,10 +633,7 @@ func (ctx *canonicalUnpackContext) validateStreams() error {
 func (ctx *canonicalUnpackContext) requireZeroStreamRange(usage *canonicalStreamUsage, start int64, end int64) error {
 	const chunkSize int64 = 1 << 20
 	for cursor := start; cursor < end; {
-		size := end - cursor
-		if size > chunkSize {
-			size = chunkSize
-		}
+		size := min(end-cursor, chunkSize)
 		data, err := ctx.AbaFile.GetFileDataRange(usage.DirectoryIndex, cursor, size)
 		if err != nil {
 			return fmt.Errorf("read unconsumed stream range %q[%d,%d): %w", usage.Name, cursor, cursor+size, err)

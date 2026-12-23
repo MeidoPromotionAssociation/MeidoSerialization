@@ -384,7 +384,7 @@ func WriteTexturePNGTo(tex *Texture2DData, out io.Writer) error {
 	if err != nil {
 		return err
 	}
-	args := []string{}
+	var args []string
 	if isRawMagickInputFormat(inputFormat) {
 		args = append(args, "-size", fmt.Sprintf("%dx%d", tex.Width, tex.Height), "-depth", "8")
 	}
@@ -475,7 +475,7 @@ func FlipRGBA32Rows(width int64, height int64, rgba []byte) []byte {
 		return rgba
 	}
 	flipped := make([]byte, len(rgba))
-	for row := int64(0); row < height; row++ {
+	for row := range height {
 		source := row * stride
 		destination := (height - 1 - row) * stride
 		copy(flipped[destination:destination+stride], rgba[source:source+stride])

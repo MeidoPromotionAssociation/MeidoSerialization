@@ -5,7 +5,7 @@ import (
 	"encoding/binary"
 	"math"
 	"os"
-	"sort"
+	"slices"
 	"strings"
 	"testing"
 
@@ -160,7 +160,7 @@ func TestTypeTreeRealSampleConsumptionProfile(t *testing.T) {
 	for remaining := range remainders {
 		keys = append(keys, remaining)
 	}
-	sort.Slice(keys, func(i, j int) bool { return keys[i] < keys[j] })
+	slices.Sort(keys)
 	for _, remaining := range keys {
 		t.Logf("object remainder %d bytes: %d objects", remaining, remainders[remaining])
 	}
@@ -193,7 +193,7 @@ func profileTypeTreeValue(value *TypeTreeValue, maxChildren, maxBytes *int) {
 }
 
 func robustnessArrayTypeTree(elementType string, includeData bool) TypeTreeType {
-	stringsBuffer := []byte{}
+	var stringsBuffer []byte
 	offset := func(value string) uint32 {
 		result := uint32(len(stringsBuffer))
 		stringsBuffer = append(stringsBuffer, value...)

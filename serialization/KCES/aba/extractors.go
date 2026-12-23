@@ -64,10 +64,10 @@ func (af *AssetsFile) GetAssetEntries() []AssetEntry {
 			TypeName: classIdToName(info.TypeId),
 			Size:     info.ByteSize,
 			Offset:   info.ByteOffset,
-		}
-		// 仅对已确认以 m_Name 开头的原始对象布局尝试读取名称
-		// Attempt to read the name only for raw object layouts known to begin with m_Name
-		entry.Name = af.tryReadAssetName(&info)
+
+			// 仅对已确认以 m_Name 开头的原始对象布局尝试读取名称
+			// Attempt to read the name only for raw object layouts known to begin with m_Name
+			Name: af.tryReadAssetName(&info)}
 		entries = append(entries, entry)
 	}
 	return entries

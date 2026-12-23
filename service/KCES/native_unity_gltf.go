@@ -135,7 +135,7 @@ func encodeMeshGLTF(geometry *aba.MeshGeometry, binaryOutput bool) ([]byte, erro
 		}
 		primitives = append(primitives, &gltf.Primitive{
 			Attributes: attributes,
-			Indices:    gltf.Index(indexAccessor),
+			Indices:    new(indexAccessor),
 			Mode:       mode,
 		})
 	}
@@ -143,7 +143,7 @@ func encodeMeshGLTF(geometry *aba.MeshGeometry, binaryOutput bool) ([]byte, erro
 		return nil, fmt.Errorf("Mesh geometry has no indexed primitives")
 	}
 	document.Meshes = []*gltf.Mesh{{Name: geometry.Name, Primitives: primitives}}
-	document.Nodes = []*gltf.Node{{Name: geometry.Name, Mesh: gltf.Index(0)}}
+	document.Nodes = []*gltf.Node{{Name: geometry.Name, Mesh: new(0)}}
 	document.Scenes[0].Nodes = []int{0}
 
 	var output bytes.Buffer
@@ -286,7 +286,7 @@ func encodeAnimationGLTF(clip *aba.AnimationClipCurves, binaryOutput bool) ([]by
 					return nil, fmt.Errorf("curve %d keyframe %d: %w", curveIndex, keyIndex, err)
 				}
 				if keyIndex != 0 && quaternionDot(values[keyIndex-1], quaternion) < 0 {
-					for componentIndex := int64(0); componentIndex < 4; componentIndex++ {
+					for componentIndex := range 4 {
 						quaternion[componentIndex] = -quaternion[componentIndex]
 					}
 				}
@@ -306,7 +306,7 @@ func encodeAnimationGLTF(clip *aba.AnimationClipCurves, binaryOutput bool) ([]by
 		animation.Channels = append(animation.Channels, &gltf.AnimationChannel{
 			Sampler: samplerIndex,
 			Target: gltf.AnimationChannelTarget{
-				Node: gltf.Index(nodeIndex),
+				Node: new(nodeIndex),
 				Path: targetPath,
 			},
 		})
@@ -407,7 +407,7 @@ func normalizeGLTFQuaternion(value [4]float32) ([4]float32, error) {
 		return [4]float32{}, fmt.Errorf("rotation quaternion has invalid length")
 	}
 	inverseLength := float32(1 / math.Sqrt(lengthSquared))
-	for componentIndex := int64(0); componentIndex < 4; componentIndex++ {
+	for componentIndex := range 4 {
 		value[componentIndex] *= inverseLength
 	}
 	return value, nil

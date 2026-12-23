@@ -3,8 +3,10 @@ package schemagen
 import (
 	"encoding/json"
 	"fmt"
+	"maps"
 	"math"
 	"reflect"
+	"slices"
 	"strings"
 
 	serializationCOM3D2 "github.com/MeidoPromotionAssociation/MeidoSerialization/v2/serialization/COM3D2"
@@ -67,7 +69,7 @@ func validateFixedWidthIntegerTypes(root reflect.Type) error {
 		for typ.Kind() == reflect.Pointer {
 			typ = typ.Elem()
 		}
-		if typ == reflect.TypeOf(json.RawMessage(nil)) || builder.bytes[typ] || visited[typ] {
+		if typ == reflect.TypeFor[json.RawMessage]() || builder.bytes[typ] || visited[typ] {
 			return nil
 		}
 		visited[typ] = true
@@ -118,7 +120,7 @@ func (builder *reflectSchemaBuilder) schema(typ reflect.Type, root bool) *jsonsc
 		nullable = true
 		typ = typ.Elem()
 	}
-	if typ == reflect.TypeOf(json.RawMessage(nil)) {
+	if typ == reflect.TypeFor[json.RawMessage]() {
 		return &jsonschema.Schema{}
 	}
 	if builder.bytes[typ] || (typ.Kind() == reflect.Slice && typ.Elem().Kind() == reflect.Uint8) {
@@ -172,8 +174,8 @@ func (builder *reflectSchemaBuilder) schema(typ reflect.Type, root bool) *jsonsc
 		result = &jsonschema.Schema{Types: []string{"null", "array"}, Items: builder.schema(typ.Elem(), false)}
 	case reflect.Array:
 		result = &jsonschema.Schema{Type: "array", Items: builder.schema(typ.Elem(), false)}
-		result.MinItems = intPtr(typ.Len())
-		result.MaxItems = intPtr(typ.Len())
+		result.MinItems = new(typ.Len())
+		result.MaxItems = new(typ.Len())
 	case reflect.Struct:
 		if !root && typ.Name() != "" {
 			name := definitionName(typ)
@@ -237,9 +239,7 @@ func (builder *reflectSchemaBuilder) structSchema(typ reflect.Type) *jsonschema.
 			embedded := dereference(field.Type)
 			if embedded.Kind() == reflect.Struct && !builder.building[embedded] {
 				child := builder.structSchema(embedded)
-				for childName, childSchema := range child.Properties {
-					result.Properties[childName] = childSchema
-				}
+				maps.Copy(result.Properties, child.Properties)
 				for _, required := range child.Required {
 					if !contains(result.Required, required) {
 						result.Required = append(result.Required, required)
@@ -365,7 +365,7 @@ func customizeKCESExportNameMapSchema(schema *jsonschema.Schema) {
 // customizeKCESCtEnvelopeSchema requires every JSON object key in ExtensionNameLists to contain at least one character
 func customizeKCESCtEnvelopeSchema(schema *jsonschema.Schema) {
 	if field := schema.Properties["extensionNameLists"]; field != nil {
-		field.PropertyNames = &jsonschema.Schema{Type: "string", MinLength: intPtr(1)}
+		field.PropertyNames = &jsonschema.Schema{Type: "string", MinLength: new(1)}
 	}
 }
 
@@ -515,7 +515,8 @@ func base64StringSchema(nullable bool) *jsonschema.Schema {
 	}
 }
 
-func floatPtr(value float64) *float64 { return &value }
+//go:fix inline
+func floatPtr(value float64) *float64 { return new(value) }
 
 func intBits(typ reflect.Type) int {
 	if typ.Bits() != 0 {
@@ -531,13 +532,9 @@ func dereference(typ reflect.Type) reflect.Type {
 	return typ
 }
 
-func intPtr(value int) *int { return &value }
+//go:fix inline
+func intPtr(value int) *int { return new(value) }
 
 func contains(values []string, value string) bool {
-	for _, current := range values {
-		if current == value {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(values, value)
 }

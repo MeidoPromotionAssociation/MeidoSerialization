@@ -150,7 +150,7 @@ func (object *NativeUnityObject) DecodeMeshGeometry() (*MeshGeometry, error) {
 		}
 		geometry.Colors = meshFloat4Values(values)
 	}
-	for setIndex := int64(0); setIndex < MeshTexCoordSetCount; setIndex++ {
+	for setIndex := range int64(MeshTexCoordSetCount) {
 		channelIndex := meshChannelTexCoord0 + setIndex
 		if !meshChannelActive(channels, channelIndex) {
 			continue
@@ -268,7 +268,7 @@ func decodeMeshUintChannel(data []byte, bigEndian bool, vertexCount uint32, chan
 	values := make([][4]uint32, vertexCount)
 	streamOffset := streamOffsets[channel.Stream]
 	stride := streamStrides[channel.Stream]
-	for vertexIndex := uint32(0); vertexIndex < vertexCount; vertexIndex++ {
+	for vertexIndex := range vertexCount {
 		for componentIndex := uint8(0); componentIndex < channel.Dimension; componentIndex++ {
 			offset := streamOffset + uint64(vertexIndex)*stride + uint64(channel.Offset) + uint64(componentIndex)*componentSize
 			if offset > uint64(len(data)) || componentSize > uint64(len(data))-offset {
@@ -295,17 +295,18 @@ func decodeMeshUintChannel(data []byte, bigEndian bool, vertexCount uint32, chan
 // meshRaggedSkinFromFixed converts fixed four-influence skin channels to a ragged representation truncated at zero weights
 func meshRaggedSkinFromFixed(weights [][4]float32, indices [][4]uint32) ([]uint8, []uint32, []float32, error) {
 	if len(weights) != len(indices) {
-		return nil, nil, nil, fmt.Errorf("Mesh skin channel counts differ: %d weights and %d indices", len(weights), len(indices))
+		return nil, nil, nil, fmt.Errorf("mesh skin channel counts differ: %d weights and %d indices", len(weights), len(indices))
 	}
 	counts := make([]uint8, len(weights))
 	flatIndices := make([]uint32, 0, len(weights))
 	flatWeights := make([]float32, 0, len(weights))
 	for vertexIndex := range weights {
 		var count uint8
-		for componentIndex := int64(0); componentIndex < 4; componentIndex++ {
+		for componentIndex := range 4 {
 			weight := weights[vertexIndex][componentIndex]
+			// equal IsNaN
 			if weight < 0 || weight != weight {
-				return nil, nil, nil, fmt.Errorf("Mesh vertex %d has invalid bone weight %f", vertexIndex, weight)
+				return nil, nil, nil, fmt.Errorf("mesh vertex %d has invalid bone weight %f", vertexIndex, weight)
 			}
 			if weight == 0 {
 				continue
@@ -315,7 +316,7 @@ func meshRaggedSkinFromFixed(weights [][4]float32, indices [][4]uint32) ([]uint8
 			count++
 		}
 		if count == 0 {
-			return nil, nil, nil, fmt.Errorf("Mesh vertex %d has no bone influences", vertexIndex)
+			return nil, nil, nil, fmt.Errorf("mesh vertex %d has no bone influences", vertexIndex)
 		}
 		counts[vertexIndex] = count
 	}
@@ -333,7 +334,7 @@ func decodeMeshVariableBoneWeights(data *TypeTreeValue, vertexCount uint32) ([]u
 		return nil, nil, nil, fmt.Errorf("Mesh variable bone weights have %d entries for %d vertices", len(entries), vertexCount)
 	}
 	offsets := make([]uint64, tableSize)
-	for tableIndex := uint64(0); tableIndex < tableSize; tableIndex++ {
+	for tableIndex := range tableSize {
 		value, ok := entries[tableIndex].UInt64()
 		if !ok {
 			return nil, nil, nil, fmt.Errorf("Mesh variable bone weight offset %d is not an unsigned integer", tableIndex)
@@ -442,7 +443,7 @@ func decodeMeshMorphTargets(root *TypeTreeValue, vertexCount uint32) ([]MeshMorp
 		if hasTangents {
 			target.DeltaTangents = make([][3]float32, vertexCount)
 		}
-		for vertexOffset := uint64(0); vertexOffset < shapeVertexCount; vertexOffset++ {
+		for vertexOffset := range shapeVertexCount {
 			shapeVertex := shapeVertices.Children[firstVertex+vertexOffset]
 			targetIndex, indexOK := meshUnsignedField(shapeVertex, "index")
 			if !indexOK || targetIndex >= uint64(vertexCount) {
@@ -565,7 +566,7 @@ func decodeMeshFloatChannel(data []byte, bigEndian bool, vertexCount uint32, cha
 	values := make([]float32, componentCount)
 	streamOffset := streamOffsets[channel.Stream]
 	stride := streamStrides[channel.Stream]
-	for vertexIndex := uint32(0); vertexIndex < vertexCount; vertexIndex++ {
+	for vertexIndex := range vertexCount {
 		for componentIndex := uint8(0); componentIndex < channel.Dimension; componentIndex++ {
 			offset := streamOffset + uint64(vertexIndex)*stride + uint64(channel.Offset) + uint64(componentIndex)*componentSize
 			if offset > uint64(len(data)) || componentSize > uint64(len(data))-offset {
@@ -693,7 +694,7 @@ func decodeMeshPrimitives(root *TypeTreeValue, bigEndian bool, vertexCount uint3
 			return nil, fmt.Errorf("Mesh SubMesh %d index range [%d,%d) exceeds %d bytes", subMeshIndex, firstByte, firstByte+byteCount, len(indexData))
 		}
 		indices := make([]uint32, indexCount)
-		for index := uint64(0); index < indexCount; index++ {
+		for index := range indexCount {
 			offset := firstByte + index*indexSize
 			var value uint64
 			if indexSize == 2 {

@@ -14,8 +14,8 @@ import (
 // The image is vertically asymmetric while DXT1 and DXT5 both represent solid color blocks exactly, which makes it ideal for checking orientation handling
 func dxtTestSplitImage(width int64, height int64) []byte {
 	pixels := make([]byte, width*height*4)
-	for y := int64(0); y < height; y++ {
-		for x := int64(0); x < width; x++ {
+	for y := range height {
+		for x := range width {
 			offset := (y*width + x) * 4
 			if y < height/2 {
 				pixels[offset] = 0xFF

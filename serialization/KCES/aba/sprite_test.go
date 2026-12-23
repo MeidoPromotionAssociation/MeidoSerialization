@@ -94,8 +94,8 @@ func TestWriteSpritePNGToCropsLowerLeftOriginRectFromBottomUpTexture(t *testing.
 	red := []byte{255, 0, 0, 255}
 	// Unity stores rows bottom-up, so the first two stored rows carry the green 2x2 patch at the lower-left corner.
 	var payload []byte
-	for row := 0; row < 4; row++ {
-		for column := 0; column < 4; column++ {
+	for row := range 4 {
+		for column := range 4 {
 			if row < 2 && column < 2 {
 				payload = append(payload, green...)
 				continue

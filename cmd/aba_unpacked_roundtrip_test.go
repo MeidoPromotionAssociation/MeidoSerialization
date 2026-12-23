@@ -54,7 +54,6 @@ func TestKCESUnpackedAbaFilesEditingJSONRoundTrip(t *testing.T) {
 
 	tally := &unpackedRoundTripTally{}
 	for _, sample := range samples {
-		sample := sample
 		t.Run(abaUnpackedRoundTripSampleName(sample), func(t *testing.T) {
 			root := filepath.Join(t.TempDir(), "unpacked")
 			if err := (&KCESService.AbaService{}).UnpackAba(sample, root); err != nil {
@@ -99,20 +98,12 @@ func abaUnpackedRoundTripSampleName(sample string) string {
 // roundTripUnpackedFiles round trips every file in a pure directory with a fixed worker pool
 func roundTripUnpackedFiles(t *testing.T, root string, relativePaths []string, tally *unpackedRoundTripTally) {
 	t.Helper()
-	workerCount := runtime.NumCPU()
-	if workerCount > abaUnpackedRoundTripWorkerLimit {
-		workerCount = abaUnpackedRoundTripWorkerLimit
-	}
-	if workerCount < 1 {
-		workerCount = 1
-	}
+	workerCount := max(min(runtime.NumCPU(), abaUnpackedRoundTripWorkerLimit), 1)
 	paths := make(chan string, workerCount)
 	failures := make(chan string, len(relativePaths))
 	var wg sync.WaitGroup
 	for worker := 0; worker < workerCount; worker++ {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
+		wg.Go(func() {
 			for relativePath := range paths {
 				path := filepath.Join(root, filepath.FromSlash(relativePath))
 				if !isConvertibleNativeFile(path) {
@@ -126,7 +117,7 @@ func roundTripUnpackedFiles(t *testing.T, root string, relativePaths []string, t
 				}
 				tally.addRoundTripped(relativePath, difference)
 			}
-		}()
+		})
 	}
 	for _, relativePath := range relativePaths {
 		paths <- relativePath
@@ -268,11 +259,8 @@ func stripNumericGUIDMembers(value any) any {
 
 // firstByteDifference returns the offset of the first difference, or the shorter length when one is a prefix of the other
 func firstByteDifference(first []byte, second []byte) int {
-	shorter := len(first)
-	if len(second) < shorter {
-		shorter = len(second)
-	}
-	for offset := 0; offset < shorter; offset++ {
+	shorter := min(len(second), len(first))
+	for offset := range shorter {
 		if first[offset] != second[offset] {
 			return offset
 		}

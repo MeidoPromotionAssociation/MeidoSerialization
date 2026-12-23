@@ -611,7 +611,7 @@ func (c *ColProperty) Read(reader *stream.BinaryReader) error {
 
 	// 读取四个 float32 分量
 	// Read four float32 components
-	for i := 0; i < 4; i++ {
+	for i := range 4 {
 		c.Color[i], err = reader.ReadFloat32()
 		if err != nil {
 			return fmt.Errorf("read ColProperty color[%d] failed: %w", i, err)
@@ -675,7 +675,7 @@ func (v *VecProperty) Read(reader *stream.BinaryReader) error {
 
 	// 读取四个 float32 分量
 	// Read four float32 components
-	for i := 0; i < 4; i++ {
+	for i := range 4 {
 		v.Vector[i], err = reader.ReadFloat32()
 		if err != nil {
 			return fmt.Errorf("read VecProperty vector[%d] failed: %w", i, err)
@@ -1023,7 +1023,7 @@ func (f *KeywordProperty) Read(reader *stream.BinaryReader) error {
 	// 循环读取 count 个关键字
 	// Read count keywords in a loop
 	f.Keywords = makeCountedSliceForAppend[Keyword](count)
-	for i := int32(0); i < count; i++ {
+	for range count {
 		key, err := reader.ReadString()
 		if err != nil {
 			return fmt.Errorf("read Keyword key failed: %w", err)

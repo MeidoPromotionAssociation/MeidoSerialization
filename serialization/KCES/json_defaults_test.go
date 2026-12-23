@@ -217,9 +217,9 @@ func TestColliderJSONKeepsOmittedFieldsZero(t *testing.T) {
 
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
-			data, err := json.Marshal(map[string]interface{}{
+			data, err := json.Marshal(map[string]any{
 				"type":     test.typeID,
-				"collider": map[string]interface{}{},
+				"collider": map[string]any{},
 			})
 			if err != nil {
 				t.Fatal(err)
@@ -306,8 +306,8 @@ func assertTransTexDefaults(t *testing.T, value *TransTexData) {
 	}
 }
 
-func decodeShortArray(out interface{}) error {
-	data, err := msgpack.EncodeMsgpack([]interface{}{})
+func decodeShortArray(out any) error {
+	data, err := msgpack.EncodeMsgpack([]any{})
 	if err != nil {
 		return err
 	}

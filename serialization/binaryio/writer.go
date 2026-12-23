@@ -125,7 +125,7 @@ func WriteString(w io.Writer, s string) error {
 // -------------------- Float2 / Float3 / Float4 / Float4x4 --------------------
 
 func WriteFloat2(w io.Writer, arr [2]float32) error {
-	for i := 0; i < 2; i++ {
+	for i := range 2 {
 		if err := WriteFloat32(w, arr[i]); err != nil {
 			return err
 		}
@@ -134,7 +134,7 @@ func WriteFloat2(w io.Writer, arr [2]float32) error {
 }
 
 func WriteFloat3(w io.Writer, arr [3]float32) error {
-	for i := 0; i < 3; i++ {
+	for i := range 3 {
 		if err := WriteFloat32(w, arr[i]); err != nil {
 			return err
 		}
@@ -143,7 +143,7 @@ func WriteFloat3(w io.Writer, arr [3]float32) error {
 }
 
 func WriteFloat4(w io.Writer, arr [4]float32) error {
-	for i := 0; i < 4; i++ {
+	for i := range 4 {
 		if err := WriteFloat32(w, arr[i]); err != nil {
 			return err
 		}
@@ -152,7 +152,7 @@ func WriteFloat4(w io.Writer, arr [4]float32) error {
 }
 
 func WriteFloat4x4(w io.Writer, arr [16]float32) error {
-	for i := 0; i < 16; i++ {
+	for i := range 16 {
 		if err := WriteFloat32(w, arr[i]); err != nil {
 			return err
 		}

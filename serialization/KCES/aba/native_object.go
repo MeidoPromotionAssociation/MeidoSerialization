@@ -183,7 +183,7 @@ func ReadNativeUnityObjectHeader(in io.Reader, fileSize int64) (*NativeUnityObje
 	if err != nil {
 		return nil, fmt.Errorf("read native Unity object flags: %w", err)
 	}
-	if flags & ^uint32(nativeUnityObjectFlagStripped|nativeUnityObjectFlagBigEndian) != 0 {
+	if flags & ^(nativeUnityObjectFlagStripped|nativeUnityObjectFlagBigEndian) != 0 {
 		return nil, fmt.Errorf("native Unity object has unsupported flags 0x%x", flags)
 	}
 	counts := make([]uint32, 4)

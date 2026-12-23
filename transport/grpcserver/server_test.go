@@ -41,7 +41,7 @@ func TestGRPCInlineConversionAndBlobStreaming(t *testing.T) {
 
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
-	connection, err := grpc.DialContext(ctx, "passthrough:///bufnet",
+	connection, err := grpc.NewClient("passthrough:///bufnet",
 		grpc.WithContextDialer(func(context.Context, string) (net.Conn, error) { return listener.Dial() }),
 		grpc.WithTransportCredentials(insecure.NewCredentials()),
 	)
@@ -95,10 +95,7 @@ func TestGRPCInlineConversionAndBlobStreaming(t *testing.T) {
 		t.Fatal(err)
 	}
 	for start := 0; start < len(native); start += 7 {
-		end := start + 7
-		if end > len(native) {
-			end = len(native)
-		}
+		end := min(start+7, len(native))
 		if err := upload.Send(&serializationv1.UploadRequest{Value: &serializationv1.UploadRequest_Chunk{Chunk: native[start:end]}}); err != nil {
 			t.Fatal(err)
 		}
@@ -310,7 +307,7 @@ func TestGRPCListArchivePagination(t *testing.T) {
 	ctx := context.Background()
 	token := ""
 	var names []string
-	for page := 0; page < 3; page++ {
+	for page := range 3 {
 		response, listErr := api.ListArchive(ctx, &serializationv1.ListArchiveRequest{Input: input, FormatId: "kces.ct", PageSize: 2, PageToken: token})
 		if listErr != nil {
 			t.Fatalf("page %d: %v", page, listErr)
@@ -334,7 +331,7 @@ func TestGRPCListArchivePagination(t *testing.T) {
 func grpcContentTable(t *testing.T, count int) []byte {
 	t.Helper()
 	table := &ct.ContentTable{Version: 1000, Raw: make([]byte, ct.HeaderSize), Files: map[string]ct.VirtualFile{}}
-	for i := 0; i < count; i++ {
+	for i := range count {
 		table.AddFile(fmt.Sprintf("entry-%02d.bin", i), []byte{byte(i)})
 	}
 	var output bytes.Buffer
