@@ -210,8 +210,8 @@ func TestWritePackOutputPairReplacesExistingPairAndRejectsUnsafeTarget(t *testin
 			t.Fatal(err)
 		}
 		err := writePackOutputPair(dir, "pair.ct", []byte("new ct"), "pair.aba", []byte("new aba"))
-		if err == nil || !strings.Contains(err.Error(), "not a regular file") {
-			t.Fatalf("writePackOutputPair error = %v, want non-regular target", err)
+		if err == nil || !strings.Contains(err.Error(), "is a directory, not a regular file") {
+			t.Fatalf("writePackOutputPair error = %v, want directory target", err)
 		}
 		assertFileBytes(t, ctPath, []byte("old ct"))
 		assertNoPackWorkFiles(t, dir)

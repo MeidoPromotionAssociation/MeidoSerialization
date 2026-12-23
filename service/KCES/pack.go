@@ -24,12 +24,18 @@ func (s *PackService) PackToAbaAndCt(dirPath string, outputBaseName string) erro
 // packToAbaAndCt 扫描纯资源目录，并允许包内测试选择是否压缩 ABA 数据块
 // packToAbaAndCt scans a plain resource directory and lets in-package tests choose whether ABA data blocks are compressed
 func (s *PackService) packToAbaAndCt(dirPath string, outputBaseName string, compressAba bool) error {
+	// 尾部分隔符会让 filepath.Dir 返回目录自身，先清理使输出目录始终是父目录
+	// A trailing separator makes filepath.Dir return the directory itself, so clean the path to keep the output directory its parent
+	dirPath = filepath.Clean(dirPath)
 	if outputBaseName == "" {
 		// 默认输出名剥掉 unpackAba 输出目录的 .aba_unpacked 后缀，因为游戏只从名为 <包名>.menuassets 的文件读取部件定义，包名带解包后缀会使 MOD 在游戏内不显示
 		// The default output name strips the .aba_unpacked suffix of unpackAba output directories, because the game reads parts definitions only from a file named <bundle name>.menuassets and a bundle name carrying the unpack suffix makes the MOD invisible in game
 		outputBaseName = filepath.Base(dirPath)
 		outputBaseName = strings.TrimSuffix(outputBaseName, "_unpacked")
 		outputBaseName = strings.TrimSuffix(outputBaseName, ".aba")
+	}
+	if err := rejectPackOutputCollidingWithSource(dirPath, outputBaseName); err != nil {
+		return err
 	}
 
 	manifest := ModManifest{
@@ -99,6 +105,24 @@ func (s *PackService) packToAbaAndCt(dirPath string, outputBaseName string, comp
 	})
 }
 
+// rejectPackOutputCollidingWithSource 在输出文件正好指向输入目录自身时给出可操作的错误，常见于把解包目录改名成 <名称>.aba 后再打包
+// rejectPackOutputCollidingWithSource reports an actionable error when an output file resolves to the source directory itself, which happens after an unpack directory is renamed to <name>.aba
+func rejectPackOutputCollidingWithSource(dirPath string, outputBaseName string) error {
+	sourceInfo, err := os.Stat(dirPath)
+	if err != nil || !sourceInfo.IsDir() {
+		return nil
+	}
+	for _, suffix := range []string{".aba", ".ct"} {
+		targetPath := filepath.Join(filepath.Dir(dirPath), outputBaseName+suffix)
+		targetInfo, err := os.Stat(targetPath)
+		if err != nil || !os.SameFile(sourceInfo, targetInfo) {
+			continue
+		}
+		return fmt.Errorf("output %q resolves to the source directory %q; the default output name drops a trailing .aba suffix, so rename the source directory (for example to %q) or pass -o with a different output name", targetPath, dirPath, filepath.Base(dirPath)+"_unpacked")
+	}
+	return nil
+}
+
 // partsAssetsContainer 描述一种游戏按 <包名>.<扩展名> 读取的部件容器及其提示用词 / partsAssetsContainer describes one parts container the game reads as <bundle name>.<extension> together with its hint wording
 type partsAssetsContainer struct {
 	extension   string // 容器扩展名 / Container extension
@@ -162,7 +186,13 @@ func packNameCaseWarning(name string) string {
 	if name == lowered {
 		return ""
 	}
-	return fmt.Sprintf("\n\npacked name %q is not all lowercase; KCES 1.34.5 matches the catalog name against lowercase container entries with a case-sensitive comparison, so this MOD loads without any parts there (pack with -o %s, or rename the source directory)\n\n打包名称 %q 不是全小写；KCES 1.34.5 会用区分大小写的比较把目录名和已按小写登记的容器条目相匹配，因此该 MOD 在该版本中加载后没有任何部件（请使用 -o %s 打包，或重命名源目录）\n", name, lowered, name, lowered)
+	// -o 的值是输出基名而不是文件名，提示里必须去掉 .aba 后缀，否则会写出 foo.aba.aba 和 foo.aba.ct
+	// The -o value is the output base name rather than a file name, so the hint must drop a trailing .aba or the pack would emit foo.aba.aba and foo.aba.ct
+	suggested := strings.TrimSuffix(lowered, ".aba")
+	if suggested == "" {
+		suggested = lowered
+	}
+	return fmt.Sprintf("\n\npacked name %q is not all lowercase; KCES 1.34.5 matches the catalog name against lowercase container entries with a case-sensitive comparison, so this MOD loads without any parts there (pack with -o %s, or rename the source directory)\n\n打包名称 %q 不是全小写；KCES 1.34.5 会用区分大小写的比较把目录名和已按小写登记的容器条目相匹配，因此该 MOD 在该版本中加载后没有任何部件（请使用 -o %s 打包，或重命名源目录）\n", name, suggested, name, suggested)
 }
 
 // partsAssetsNameMismatchWarning 在包内存在部件容器但游戏无法识别时返回提示文本

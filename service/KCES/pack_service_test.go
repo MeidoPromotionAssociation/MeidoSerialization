@@ -317,6 +317,50 @@ func TestPackDefaultOutputNameStripsUnpackSuffix(t *testing.T) {
 	}
 }
 
+func TestPackRejectsOutputCollidingWithSourceDirectory(t *testing.T) {
+	for _, tt := range []struct {
+		name              string
+		outputBaseName    string
+		trailingSeparator bool
+	}{
+		{name: "default output name"},
+		{name: "explicit -o matching directory name", outputBaseName: "parts_crc.prerelease001"},
+		{name: "trailing separator", trailingSeparator: true},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			parent := t.TempDir()
+			input := filepath.Join(parent, "parts_crc.prerelease001.aba")
+			if err := os.Mkdir(input, 0755); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(filepath.Join(input, "parts_crc.prerelease001.menuassets"), []byte("menu"), 0644); err != nil {
+				t.Fatal(err)
+			}
+			dirPath := input
+			if tt.trailingSeparator {
+				dirPath += string(os.PathSeparator)
+			}
+			err := (&PackService{}).PackToAbaAndCt(dirPath, tt.outputBaseName)
+			if err == nil || !strings.Contains(err.Error(), "resolves to the source directory") {
+				t.Fatalf("PackToAbaAndCt error = %v, want source-directory collision", err)
+			}
+			if !strings.Contains(err.Error(), "parts_crc.prerelease001.aba_unpacked") {
+				t.Fatalf("error does not suggest renaming the source directory: %v", err)
+			}
+			if _, statErr := os.Stat(filepath.Join(parent, "parts_crc.prerelease001.ct")); !os.IsNotExist(statErr) {
+				t.Fatalf("collision check did not run before writing: %v", statErr)
+			}
+			entries, readErr := os.ReadDir(input)
+			if readErr != nil {
+				t.Fatal(readErr)
+			}
+			if len(entries) != 1 || entries[0].Name() != "parts_crc.prerelease001.menuassets" {
+				t.Fatalf("source directory changed: %v", entries)
+			}
+		})
+	}
+}
+
 func TestPartsAssetsNameMismatchWarning(t *testing.T) {
 	tests := []struct {
 		name      string
@@ -387,8 +431,12 @@ func TestPackNameCaseWarning(t *testing.T) {
 	if warning == "" {
 		t.Fatal("uppercase name produced no warning")
 	}
-	if !strings.Contains(warning, "override") {
+	if !strings.Contains(warning, "-o override,") {
 		t.Fatalf("warning does not suggest the lowercase name: %q", warning)
+	}
+	warning = packNameCaseWarning("Parts_CRC.Prerelease001.ABA")
+	if !strings.Contains(warning, "-o parts_crc.prerelease001,") || strings.Contains(warning, "prerelease001.aba,") {
+		t.Fatalf("warning kept the .aba suffix in the -o suggestion: %q", warning)
 	}
 }
 

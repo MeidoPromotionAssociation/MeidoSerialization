@@ -912,6 +912,9 @@ func inspectPackOutputTarget(root *os.Root, name string) error {
 	if isLinkOrReparse(info) {
 		return fmt.Errorf("refusing symlink or reparse point output target %q", name)
 	}
+	if info.IsDir() {
+		return fmt.Errorf("output target %q is a directory; rename or remove that directory, or pass -o with a different output name", name)
+	}
 	if !info.Mode().IsRegular() {
 		return fmt.Errorf("output target %q is not a regular file", name)
 	}
