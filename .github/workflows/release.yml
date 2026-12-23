@@ -83,6 +83,7 @@ jobs:
           MODULE="github.com/MeidoPromotionAssociation/MeidoSerialization/v2"
           LDFLAGS="-s -w -X ${MODULE}/cmd.buildVersion=${TAG} -X ${MODULE}/cmd.buildCommit=${COMMIT} -X ${MODULE}/cmd.buildDate=${BUILD_DATE}"
           GOOS=linux go build -trimpath -ldflags="${LDFLAGS}" -o dist/MeidoSerialization_linux_amd64 .
+          GOOS=linux GOARCH=arm64 go build -trimpath -ldflags="${LDFLAGS}" -o dist/MeidoSerialization_linux_arm64 .
           GOOS=windows go build -trimpath -ldflags="${LDFLAGS}" -o dist/MeidoSerialization.exe .
 
       - name: Upload Binaries
@@ -139,7 +140,7 @@ jobs:
           TAG: ${{ needs.build.outputs.tag }}
           PRERELEASE: ${{ needs.build.outputs.prerelease }}
         run: |
-          ASSETS=(dist/MeidoSerialization_linux_amd64 dist/MeidoSerialization.exe)
+          ASSETS=(dist/MeidoSerialization_linux_amd64 dist/MeidoSerialization_linux_arm64 dist/MeidoSerialization.exe)
           # release 已存在时更新它，便于手动重跑同一个 tag
           # Update the release when it already exists, so the same tag can be re-run manually
           if gh release view "${TAG}" >/dev/null 2>&1; then
