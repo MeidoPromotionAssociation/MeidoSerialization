@@ -537,7 +537,7 @@ func TestMCPToolContractDeclarations(t *testing.T) {
 		t.Fatalf("omitted page_size content = %#v", defaulted.StructuredContent)
 	}
 	defaultedEntries, ok := defaultedPage["entries"].([]any)
-	if !ok || len(defaultedEntries) != 5 || defaultedPage["page_size"] != float64(defaultArchivePageSize) || defaultedPage["next_page_token"] != nil {
+	if !ok || len(defaultedEntries) != 5 || mcpStructuredInt(t, defaultedPage["page_size"]) != int64(defaultArchivePageSize) || defaultedPage["next_page_token"] != nil {
 		t.Fatalf("omitted page_size page = %#v", defaultedPage)
 	}
 	partial, err := clientSession.CallTool(ctx, &mcp.CallToolParams{
@@ -554,7 +554,7 @@ func TestMCPToolContractDeclarations(t *testing.T) {
 	}
 	partialEntries, ok := partialPage["entries"].([]any)
 	nextToken, tokenOK := partialPage["next_page_token"].(string)
-	if !ok || len(partialEntries) != 2 || partialPage["page_size"] != float64(2) || !tokenOK || nextToken == "" {
+	if !ok || len(partialEntries) != 2 || mcpStructuredInt(t, partialPage["page_size"]) != 2 || !tokenOK || nextToken == "" {
 		t.Fatalf("explicit page_size page = %#v", partialPage)
 	}
 
@@ -623,13 +623,18 @@ func TestMCPToolContractDeclarations(t *testing.T) {
 	}
 	if _, err := clientSession.GetPrompt(ctx, &mcp.GetPromptParams{
 		Name: "meido.edit_format", Arguments: map[string]string{"format_id": "com3d2.menu"},
-	}); err == nil || !strings.Contains(err.Error(), "prompt argument objective is required") {
+	}); err == nil || !strings.Contains(err.Error(), `missing required argument "objective" for prompt "meido.edit_format"`) {
 		t.Fatalf("editing prompt without objective: err=%v", err)
 	}
 	if _, err := clientSession.GetPrompt(ctx, &mcp.GetPromptParams{
 		Name: "meido.edit_format", Arguments: map[string]string{"objective": "Change the displayed name."},
-	}); err == nil || !strings.Contains(err.Error(), "prompt argument format_id is required") {
+	}); err == nil || !strings.Contains(err.Error(), `missing required argument "format_id" for prompt "meido.edit_format"`) {
 		t.Fatalf("editing prompt without format_id: err=%v", err)
+	}
+	if _, err := clientSession.GetPrompt(ctx, &mcp.GetPromptParams{
+		Name: "meido.edit_format", Arguments: map[string]string{"format_id": "com3d2.menu", "objective": " "},
+	}); err == nil || !strings.Contains(err.Error(), "prompt argument objective is required") {
+		t.Fatalf("editing prompt with blank objective: err=%v", err)
 	}
 }
 
@@ -867,7 +872,7 @@ func TestMCPUnrestrictedFilesystemMode(t *testing.T) {
 	}
 	entries, ok := listData["entries"].([]any)
 	nextToken, tokenOK := listData["next_page_token"].(string)
-	if !ok || len(entries) != 2 || listData["page_size"] != float64(2) || !tokenOK || nextToken == "" || nextToken == "2" {
+	if !ok || len(entries) != 2 || mcpStructuredInt(t, listData["page_size"]) != 2 || !tokenOK || nextToken == "" || nextToken == "2" {
 		t.Fatalf("direct archive page = %#v", listed.StructuredContent)
 	}
 	oversized, err := clientSession.CallTool(ctx, &mcp.CallToolParams{
@@ -1065,4 +1070,17 @@ func mcpResultText(t *testing.T, result *mcp.CallToolResult) string {
 		t.Fatalf("tool result content = %#v", result.Content[0])
 	}
 	return text.Text
+}
+
+func mcpStructuredInt(t *testing.T, value any) int64 {
+	t.Helper()
+	number, ok := value.(json.Number)
+	if !ok {
+		t.Fatalf("structured number = %#v (%T), want json.Number", value, value)
+	}
+	parsed, err := number.Int64()
+	if err != nil {
+		t.Fatalf("structured number %q: %v", number, err)
+	}
+	return parsed
 }
